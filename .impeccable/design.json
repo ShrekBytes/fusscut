@@ -558,7 +558,7 @@
    "refersTo": "side-card",
    "description": "Rail cards: Day note, Office time, Where the time went.",
    "html": "<section class=\"ds-card\"><h3>Office time <span>8h 3m</span></h3><p>In 9:33 am · Out 5:36 pm</p></section>",
-   "css": ".ds-card{font:400 15px 'IBM Plex Sans','Noto Sans Bengali',system-ui,sans-serif;color:#24242a;background:#f7f7f9;border-radius:14px;padding:18px 18px 16px;max-width:280px} .ds-card h3{margin:0 0 8px;font-size:16px;font-weight:600;display:flex;justify-content:space-between} .ds-card h3 span{font-weight:500;color:#666672;font-size:13px} .ds-card p{margin:0;color:#666672;font-size:14px}"
+   "css": ".ds-card{font:400 15px 'IBM Plex Sans','Noto Sans Bengali',system-ui,sans-serif;color:#24242a;background:#fff;border:1px solid #efeff2;border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(20,20,40,.03);max-width:280px} .ds-card h3{margin:0 0 8px;font-size:16px;font-weight:600;display:flex;justify-content:space-between} .ds-card h3 span{font-weight:500;color:#666672;font-size:13px} .ds-card p{margin:0;color:#666672;font-size:14px}"
   },
   {
    "name": "Entry Row",
@@ -579,11 +579,11 @@
  ],
  "narrative": {
   "northStar": "The Well-Kept Desk",
-  "overview": "**Creative North Star: \"The Well-Kept Desk\"**\n\nOffice Portal should feel like a clean shared desk at the start of the day: everything in its place, nothing left lying around, and the day's work easy to pick up. It is light office software, not a dashboard and not a poster. White paper, a pale sidebar, ink text, and one soft indigo used only where you act or what you have picked. Everything else that carries colour (people, tasks, weekdays, warnings) uses the same muted, low-chroma family, so the page feels soothing even when it is full.\n\nComponents are crisp and precise rather than plush: clear 1 px outlines, exact alignment, times set in tabular numerals, and a strict type scale. Density is moderate. People spend all day with this app, so structure comes from typography, spacing and hairlines, never from boxes inside boxes. When something needs to look cleaner, remove captions and repeated labels; never remove data, columns or features.\n\nThe rejected directions are part of the system: the black-sidebar \"poster\" look with heavy ink rules, a grey canvas filled with identical white shadowed cards, bright Tailwind blue with Inter, and anything that reads as generic AI output (coloured stripes on card edges, tinted pills with dots, decorative chevrons).",
+  "overview": "**Creative North Star: \"The Well-Kept Desk\"**\n\nOffice Portal should feel like a clean shared desk at the start of the day: everything in its place, nothing left lying around, and the day's work easy to pick up. It is light office software, not a dashboard and not a poster. White paper, a pale sidebar, ink text, and one soft indigo used only where you act or what you have picked. Everything else that carries colour (people, tasks, weekdays, warnings) uses the same muted, low-chroma family, so the page feels soothing even when it is full.\n\nComponents are soft but exact: gently rounded corners, faint 1 px outlines and barely-there shadows, with precision coming from exact alignment, times set in tabular numerals and a strict type scale rather than from hard edges or strong contrast. Density is moderate. People spend all day with this app, so structure comes from typography, spacing and hairlines, never from boxes inside boxes. When something needs to look cleaner, remove captions and repeated labels; never remove data, columns or features.\n\nThe rejected directions are part of the system: the black-sidebar \"poster\" look with heavy ink rules, a grey canvas filled with identical white shadowed cards, bright Tailwind blue with Inter, and anything that reads as generic AI output (coloured stripes on card edges, tinted pills with dots, decorative chevrons).",
   "keyCharacteristics": [
    "White paper, pale sidebar, ink text; one soft indigo for action and selection only",
    "One low-chroma OKLCH family for every other colour; nothing bright or saturated",
-   "Crisp 1 px hairlines, rounded 8 to 14 px corners, exact alignment, tabular numbers",
+   "Faint 1 px hairlines, gently rounded 8 to 14 px corners, exact alignment, tabular numbers",
    "A strict ten-step type scale, IBM Plex Sans with Noto Sans Bengali for Bangla",
    "The same patterns everywhere: one date header, one task line, one person picker, one side-card style"
   ],
@@ -620,12 +620,17 @@
    },
    {
     "name": "The No Card Dump Rule",
-    "body": "Never a grey canvas of identical white bordered cards. Side cards are soft grey with no border; content rows are white with one hairline.",
+    "body": "Never a grey canvas of identical white bordered cards. The canvas is white; cards are used only for the right-hand rail and for entry rows, and never nested.",
     "section": "elevation & depth"
    },
    {
     "name": "The Borderless Pill Rule",
     "body": "Pills (Late, Weekend, Absent) never have a border.",
+    "section": "shapes"
+   },
+   {
+    "name": "The Soft Edge Rule",
+    "body": "Keep the current softness. Crisper versions (8/6/10 px and 6/4/8 px corners, darker outlines, no shadows) were compared side by side on 29 Nov 2026 and rejected; the soft look felt better.",
     "section": "shapes"
    }
   ],

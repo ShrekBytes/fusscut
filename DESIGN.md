@@ -121,10 +121,10 @@ components:
     rounded: "{rounded.pill}"
     padding: "1px 9px"
   side-card:
-    backgroundColor: "{colors.soft-surface}"
+    backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.surface}"
-    padding: "18px 18px 16px"
+    padding: "16px 18px"
   entry-row:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
@@ -153,14 +153,14 @@ components:
 
 Office Portal should feel like a clean shared desk at the start of the day: everything in its place, nothing left lying around, and the day's work easy to pick up. It is light office software, not a dashboard and not a poster. White paper, a pale sidebar, ink text, and one soft indigo used only where you act or what you have picked. Everything else that carries colour (people, tasks, weekdays, warnings) uses the same muted, low-chroma family, so the page feels soothing even when it is full.
 
-Components are crisp and precise rather than plush: clear 1 px outlines, exact alignment, times set in tabular numerals, and a strict type scale. Density is moderate. People spend all day with this app, so structure comes from typography, spacing and hairlines, never from boxes inside boxes. When something needs to look cleaner, remove captions and repeated labels; never remove data, columns or features.
+Components are soft but exact: gently rounded corners, faint 1 px outlines and barely-there shadows, with precision coming from exact alignment, times set in tabular numerals and a strict type scale rather than from hard edges or strong contrast. Density is moderate. People spend all day with this app, so structure comes from typography, spacing and hairlines, never from boxes inside boxes. When something needs to look cleaner, remove captions and repeated labels; never remove data, columns or features.
 
 The rejected directions are part of the system: the black-sidebar "poster" look with heavy ink rules, a grey canvas filled with identical white shadowed cards, bright Tailwind blue with Inter, and anything that reads as generic AI output (coloured stripes on card edges, tinted pills with dots, decorative chevrons).
 
 **Key Characteristics:**
 - White paper, pale sidebar, ink text; one soft indigo for action and selection only
 - One low-chroma OKLCH family for every other colour; nothing bright or saturated
-- Crisp 1 px hairlines, rounded 8 to 14 px corners, exact alignment, tabular numbers
+- Faint 1 px hairlines, gently rounded 8 to 14 px corners, exact alignment, tabular numbers
 - A strict ten-step type scale, IBM Plex Sans with Noto Sans Bengali for Bangla
 - The same patterns everywhere: one date header, one task line, one person picker, one side-card style
 
@@ -185,7 +185,7 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 ### Neutral
 - **Paper** (paper): page background, entry rows, inputs, ghost buttons.
 - **Sidebar Paper** (sidebar-paper): the left navigation.
-- **Soft Surface** (soft-surface): side cards (Day note, Office time, Where the time went), comment bubbles, quiet buttons.
+- **Soft Surface** (soft-surface): comment bubbles, quiet buttons, the task picker pill.
 - **Ink** (ink): all primary text.
 - **Muted Ink** (muted-ink): secondary text, captions and times. It stays at 4.5:1 or better against white.
 - **Hairline** (hairline) and **Rule** (rule): dividers and component outlines; rule is the stronger of the two.
@@ -233,16 +233,16 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 
 ## Elevation & Depth
 
-Nearly flat. Depth comes from tonal layering: white paper, a slightly darker sidebar, and soft grey side cards. Surfaces that sit on paper (entry rows, the calendar, inputs, ghost buttons) get a 1 px rule outline and, at most, a whisper of shadow. Real shadows are reserved for things that float above the page.
+Nearly flat. Depth comes from tonal layering (white paper, a slightly darker sidebar, soft grey comment bubbles) and from hairlines. Surfaces that sit on paper (entry rows, side cards, the calendar, inputs, ghost buttons) get a 1 px outline and, at most, a whisper of shadow. Real shadows are reserved for things that float above the page.
 
 ### Shadow Vocabulary
-- **Whisper** (`box-shadow: 0 1px 2px rgba(20,20,40,.03)`): entry rows, the calendar panel, ghost buttons.
+- **Whisper** (`box-shadow: 0 1px 2px rgba(20,20,40,.03)`): entry rows, side cards, the calendar panel, ghost buttons.
 - **Lift** (`box-shadow: 0 1px 3px rgba(20,20,40,.06)`): the current navigation item.
 - **Float** (`box-shadow: 0 10px 28px oklch(.3 .02 278 / .14)`): the time picker and other popups.
 - **Toast** (`box-shadow: 0 8px 24px rgba(27,27,31,.2)`): the dark toast at the bottom of the screen.
 
 ### Named Rules
-**The No Card Dump Rule.** Never a grey canvas of identical white bordered cards. Side cards are soft grey with no border; content rows are white with one hairline.
+**The No Card Dump Rule.** Never a grey canvas of identical white bordered cards. The canvas is white; cards are used only for the right-hand rail and for entry rows, and never nested.
 
 ## Shapes
 
@@ -250,9 +250,11 @@ Gently rounded, never pill-shaped except for pills themselves. Fields have 10 px
 
 **The Borderless Pill Rule.** Pills (Late, Weekend, Absent) never have a border.
 
+**The Soft Edge Rule.** Keep the current softness. Crisper versions (8/6/10 px and 6/4/8 px corners, darker outlines, no shadows) were compared side by side on 29 Nov 2026 and rejected; the soft look felt better.
+
 ## Components
 
-Crisp and precise: clear edges, exact alignment, quiet colour.
+Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 
 ### Buttons
 - **Shape:** rounded (12 px), 34 px tall in forms, 42 px for main actions.
@@ -271,7 +273,8 @@ Crisp and precise: clear edges, exact alignment, quiet colour.
 - A shaped icon plus a word, never a tinted pill: an empty circle for To do, a half circle for In progress, a minus disc for Blocked, a tick disc for Done. Only Blocked colours its word.
 
 ### Side cards
-- Soft-surface background, 14 px corners, no border, 18 px padding, a 16 px semibold heading. The same style for every rail card.
+- White, 1 px hairline outline, 14 px corners, the Whisper shadow, 16 px by 18 px padding, a 16 px semibold heading. The same style for every rail card (Day note, Office time, calendar, Where the time went).
+- Known inconsistency to fix: when the rail drops below the entries on narrow screens, the Day note turns soft grey with no outline. It should keep the side-card style.
 
 ### Inputs / Fields
 - **Style:** white, 1 px rule outline, 10 px corners.
