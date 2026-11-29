@@ -75,7 +75,7 @@ class Task(models.Model):
 
     @property
     def colour(self):
-        return f"var(--h-{self.hue})"
+        return f"var(--hue-{self.hue})"
 
     def __str__(self):
         return f"{self.code} {self.title}"

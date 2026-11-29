@@ -13,5 +13,5 @@ Open http://127.0.0.1:8765 and sign in with password `officeportal` as `farhan@c
 
 - `core/scope.py`: the only place that decides who sees or changes what. Views never query models directly.
 - `core/rules.py`: calendar, time parsing, lock rule.
-- `static/css/app.css`: the prototype CSS, unchanged. `static/css/portal.css`: differences, including phone fixes.
+- `static/css/app.css`: the only stylesheet. `DESIGN.md` tokens as custom properties, then one rule set per component (phone variants inside each component's section). Every font size is a `--t-*` token. `core/tests/test_styles.py` checks that task colours from the server exist as tokens.
 - Production: Gunicorn behind Cloudflare Tunnel; set `PORTAL_DEBUG=0`, `PORTAL_SECRET_KEY`, `PORTAL_HOSTS`.
