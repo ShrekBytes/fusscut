@@ -1,0 +1,313 @@
+---
+name: Office Portal
+description: The office's private work log, task list and attendance record.
+colors:
+  accent: "oklch(.54 .105 278)"
+  accent-deep: "oklch(.48 .10 278)"
+  accent-wash: "oklch(.965 .018 278)"
+  paper: "#ffffff"
+  sidebar-paper: "#fafafa"
+  soft-surface: "#f7f7f9"
+  ink: "#24242a"
+  muted-ink: "#666672"
+  hairline: "#efeff2"
+  rule: "#e2e2e7"
+  hover-tint: "oklch(.968 .006 280)"
+  hover-tint-strong: "oklch(.948 .008 280)"
+  hover-edge: "oklch(.83 .014 280)"
+  warm: "oklch(.52 .075 70)"
+  warm-wash: "oklch(.972 .025 85)"
+  absent: "oklch(.50 .055 330)"
+  absent-wash: "oklch(.962 .014 330)"
+  blocked: "oklch(.54 .105 25)"
+  blocked-wash: "oklch(.958 .02 25)"
+  status-todo: "oklch(.52 .012 280)"
+  status-doing: "oklch(.50 .075 240)"
+  status-done: "oklch(.50 .075 160)"
+  hue-teal: "oklch(.62 .075 190)"
+  hue-plum: "oklch(.58 .09 350)"
+  hue-ochre: "oklch(.70 .09 85)"
+  hue-violet: "oklch(.56 .09 300)"
+  hue-clay: "oklch(.63 .085 50)"
+  hue-sage: "oklch(.64 .07 150)"
+  hue-steel: "oklch(.58 .055 235)"
+typography:
+  display:
+    fontFamily: "IBM Plex Sans, Noto Sans Bengali, system-ui, sans-serif"
+    fontSize: "40px"
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: "-0.03em"
+  headline:
+    fontFamily: "IBM Plex Sans, Noto Sans Bengali, system-ui, sans-serif"
+    fontSize: "32px"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "-0.02em"
+  title:
+    fontFamily: "IBM Plex Sans, Noto Sans Bengali, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 600
+    lineHeight: 1.25
+  body:
+    fontFamily: "IBM Plex Sans, Noto Sans Bengali, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.5
+  ui:
+    fontFamily: "IBM Plex Sans, Noto Sans Bengali, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 500
+    lineHeight: 1.4
+  label:
+    fontFamily: "IBM Plex Sans, Noto Sans Bengali, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.5
+rounded:
+  day: "8px"
+  field: "10px"
+  control: "12px"
+  surface: "14px"
+  pill: "999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "24px"
+  page-top: "clamp(24px, 3.2vw, 44px)"
+  page-side: "clamp(16px, 3.2vw, 48px)"
+components:
+  button-primary:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.paper}"
+    typography: "{typography.ui}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "34px"
+  button-primary-hover:
+    backgroundColor: "{colors.accent-deep}"
+  button-ghost:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    typography: "{typography.ui}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "34px"
+  button-ghost-hover:
+    backgroundColor: "{colors.hover-tint}"
+  icon-button:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.muted-ink}"
+    rounded: "{rounded.field}"
+    size: "34px"
+  field:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.field}"
+    padding: "9px 11px"
+    height: "40px"
+  task-chip:
+    backgroundColor: "{colors.soft-surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    padding: "3px 10px"
+  pill-warm:
+    backgroundColor: "{colors.warm-wash}"
+    textColor: "{colors.warm}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    padding: "1px 9px"
+  side-card:
+    backgroundColor: "{colors.soft-surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.surface}"
+    padding: "18px 18px 16px"
+  entry-row:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "18px 20px"
+  week-day:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.field}"
+    padding: "10px 12px 11px"
+  week-day-selected:
+    backgroundColor: "{colors.accent-wash}"
+  nav-item-current:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.day}"
+    padding: "0 12px"
+    height: "42px"
+---
+
+# Design System: Office Portal
+
+## Overview
+
+**Creative North Star: "The Well-Kept Desk"**
+
+Office Portal should feel like a clean shared desk at the start of the day: everything in its place, nothing left lying around, and the day's work easy to pick up. It is light office software, not a dashboard and not a poster. White paper, a pale sidebar, ink text, and one soft indigo used only where you act or what you have picked. Everything else that carries colour (people, tasks, weekdays, warnings) uses the same muted, low-chroma family, so the page feels soothing even when it is full.
+
+Components are crisp and precise rather than plush: clear 1 px outlines, exact alignment, times set in tabular numerals, and a strict type scale. Density is moderate. People spend all day with this app, so structure comes from typography, spacing and hairlines, never from boxes inside boxes. When something needs to look cleaner, remove captions and repeated labels; never remove data, columns or features.
+
+The rejected directions are part of the system: the black-sidebar "poster" look with heavy ink rules, a grey canvas filled with identical white shadowed cards, bright Tailwind blue with Inter, and anything that reads as generic AI output (coloured stripes on card edges, tinted pills with dots, decorative chevrons).
+
+**Key Characteristics:**
+- White paper, pale sidebar, ink text; one soft indigo for action and selection only
+- One low-chroma OKLCH family for every other colour; nothing bright or saturated
+- Crisp 1 px hairlines, rounded 8 to 14 px corners, exact alignment, tabular numbers
+- A strict ten-step type scale, IBM Plex Sans with Noto Sans Bengali for Bangla
+- The same patterns everywhere: one date header, one task line, one person picker, one side-card style
+
+## Colors
+
+A calm, almost monochrome office palette: ink on white, with soft muted hues that tell things apart without shouting.
+
+### Primary
+- **Quiet Indigo** (accent): primary buttons, links, the selected day, the selected calendar date, focus outlines, unread dots and the active tab underline. Nothing else.
+- **Deep Indigo** (accent-deep): hover and pressed state of filled indigo controls.
+- **Indigo Wash** (accent-wash): background of a selected item, such as the picked day in the week strip.
+
+### Secondary
+- **Warm Notice** (warm, warm-wash): warnings only: Late, and Due today or tomorrow.
+- **Soft Mauve** (absent, absent-wash): Absent days and, later, leave.
+- **Muted Brick** (blocked, blocked-wash): the Blocked task status, errors and overdue. It is a muted red, never a bright one.
+
+### Tertiary
+- **Identity hues** (hue-teal, hue-plum, hue-ochre, hue-violet, hue-clay, hue-sage, hue-steel): one per person avatar and one per task swatch, assigned in order. Weekday dots use the same family.
+- **Status inks** (status-todo, status-doing, status-done): the shaped status icons for To do, In progress and Done.
+
+### Neutral
+- **Paper** (paper): page background, entry rows, inputs, ghost buttons.
+- **Sidebar Paper** (sidebar-paper): the left navigation.
+- **Soft Surface** (soft-surface): side cards (Day note, Office time, Where the time went), comment bubbles, quiet buttons.
+- **Ink** (ink): all primary text.
+- **Muted Ink** (muted-ink): secondary text, captions and times. It stays at 4.5:1 or better against white.
+- **Hairline** (hairline) and **Rule** (rule): dividers and component outlines; rule is the stronger of the two.
+- **Hover Tint** (hover-tint, hover-tint-strong, hover-edge): the only hover colours.
+
+### Named Rules
+**The One Meaning Rule.** Every colour means exactly one thing. Indigo is action or selection, warm is a warning, mauve is absence, brick is blocked, error or overdue. A colour is never reused for decoration.
+
+**The Soothing Palette Rule.** New colours join the low-chroma OKLCH family (chroma about .07 to .10 for inks, about .02 for washes). Bright or saturated colours are never introduced, including bright red and bright blue.
+
+**The Dot, Not Stripe Rule.** Colour sits in dots, swatches, avatars, chips and progress bars. Never on coloured left or top edges of cards and rows, and never in stripe or hatch patterns.
+
+## Typography
+
+**Body Font:** IBM Plex Sans (with system-ui, Segoe UI and sans-serif fallbacks)
+**Bangla:** Noto Sans Bengali, loaded only for Bangla characters
+**Display Font:** the same family; hierarchy comes from size and weight, not a second face.
+
+**Character:** One sober, slightly technical sans for everything, with real Bangla support. Both are self-hosted; no font is ever fetched from Google or any other third party.
+
+### Hierarchy
+- **Display** (600, 40 px, line-height 1): the day's logged total in the page header.
+- **Headline** (600, 32 px desktop and 26 px phone, line-height 1.1): page and task titles.
+- **Title** (600, 16 px): section headings inside a page, such as "Office time".
+- **Body** (400, 16 px, line-height 1.5): entry text, comments and form fields (16 px on phones so iOS does not zoom).
+- **UI** (500, 14 px): buttons, navigation, tabs, menus.
+- **Label** (400, 13 px): times, durations, captions, chips and pills. 12 px for the smallest calendar and strip labels; 11 px only for avatar initials.
+
+### Named Rules
+**The Ten Sizes Rule.** Only these sizes exist: 12, 13, 14, 15, 16, 18, 22, 26, 32, 40 (11 for initials). Every size is a token; a literal pixel font size is a bug.
+
+**The Tabular Time Rule.** Times, durations and counts use tabular numerals so columns of times line up.
+
+## Layout
+
+- The app is a left sidebar (272 px, 236 px in narrow windows, resizable) and a main column. On phones the sidebar becomes a slim top bar and navigation moves to a bottom tab bar.
+- Main content: top padding clamp(24px, 3.2vw, 44px), side padding clamp(16px, 3.2vw, 48px), max width 1240 px. Every page uses these exact values.
+- Day pages share one navigation pattern: a date tile beside the page title, a seven-day week strip (Sunday to Saturday, Friday and Saturday marked Weekend), and a month calendar in the right rail.
+- Two columns on desktop: the work column and a right rail of side cards. Below 1100 px the rail drops beneath; below 760 px it is the phone layout.
+- The week strip always fits the full week, on phones too, with no sideways scrolling. Person chips on phones scroll sideways in one row and never wrap.
+- On phones, lists use the compact Overview-style row instead of label and value tables.
+- Every page is checked at 1440, 1100, 900 and 390 px wide, measured against an existing page rather than by eye.
+
+**The One Pattern Rule.** If a pattern changes on one page, it changes on every page that has it.
+
+## Elevation & Depth
+
+Nearly flat. Depth comes from tonal layering: white paper, a slightly darker sidebar, and soft grey side cards. Surfaces that sit on paper (entry rows, the calendar, inputs, ghost buttons) get a 1 px rule outline and, at most, a whisper of shadow. Real shadows are reserved for things that float above the page.
+
+### Shadow Vocabulary
+- **Whisper** (`box-shadow: 0 1px 2px rgba(20,20,40,.03)`): entry rows, the calendar panel, ghost buttons.
+- **Lift** (`box-shadow: 0 1px 3px rgba(20,20,40,.06)`): the current navigation item.
+- **Float** (`box-shadow: 0 10px 28px oklch(.3 .02 278 / .14)`): the time picker and other popups.
+- **Toast** (`box-shadow: 0 8px 24px rgba(27,27,31,.2)`): the dark toast at the bottom of the screen.
+
+### Named Rules
+**The No Card Dump Rule.** Never a grey canvas of identical white bordered cards. Side cards are soft grey with no border; content rows are white with one hairline.
+
+## Shapes
+
+Gently rounded, never pill-shaped except for pills themselves. Fields have 10 px corners, buttons, rows and segmented controls 12 px, side cards and panels 14 px, calendar days and navigation items 8 px. Avatars are circles; task swatches are small squares, which is how a person and a task are told apart at a glance. Borders are 1 px; a dashed border means "add something here" (the new-entry form, the Add work button).
+
+**The Borderless Pill Rule.** Pills (Late, Weekend, Absent) never have a border.
+
+## Components
+
+Crisp and precise: clear edges, exact alignment, quiet colour.
+
+### Buttons
+- **Shape:** rounded (12 px), 34 px tall in forms, 42 px for main actions.
+- **Primary:** Quiet Indigo fill, white 14 px medium text. One per area.
+- **Ghost:** white with a 1 px rule outline and ink text, used for Cancel and secondary actions.
+- **Quiet:** soft-surface fill, no outline, muted text (the Now button).
+- **Hover / Focus:** filled buttons darken; quiet buttons tint. Selected and disabled controls do not react to hover. Focus shows the indigo outline.
+
+### Icon buttons
+- 34 px square, 10 px corners, muted icon. Used for Comment, Edit (pencil) and Delete on entry rows, and previous/next arrows.
+
+### Task chips and swatches
+- A task is a square colour swatch plus its ID and title in a soft pill (13 px). Tasks keep their hue everywhere they appear.
+
+### Status
+- A shaped icon plus a word, never a tinted pill: an empty circle for To do, a half circle for In progress, a minus disc for Blocked, a tick disc for Done. Only Blocked colours its word.
+
+### Side cards
+- Soft-surface background, 14 px corners, no border, 18 px padding, a 16 px semibold heading. The same style for every rail card.
+
+### Inputs / Fields
+- **Style:** white, 1 px rule outline, 10 px corners.
+- **Focus:** the border turns indigo; no glow and no extra box.
+- **Inline edit:** editing starts only from the pencil. The value turns into a field with Save and Cancel beside it, the field itself is the only border, and the cursor lands at the end of the text (never select all).
+- **Error:** a short sentence under the field saying what to type, such as "Try 9:30 or 2:15 pm".
+
+### Navigation
+- Sidebar items are 42 px tall with an icon, 15 px semibold label and an optional count. The current item is a white tile with a hairline outline and the Lift shadow. On phones: a bottom tab bar with icons and 13 px labels, and an indigo dot for unread Updates.
+
+### Entry row (signature)
+The heart of the app: one block of work.
+- A white row with a hairline outline and 12 px corners. The big start time hangs on the left (15 px semibold, with "to 10:15 am" under it in muted 13 px), then the duration, then the text and an optional task chip.
+- A timeline runs down the left edge, with a dot per entry coloured by its task.
+- Overlapping entries sit side by side under a "Parallel work" heading. Breaks of 20 minutes or more show as a dashed gap with "Add work".
+- Row actions (comment, edit, delete) appear on hover or keyboard focus; on touch they are always visible.
+- The new-entry form at the bottom has a dashed outline: From, To (with Now), "What did you work on?", and a task picker.
+
+### Comments
+- Soft grey bubbles with the author's avatar, placed below the entry card, with no border around them and no divider. Collapsed by default behind a quiet toggle: a comment icon, the count, an unread dot and a chevron, with no words. The day note is a separate side card above Office time.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep indigo for action and selection only, and one primary button per area.
+- **Do** use the ten type sizes through their tokens, and tabular numbers for times.
+- **Do** reuse existing components (side card, task line, person picker, date header, pencil inline edit) before inventing new ones.
+- **Do** make task details a full page with its own address, never an overlay or drawer.
+- **Do** keep muted text at 4.5:1 contrast or better, and fields at 16 px on phones.
+- **Do** check every page at 1440, 1100, 900 and 390 px.
+
+### Don't:
+- **Don't** add coloured left or top stripes to cards or rows, or stripe and hatch patterns anywhere.
+- **Don't** put borders on pills, or use tinted pills with dots for status.
+- **Don't** add decorative chevrons to list rows; a chevron must mean expand or collapse.
+- **Don't** add hover effects to anything that isn't clickable (titles, briefs, property rows, cards). Only entry rows reveal actions on hover.
+- **Don't** make a page "cleaner" by adding pills, badges or boxes, or by removing data; remove explanatory text instead.
+- **Don't** return to rejected looks: a black sidebar with poster headings, a grey canvas of identical white cards, bright Tailwind blue, Inter, or bright red.
+- **Don't** load fonts, scripts or images from third parties.

@@ -1,0 +1,650 @@
+{
+ "schemaVersion": 2,
+ "generatedAt": "2026-11-29T10:24:45.937381+00:00",
+ "title": "Design System: Office Portal",
+ "extensions": {
+  "colorMeta": {
+   "accent": {
+    "role": "primary",
+    "displayName": "Quiet Indigo",
+    "canonical": "oklch(.54 .105 278)",
+    "tonalRamp": [
+     "oklch(0.15 0.044 278)",
+     "oklch(0.27 0.062 278)",
+     "oklch(0.39 0.081 278)",
+     "oklch(0.51 0.099 278)",
+     "oklch(0.63 0.093 278)",
+     "oklch(0.75 0.074 278)",
+     "oklch(0.86 0.058 278)",
+     "oklch(0.95 0.044 278)"
+    ]
+   },
+   "accent-deep": {
+    "role": "primary",
+    "displayName": "Deep Indigo",
+    "canonical": "oklch(.48 .10 278)",
+    "tonalRamp": [
+     "oklch(0.15 0.042 278)",
+     "oklch(0.27 0.059 278)",
+     "oklch(0.39 0.077 278)",
+     "oklch(0.51 0.094 278)",
+     "oklch(0.63 0.088 278)",
+     "oklch(0.75 0.071 278)",
+     "oklch(0.86 0.055 278)",
+     "oklch(0.95 0.042 278)"
+    ]
+   },
+   "accent-wash": {
+    "role": "primary",
+    "displayName": "Indigo Wash",
+    "canonical": "oklch(.965 .018 278)",
+    "tonalRamp": [
+     "oklch(0.15 0.008 278)",
+     "oklch(0.27 0.011 278)",
+     "oklch(0.39 0.014 278)",
+     "oklch(0.51 0.017 278)",
+     "oklch(0.63 0.016 278)",
+     "oklch(0.75 0.013 278)",
+     "oklch(0.86 0.010 278)",
+     "oklch(0.95 0.008 278)"
+    ]
+   },
+   "paper": {
+    "role": "neutral",
+    "displayName": "Paper",
+    "canonical": "#ffffff",
+    "tonalRamp": [
+     "oklch(0.15 0.003 280)",
+     "oklch(0.27 0.004 280)",
+     "oklch(0.39 0.005 280)",
+     "oklch(0.51 0.006 280)",
+     "oklch(0.63 0.005 280)",
+     "oklch(0.75 0.004 280)",
+     "oklch(0.86 0.003 280)",
+     "oklch(0.95 0.003 280)"
+    ]
+   },
+   "sidebar-paper": {
+    "role": "neutral",
+    "displayName": "Sidebar Paper",
+    "canonical": "#fafafa",
+    "tonalRamp": [
+     "oklch(0.15 0.003 280)",
+     "oklch(0.27 0.004 280)",
+     "oklch(0.39 0.005 280)",
+     "oklch(0.51 0.006 280)",
+     "oklch(0.63 0.005 280)",
+     "oklch(0.75 0.004 280)",
+     "oklch(0.86 0.003 280)",
+     "oklch(0.95 0.003 280)"
+    ]
+   },
+   "soft-surface": {
+    "role": "neutral",
+    "displayName": "Soft Surface",
+    "canonical": "#f7f7f9",
+    "tonalRamp": [
+     "oklch(0.15 0.003 280)",
+     "oklch(0.27 0.004 280)",
+     "oklch(0.39 0.005 280)",
+     "oklch(0.51 0.006 280)",
+     "oklch(0.63 0.005 280)",
+     "oklch(0.75 0.004 280)",
+     "oklch(0.86 0.003 280)",
+     "oklch(0.95 0.003 280)"
+    ]
+   },
+   "ink": {
+    "role": "neutral",
+    "displayName": "Ink",
+    "canonical": "#24242a",
+    "tonalRamp": [
+     "oklch(0.15 0.003 280)",
+     "oklch(0.27 0.004 280)",
+     "oklch(0.39 0.005 280)",
+     "oklch(0.51 0.006 280)",
+     "oklch(0.63 0.005 280)",
+     "oklch(0.75 0.004 280)",
+     "oklch(0.86 0.003 280)",
+     "oklch(0.95 0.003 280)"
+    ]
+   },
+   "muted-ink": {
+    "role": "neutral",
+    "displayName": "Muted Ink",
+    "canonical": "#666672",
+    "tonalRamp": [
+     "oklch(0.15 0.003 280)",
+     "oklch(0.27 0.004 280)",
+     "oklch(0.39 0.005 280)",
+     "oklch(0.51 0.006 280)",
+     "oklch(0.63 0.005 280)",
+     "oklch(0.75 0.004 280)",
+     "oklch(0.86 0.003 280)",
+     "oklch(0.95 0.003 280)"
+    ]
+   },
+   "hairline": {
+    "role": "neutral",
+    "displayName": "Hairline",
+    "canonical": "#efeff2",
+    "tonalRamp": [
+     "oklch(0.15 0.003 280)",
+     "oklch(0.27 0.004 280)",
+     "oklch(0.39 0.005 280)",
+     "oklch(0.51 0.006 280)",
+     "oklch(0.63 0.005 280)",
+     "oklch(0.75 0.004 280)",
+     "oklch(0.86 0.003 280)",
+     "oklch(0.95 0.003 280)"
+    ]
+   },
+   "rule": {
+    "role": "neutral",
+    "displayName": "Rule",
+    "canonical": "#e2e2e7",
+    "tonalRamp": [
+     "oklch(0.15 0.003 280)",
+     "oklch(0.27 0.004 280)",
+     "oklch(0.39 0.005 280)",
+     "oklch(0.51 0.006 280)",
+     "oklch(0.63 0.005 280)",
+     "oklch(0.75 0.004 280)",
+     "oklch(0.86 0.003 280)",
+     "oklch(0.95 0.003 280)"
+    ]
+   },
+   "hover-tint": {
+    "role": "neutral",
+    "displayName": "Hover Tint",
+    "canonical": "oklch(.968 .006 280)",
+    "tonalRamp": [
+     "oklch(0.15 0.003 280)",
+     "oklch(0.27 0.004 280)",
+     "oklch(0.39 0.005 280)",
+     "oklch(0.51 0.006 280)",
+     "oklch(0.63 0.005 280)",
+     "oklch(0.75 0.004 280)",
+     "oklch(0.86 0.003 280)",
+     "oklch(0.95 0.003 280)"
+    ]
+   },
+   "hover-tint-strong": {
+    "role": "neutral",
+    "displayName": "Hover Tint Strong",
+    "canonical": "oklch(.948 .008 280)",
+    "tonalRamp": [
+     "oklch(0.15 0.003 280)",
+     "oklch(0.27 0.005 280)",
+     "oklch(0.39 0.006 280)",
+     "oklch(0.51 0.008 280)",
+     "oklch(0.63 0.007 280)",
+     "oklch(0.75 0.006 280)",
+     "oklch(0.86 0.004 280)",
+     "oklch(0.95 0.003 280)"
+    ]
+   },
+   "hover-edge": {
+    "role": "neutral",
+    "displayName": "Hover Edge",
+    "canonical": "oklch(.83 .014 280)",
+    "tonalRamp": [
+     "oklch(0.15 0.006 280)",
+     "oklch(0.27 0.008 280)",
+     "oklch(0.39 0.011 280)",
+     "oklch(0.51 0.013 280)",
+     "oklch(0.63 0.012 280)",
+     "oklch(0.75 0.010 280)",
+     "oklch(0.86 0.008 280)",
+     "oklch(0.95 0.006 280)"
+    ]
+   },
+   "warm": {
+    "role": "secondary",
+    "displayName": "Warm Notice",
+    "canonical": "oklch(.52 .075 70)",
+    "tonalRamp": [
+     "oklch(0.15 0.031 70)",
+     "oklch(0.27 0.044 70)",
+     "oklch(0.39 0.058 70)",
+     "oklch(0.51 0.071 70)",
+     "oklch(0.63 0.066 70)",
+     "oklch(0.75 0.053 70)",
+     "oklch(0.86 0.041 70)",
+     "oklch(0.95 0.031 70)"
+    ]
+   },
+   "warm-wash": {
+    "role": "secondary",
+    "displayName": "Warm Wash",
+    "canonical": "oklch(.972 .025 85)",
+    "tonalRamp": [
+     "oklch(0.15 0.010 85)",
+     "oklch(0.27 0.015 85)",
+     "oklch(0.39 0.019 85)",
+     "oklch(0.51 0.024 85)",
+     "oklch(0.63 0.022 85)",
+     "oklch(0.75 0.018 85)",
+     "oklch(0.86 0.014 85)",
+     "oklch(0.95 0.010 85)"
+    ]
+   },
+   "absent": {
+    "role": "secondary",
+    "displayName": "Soft Mauve",
+    "canonical": "oklch(.50 .055 330)",
+    "tonalRamp": [
+     "oklch(0.15 0.023 330)",
+     "oklch(0.27 0.033 330)",
+     "oklch(0.39 0.042 330)",
+     "oklch(0.51 0.052 330)",
+     "oklch(0.63 0.049 330)",
+     "oklch(0.75 0.039 330)",
+     "oklch(0.86 0.030 330)",
+     "oklch(0.95 0.023 330)"
+    ]
+   },
+   "absent-wash": {
+    "role": "secondary",
+    "displayName": "Mauve Wash",
+    "canonical": "oklch(.962 .014 330)",
+    "tonalRamp": [
+     "oklch(0.15 0.006 330)",
+     "oklch(0.27 0.008 330)",
+     "oklch(0.39 0.011 330)",
+     "oklch(0.51 0.013 330)",
+     "oklch(0.63 0.012 330)",
+     "oklch(0.75 0.010 330)",
+     "oklch(0.86 0.008 330)",
+     "oklch(0.95 0.006 330)"
+    ]
+   },
+   "blocked": {
+    "role": "secondary",
+    "displayName": "Muted Brick",
+    "canonical": "oklch(.54 .105 25)",
+    "tonalRamp": [
+     "oklch(0.15 0.044 25)",
+     "oklch(0.27 0.062 25)",
+     "oklch(0.39 0.081 25)",
+     "oklch(0.51 0.099 25)",
+     "oklch(0.63 0.093 25)",
+     "oklch(0.75 0.074 25)",
+     "oklch(0.86 0.058 25)",
+     "oklch(0.95 0.044 25)"
+    ]
+   },
+   "blocked-wash": {
+    "role": "secondary",
+    "displayName": "Brick Wash",
+    "canonical": "oklch(.958 .02 25)",
+    "tonalRamp": [
+     "oklch(0.15 0.008 25)",
+     "oklch(0.27 0.012 25)",
+     "oklch(0.39 0.015 25)",
+     "oklch(0.51 0.019 25)",
+     "oklch(0.63 0.018 25)",
+     "oklch(0.75 0.014 25)",
+     "oklch(0.86 0.011 25)",
+     "oklch(0.95 0.008 25)"
+    ]
+   },
+   "status-todo": {
+    "role": "tertiary",
+    "displayName": "To-do Grey",
+    "canonical": "oklch(.52 .012 280)",
+    "tonalRamp": [
+     "oklch(0.15 0.005 280)",
+     "oklch(0.27 0.007 280)",
+     "oklch(0.39 0.009 280)",
+     "oklch(0.51 0.011 280)",
+     "oklch(0.63 0.011 280)",
+     "oklch(0.75 0.009 280)",
+     "oklch(0.86 0.007 280)",
+     "oklch(0.95 0.005 280)"
+    ]
+   },
+   "status-doing": {
+    "role": "tertiary",
+    "displayName": "In-progress Blue",
+    "canonical": "oklch(.50 .075 240)",
+    "tonalRamp": [
+     "oklch(0.15 0.031 240)",
+     "oklch(0.27 0.044 240)",
+     "oklch(0.39 0.058 240)",
+     "oklch(0.51 0.071 240)",
+     "oklch(0.63 0.066 240)",
+     "oklch(0.75 0.053 240)",
+     "oklch(0.86 0.041 240)",
+     "oklch(0.95 0.031 240)"
+    ]
+   },
+   "status-done": {
+    "role": "tertiary",
+    "displayName": "Done Green",
+    "canonical": "oklch(.50 .075 160)",
+    "tonalRamp": [
+     "oklch(0.15 0.031 160)",
+     "oklch(0.27 0.044 160)",
+     "oklch(0.39 0.058 160)",
+     "oklch(0.51 0.071 160)",
+     "oklch(0.63 0.066 160)",
+     "oklch(0.75 0.053 160)",
+     "oklch(0.86 0.041 160)",
+     "oklch(0.95 0.031 160)"
+    ]
+   },
+   "hue-teal": {
+    "role": "tertiary",
+    "displayName": "Teal Identity",
+    "canonical": "oklch(.62 .075 190)",
+    "tonalRamp": [
+     "oklch(0.15 0.031 190)",
+     "oklch(0.27 0.044 190)",
+     "oklch(0.39 0.058 190)",
+     "oklch(0.51 0.071 190)",
+     "oklch(0.63 0.066 190)",
+     "oklch(0.75 0.053 190)",
+     "oklch(0.86 0.041 190)",
+     "oklch(0.95 0.031 190)"
+    ]
+   },
+   "hue-plum": {
+    "role": "tertiary",
+    "displayName": "Plum Identity",
+    "canonical": "oklch(.58 .09 350)",
+    "tonalRamp": [
+     "oklch(0.15 0.038 350)",
+     "oklch(0.27 0.053 350)",
+     "oklch(0.39 0.069 350)",
+     "oklch(0.51 0.085 350)",
+     "oklch(0.63 0.080 350)",
+     "oklch(0.75 0.064 350)",
+     "oklch(0.86 0.049 350)",
+     "oklch(0.95 0.038 350)"
+    ]
+   },
+   "hue-ochre": {
+    "role": "tertiary",
+    "displayName": "Ochre Identity",
+    "canonical": "oklch(.70 .09 85)",
+    "tonalRamp": [
+     "oklch(0.15 0.038 85)",
+     "oklch(0.27 0.053 85)",
+     "oklch(0.39 0.069 85)",
+     "oklch(0.51 0.085 85)",
+     "oklch(0.63 0.080 85)",
+     "oklch(0.75 0.064 85)",
+     "oklch(0.86 0.049 85)",
+     "oklch(0.95 0.038 85)"
+    ]
+   },
+   "hue-violet": {
+    "role": "tertiary",
+    "displayName": "Violet Identity",
+    "canonical": "oklch(.56 .09 300)",
+    "tonalRamp": [
+     "oklch(0.15 0.038 300)",
+     "oklch(0.27 0.053 300)",
+     "oklch(0.39 0.069 300)",
+     "oklch(0.51 0.085 300)",
+     "oklch(0.63 0.080 300)",
+     "oklch(0.75 0.064 300)",
+     "oklch(0.86 0.049 300)",
+     "oklch(0.95 0.038 300)"
+    ]
+   },
+   "hue-clay": {
+    "role": "tertiary",
+    "displayName": "Clay Identity",
+    "canonical": "oklch(.63 .085 50)",
+    "tonalRamp": [
+     "oklch(0.15 0.036 50)",
+     "oklch(0.27 0.050 50)",
+     "oklch(0.39 0.065 50)",
+     "oklch(0.51 0.080 50)",
+     "oklch(0.63 0.075 50)",
+     "oklch(0.75 0.060 50)",
+     "oklch(0.86 0.047 50)",
+     "oklch(0.95 0.036 50)"
+    ]
+   },
+   "hue-sage": {
+    "role": "tertiary",
+    "displayName": "Sage Identity",
+    "canonical": "oklch(.64 .07 150)",
+    "tonalRamp": [
+     "oklch(0.15 0.029 150)",
+     "oklch(0.27 0.041 150)",
+     "oklch(0.39 0.054 150)",
+     "oklch(0.51 0.066 150)",
+     "oklch(0.63 0.062 150)",
+     "oklch(0.75 0.050 150)",
+     "oklch(0.86 0.038 150)",
+     "oklch(0.95 0.029 150)"
+    ]
+   },
+   "hue-steel": {
+    "role": "tertiary",
+    "displayName": "Steel Identity",
+    "canonical": "oklch(.58 .055 235)",
+    "tonalRamp": [
+     "oklch(0.15 0.023 235)",
+     "oklch(0.27 0.033 235)",
+     "oklch(0.39 0.042 235)",
+     "oklch(0.51 0.052 235)",
+     "oklch(0.63 0.049 235)",
+     "oklch(0.75 0.039 235)",
+     "oklch(0.86 0.030 235)",
+     "oklch(0.95 0.023 235)"
+    ]
+   }
+  },
+  "typographyMeta": {
+   "display": {
+    "displayName": "Display",
+    "purpose": "The day's logged total in the page header."
+   },
+   "headline": {
+    "displayName": "Headline",
+    "purpose": "Page and task titles (26 px on phones)."
+   },
+   "title": {
+    "displayName": "Title",
+    "purpose": "Section headings inside a page."
+   },
+   "body": {
+    "displayName": "Body",
+    "purpose": "Entry text, comments, form fields."
+   },
+   "ui": {
+    "displayName": "UI",
+    "purpose": "Buttons, navigation, tabs, menus."
+   },
+   "label": {
+    "displayName": "Label",
+    "purpose": "Times, durations, captions, chips, pills."
+   }
+  },
+  "shadows": [
+   {
+    "name": "whisper",
+    "value": "0 1px 2px rgba(20,20,40,.03)",
+    "purpose": "Entry rows, calendar panel, ghost buttons."
+   },
+   {
+    "name": "lift",
+    "value": "0 1px 3px rgba(20,20,40,.06)",
+    "purpose": "Current navigation item."
+   },
+   {
+    "name": "float",
+    "value": "0 10px 28px oklch(.3 .02 278 / .14)",
+    "purpose": "Time picker and popups."
+   },
+   {
+    "name": "toast",
+    "value": "0 8px 24px rgba(27,27,31,.2)",
+    "purpose": "Toast."
+   }
+  ],
+  "motion": [
+   {
+    "name": "reveal",
+    "value": "opacity .12s",
+    "purpose": "Entry row actions on hover."
+   },
+   {
+    "name": "view-swap",
+    "value": "view transition .12s",
+    "purpose": "Soft fade when a new day loads."
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "phone",
+    "value": "760px"
+   },
+   {
+    "name": "one-column",
+    "value": "1100px"
+   }
+  ]
+ },
+ "components": [
+  {
+   "name": "Primary Button",
+   "kind": "button",
+   "refersTo": "button-primary",
+   "description": "The one main action in an area: Add entry, Save, Comment.",
+   "html": "<button class=\"ds-btn-primary\">Add entry</button>",
+   "css": ".ds-btn-primary{font:500 14px 'IBM Plex Sans','Noto Sans Bengali',system-ui,sans-serif;min-height:34px;padding:0 12px;border-radius:12px;border:1px solid oklch(.54 .105 278);background:oklch(.54 .105 278);color:#fff;box-shadow:0 1px 2px rgba(70,76,140,.18);cursor:pointer} .ds-btn-primary:hover{background:oklch(.48 .10 278);border-color:oklch(.48 .10 278)} .ds-btn-primary:focus-visible{outline:2px solid oklch(.54 .105 278);outline-offset:2px}"
+  },
+  {
+   "name": "Ghost Button",
+   "kind": "button",
+   "refersTo": "button-ghost",
+   "description": "Cancel and secondary actions.",
+   "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
+   "css": ".ds-btn-ghost{font:500 14px 'IBM Plex Sans','Noto Sans Bengali',system-ui,sans-serif;min-height:34px;padding:0 12px;border-radius:12px;border:1px solid #e2e2e7;background:#fff;color:#24242a;box-shadow:0 1px 2px rgba(20,20,40,.04);cursor:pointer} .ds-btn-ghost:hover{background:oklch(.968 .006 280)} .ds-btn-ghost:focus-visible{outline:2px solid oklch(.54 .105 278);outline-offset:2px}"
+  },
+  {
+   "name": "Field",
+   "kind": "input",
+   "refersTo": "field",
+   "description": "Text and time fields; indigo border on focus, no glow.",
+   "html": "<input class=\"ds-field\" value=\"9:30 am\" aria-label=\"Start time\">",
+   "css": ".ds-field{font:500 15px 'IBM Plex Sans','Noto Sans Bengali',system-ui,sans-serif;min-height:40px;padding:9px 11px;border-radius:10px;border:1px solid #e2e2e7;background:#fff;color:#24242a;font-variant-numeric:tabular-nums} .ds-field:focus{outline:none;border-color:oklch(.54 .105 278)}"
+  },
+  {
+   "name": "Task Chip",
+   "kind": "chip",
+   "refersTo": "task-chip",
+   "description": "A task: square hue swatch, ID and title.",
+   "html": "<span class=\"ds-chip\"><i></i><b>T-22</b> Quote for Rahim Textiles</span>",
+   "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;font:500 13px 'IBM Plex Sans','Noto Sans Bengali',system-ui,sans-serif;padding:3px 10px;border-radius:999px;background:oklch(.95 .011 350);color:oklch(.42 .056 350)} .ds-chip i{width:8px;height:8px;border-radius:2px;background:oklch(.58 .09 350)} .ds-chip b{font-weight:600}"
+  },
+  {
+   "name": "Late Pill",
+   "kind": "chip",
+   "refersTo": "pill-warm",
+   "description": "Borderless warning pill: Late, Due tomorrow.",
+   "html": "<span class=\"ds-pill-warm\">Late 18m</span>",
+   "css": ".ds-pill-warm{font:500 13px 'IBM Plex Sans','Noto Sans Bengali',system-ui,sans-serif;padding:1px 9px;border-radius:999px;background:oklch(.972 .025 85);color:oklch(.52 .075 70)}"
+  },
+  {
+   "name": "Side Card",
+   "kind": "card",
+   "refersTo": "side-card",
+   "description": "Rail cards: Day note, Office time, Where the time went.",
+   "html": "<section class=\"ds-card\"><h3>Office time <span>8h 3m</span></h3><p>In 9:33 am · Out 5:36 pm</p></section>",
+   "css": ".ds-card{font:400 15px 'IBM Plex Sans','Noto Sans Bengali',system-ui,sans-serif;color:#24242a;background:#f7f7f9;border-radius:14px;padding:18px 18px 16px;max-width:280px} .ds-card h3{margin:0 0 8px;font-size:16px;font-weight:600;display:flex;justify-content:space-between} .ds-card h3 span{font-weight:500;color:#666672;font-size:13px} .ds-card p{margin:0;color:#666672;font-size:14px}"
+  },
+  {
+   "name": "Entry Row",
+   "kind": "custom",
+   "refersTo": "entry-row",
+   "description": "One block of work, with hanging start time; actions reveal on hover.",
+   "html": "<div class=\"ds-row\"><div class=\"ds-tm\"><b>10:15<small>am</small></b><span>to 11:30 am</span></div><span class=\"ds-du\">1h 15m</span><p>Call with Rahim Textiles about bulk order sizes</p><span class=\"ds-ra\">✎</span></div>",
+   "css": ".ds-row{display:grid;grid-template-columns:7.4em 4.4em 1fr auto;gap:12px;align-items:start;font:400 16px/1.5 'IBM Plex Sans','Noto Sans Bengali',system-ui,sans-serif;color:#24242a;background:#fff;border:1px solid #e2e2e7;border-radius:12px;padding:18px 20px;box-shadow:0 1px 2px rgba(20,20,40,.03);max-width:640px} .ds-tm b{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums} .ds-tm small{font-size:13px;font-weight:400;color:#666672;margin-left:2px} .ds-tm span,.ds-du{font-size:13px;color:#666672} .ds-row p{margin:0} .ds-ra{opacity:0;color:#666672;transition:opacity .12s} .ds-row:hover .ds-ra,.ds-row:focus-within .ds-ra{opacity:1}"
+  },
+  {
+   "name": "Navigation Item",
+   "kind": "nav",
+   "refersTo": "nav-item-current",
+   "description": "Sidebar link; the current page is a white tile.",
+   "html": "<nav class=\"ds-nav\"><a aria-current=\"page\" href=\"#\">My day</a><a href=\"#\">My tasks <em>2</em></a></nav>",
+   "css": ".ds-nav{display:grid;gap:4px;width:240px;background:#fafafa;padding:10px;font:600 15px 'IBM Plex Sans','Noto Sans Bengali',system-ui,sans-serif} .ds-nav a{display:flex;align-items:center;justify-content:space-between;min-height:42px;padding:0 12px;border-radius:8px;border:1px solid transparent;color:#45454c;text-decoration:none} .ds-nav a:hover{background:oklch(.968 .006 280)} .ds-nav a[aria-current]{background:#fff;border-color:#efeff2;color:#24242a;box-shadow:0 1px 3px rgba(20,20,40,.06)} .ds-nav em{font-style:normal;font-size:13px;color:#666672}"
+  }
+ ],
+ "narrative": {
+  "northStar": "The Well-Kept Desk",
+  "overview": "**Creative North Star: \"The Well-Kept Desk\"**\n\nOffice Portal should feel like a clean shared desk at the start of the day: everything in its place, nothing left lying around, and the day's work easy to pick up. It is light office software, not a dashboard and not a poster. White paper, a pale sidebar, ink text, and one soft indigo used only where you act or what you have picked. Everything else that carries colour (people, tasks, weekdays, warnings) uses the same muted, low-chroma family, so the page feels soothing even when it is full.\n\nComponents are crisp and precise rather than plush: clear 1 px outlines, exact alignment, times set in tabular numerals, and a strict type scale. Density is moderate. People spend all day with this app, so structure comes from typography, spacing and hairlines, never from boxes inside boxes. When something needs to look cleaner, remove captions and repeated labels; never remove data, columns or features.\n\nThe rejected directions are part of the system: the black-sidebar \"poster\" look with heavy ink rules, a grey canvas filled with identical white shadowed cards, bright Tailwind blue with Inter, and anything that reads as generic AI output (coloured stripes on card edges, tinted pills with dots, decorative chevrons).",
+  "keyCharacteristics": [
+   "White paper, pale sidebar, ink text; one soft indigo for action and selection only",
+   "One low-chroma OKLCH family for every other colour; nothing bright or saturated",
+   "Crisp 1 px hairlines, rounded 8 to 14 px corners, exact alignment, tabular numbers",
+   "A strict ten-step type scale, IBM Plex Sans with Noto Sans Bengali for Bangla",
+   "The same patterns everywhere: one date header, one task line, one person picker, one side-card style"
+  ],
+  "rules": [
+   {
+    "name": "The One Meaning Rule",
+    "body": "Every colour means exactly one thing. Indigo is action or selection, warm is a warning, mauve is absence, brick is blocked, error or overdue. A colour is never reused for decoration.",
+    "section": "colors"
+   },
+   {
+    "name": "The Soothing Palette Rule",
+    "body": "New colours join the low-chroma OKLCH family (chroma about .07 to .10 for inks, about .02 for washes). Bright or saturated colours are never introduced, including bright red and bright blue.",
+    "section": "colors"
+   },
+   {
+    "name": "The Dot, Not Stripe Rule",
+    "body": "Colour sits in dots, swatches, avatars, chips and progress bars. Never on coloured left or top edges of cards and rows, and never in stripe or hatch patterns.",
+    "section": "colors"
+   },
+   {
+    "name": "The Ten Sizes Rule",
+    "body": "Only these sizes exist: 12, 13, 14, 15, 16, 18, 22, 26, 32, 40 (11 for initials). Every size is a token; a literal pixel font size is a bug.",
+    "section": "typography"
+   },
+   {
+    "name": "The Tabular Time Rule",
+    "body": "Times, durations and counts use tabular numerals so columns of times line up.",
+    "section": "typography"
+   },
+   {
+    "name": "The One Pattern Rule",
+    "body": "If a pattern changes on one page, it changes on every page that has it.",
+    "section": "layout"
+   },
+   {
+    "name": "The No Card Dump Rule",
+    "body": "Never a grey canvas of identical white bordered cards. Side cards are soft grey with no border; content rows are white with one hairline.",
+    "section": "elevation & depth"
+   },
+   {
+    "name": "The Borderless Pill Rule",
+    "body": "Pills (Late, Weekend, Absent) never have a border.",
+    "section": "shapes"
+   }
+  ],
+  "dos": [
+   "**Do** keep indigo for action and selection only, and one primary button per area.",
+   "**Do** use the ten type sizes through their tokens, and tabular numbers for times.",
+   "**Do** reuse existing components (side card, task line, person picker, date header, pencil inline edit) before inventing new ones.",
+   "**Do** make task details a full page with its own address, never an overlay or drawer.",
+   "**Do** keep muted text at 4.5:1 contrast or better, and fields at 16 px on phones.",
+   "**Do** check every page at 1440, 1100, 900 and 390 px."
+  ],
+  "donts": [
+   "**Don't** add coloured left or top stripes to cards or rows, or stripe and hatch patterns anywhere.",
+   "**Don't** put borders on pills, or use tinted pills with dots for status.",
+   "**Don't** add decorative chevrons to list rows; a chevron must mean expand or collapse.",
+   "**Don't** add hover effects to anything that isn't clickable (titles, briefs, property rows, cards). Only entry rows reveal actions on hover.",
+   "**Don't** make a page \"cleaner\" by adding pills, badges or boxes, or by removing data; remove explanatory text instead.",
+   "**Don't** return to rejected looks: a black sidebar with poster headings, a grey canvas of identical white cards, bright Tailwind blue, Inter, or bright red.",
+   "**Don't** load fonts, scripts or images from third parties."
+  ]
+ }
+}
