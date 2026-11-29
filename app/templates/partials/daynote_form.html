@@ -1,0 +1,1 @@
+<form class="nf dcf" hx-post="/my-day/{{ v.day|date:'Y-m-d' }}/note/" hx-target="#main" hidden><textarea id="dc-{{ slot }}" name="t" rows="3" aria-label="Note about this day" placeholder="Note for {{ owner.first }} about this day" required></textarea><div><button class="btn sm">Comment</button><button type="button" class="btn ghost sm" data-act="dc-x">Cancel</button></div></form>

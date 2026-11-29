@@ -1,0 +1,159 @@
+"""Sample data shaped like the prototype, dated around the real today. Dev only: wipes everything."""
+from datetime import datetime, time, timedelta
+
+from django.core.management.base import BaseCommand
+from django.utils import timezone
+
+from core import rules
+from core.models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Task, User,
+                         Workspace)
+
+PASSWORD = "officeportal"
+
+
+def hm(s):
+    h, m = map(int, s.split(":"))
+    return h * 60 + m
+
+
+class Command(BaseCommand):
+    help = "Reset the database to sample data (development only)."
+
+    def handle(self, *args, **opts):
+        for M in (Activity, EntryComment, DayNote, Attendance, Entry, Task, Holiday, User, Workspace):
+            M.objects.all().delete()
+        today = rules.today()
+        holidays = {}
+        y0 = today.year
+        for d, n in [(f"{y0}-12-16", "Victory Day"), (f"{y0 + 1}-02-21", "Language Martyrs' Day")]:
+            Holiday.objects.create(day=d, name=n)
+        Workspace.get()
+
+        def back(n):  # n working days before today
+            d = today
+            while n:
+                d -= timedelta(days=1)
+                if not rules.is_weekend(d):
+                    n -= 1
+            return d
+
+        def at(d, m):
+            return timezone.make_aware(datetime.combine(d, time(m // 60, m % 60)))
+
+        mk = lambda **k: User.objects.create_user(password=PASSWORD, **k)
+        kamal = mk(email="kamal@company.example", name="Kamal Hossain", designation="Managing director",
+                   role=User.OWNER, logs_work=False, colour="own")
+        nadia = mk(email="nadia@company.example", name="Nadia Rahman", designation="Operations manager", colour="p1")
+        tanvir = mk(email="tanvir@company.example", name="Tanvir Ahmed", designation="Accounts and billing", colour="p2")
+        farhan = mk(email="farhan@company.example", name="Farhan Islam", designation="Sales and support", colour="p3")
+
+        hues = iter(["teal", "plum", "ochre", "violet", "clay", "sage", "steel"] * 3)
+        T = {}
+        for code, title, who, st, p, due in [
+            ("T-23", "Collect trade licence renewal documents", tanvir, "todo", 0, 8),
+            ("T-22", "Quote for Rahim Textiles bulk order", farhan, "doing", 40, 1),
+            ("T-21", "Prepare November VAT return", tanvir, "doing", 60, 15),
+            ("T-19", "Follow up Apex Traders overdue invoices", tanvir, "doing", 40, 4),
+            ("T-18", "Onboard new delivery partner", nadia, "blocked", 30, -1),
+            ("T-17", "Update product price list for 2027", nadia, "doing", 75, 6),
+            ("T-15", "Clean up customer contacts in ERPNext", farhan, "doing", 50, 5),
+            ("T-20", "Reply to Chattogram distributor enquiry", farhan, "done", 100, -8),
+        ]:
+            T[code] = Task.objects.create(code=code, title=title, assignee=who, status=st, progress=p,
+                                          due=today + timedelta(days=due), hue=next(hues),
+                                          self_added=code == "T-15")
+
+        pools = {
+            nadia: ["Morning check-in with Farhan and Tanvir", "Reviewed warehouse stock report",
+                    "Supplier call about packaging delivery dates", "Checked purchase orders in ERPNext",
+                    ("Price list: competitor comparison", "T-17"), "Planned delivery routes for the week",
+                    ("Call with delivery partner about contract terms", "T-18"), "Weekly report for Kamal"],
+            tanvir: ["Bank reconciliation, City Bank", "Entered supplier bills in ERPNext",
+                     ("Called Apex Traders about overdue invoices", "T-19"), "Prepared the payment run",
+                     ("VAT workings: sales register", "T-21"), "Petty cash count and entry",
+                     "Payroll inputs for November", "Sent statements to customers"],
+            farhan: ["Checked emails and WhatsApp orders", "Customer calls about order status",
+                     "Prepared quotation for a walk-in customer", "Showroom visit with a client",
+                     ("Cleaned up duplicate contacts in ERPNext", "T-15"), "Delivery complaint follow-ups",
+                     "Product demo over video call", "Sent samples by courier", "Weekly sales numbers for Nadia"],
+        }
+        seed = [11]
+
+        def rnd():
+            seed[0] = seed[0] * 16807 % 2147483647
+            return seed[0] / 2147483647
+
+        y = back(1)
+        for i in range(40, 1, -1):
+            d = today - timedelta(days=i)
+            if rules.is_weekend(d) or d >= y:
+                continue
+            for u, pool in pools.items():
+                if int(rnd() * 13) == 0:
+                    continue  # day off
+                pool, m, lunch = list(pool), 9 * 60 + 15 + int(rnd() * 7) * 5, False
+                for _ in range(5 + int(rnd() * 4)):
+                    if not pool:
+                        break
+                    item = pool.pop(int(rnd() * len(pool)))
+                    text, code = item if isinstance(item, tuple) else (item, None)
+                    dur = (4 + int(rnd() * 17)) * 5
+                    if m + dur > 19 * 60 + 30:
+                        break
+                    Entry.objects.create(user=u, day=d, start=m, end=m + dur, text=text, task=T.get(code))
+                    m += dur
+                    if not lunch and m >= 12 * 60 + 40:
+                        m, lunch = m + 45, True
+                    elif rnd() < .3:
+                        m += 5 * (1 + int(rnd() * 5))
+
+        def P(u, d, s, e, text, code=None):
+            return Entry.objects.create(user=u, day=d, start=hm(s), end=hm(e), text=text, task=T.get(code))
+
+        P(farhan, y, "09:40", "10:10", "Checked emails and WhatsApp orders")
+        apex = P(farhan, y, "10:10", "11:00", "Call with Apex Traders about their new order and the late payment")
+        P(farhan, y, "11:00", "12:30", "Cleaned up duplicate contacts in ERPNext, areas A to F", "T-15")
+        P(farhan, y, "13:15", "14:30", "Showroom visit: Rahim Textiles, collected bulk order specs", "T-22")
+        P(farhan, y, "14:15", "15:00", "Product demo over video call for Dhaka Home Decor")
+        P(farhan, y, "15:10", "16:40", "Delivery complaint follow-ups (4 orders)")
+        P(farhan, y, "16:40", "17:30", "Weekly sales numbers for Nadia")
+        P(farhan, today, "09:45", "10:15", "Checked overnight emails and WhatsApp orders")
+        P(farhan, today, "10:15", "11:30", "Call with Rahim Textiles about bulk order sizes and packing", "T-22")
+        P(farhan, today, "11:30", "12:10", "Merged 40 duplicate customer contacts in ERPNext", "T-15")
+        P(farhan, today, "13:00", "14:20", "Prepared samples and price sheet for tomorrow's showroom visit")
+        P(farhan, today, "13:30", "14:00", "Answered customer WhatsApp questions about delivery dates")
+        P(farhan, today, "14:20", "15:05", "Drafted the quote for Rahim Textiles", "T-22")
+        P(nadia, today, "09:20", "09:40", "Morning check-in with Farhan and Tanvir")
+        P(nadia, today, "09:40", "11:10", "Price list: updated margins sheet with new carton costs", "T-17")
+        P(tanvir, y, "09:30", "11:00", "VAT workings: purchase register", "T-21")
+        tl = P(tanvir, y, "17:30", "19:40", "Reconciled the bKash merchant account")
+
+        # office time: a few minutes before the first entry and after the last
+        for e in Entry.objects.order_by("user", "day", "start"):
+            a, new = Attendance.objects.get_or_create(user=e.user, day=e.day, defaults={"time_in": max(0, e.start - 7)})
+            if e.day != today:
+                a.time_out = max(a.time_out or 0, e.end + 6)
+            a.save()
+
+        EntryComment.objects.create(entry=apex, author=kamal, created=at(y, hm("20:12")),
+                                    text="Good call. Copy me on the email you send them about the payment.")
+        EntryComment.objects.create(entry=tl, author=kamal, created=at(y, hm("21:02")), text="Thanks for staying late on this.")
+        DayNote.objects.create(user=farhan, day=y, author=kamal, created=at(y, hm("20:20")),
+                               text="Busy day, well handled. Let's talk about the Rahim Textiles pricing tomorrow.")
+
+        def A(actor, subject, d, m, text, **ref):
+            a = Activity.objects.create(actor=actor, subject=subject, created=at(d, m), text=text, **ref)
+            if d < y:
+                a.read_by.set(User.objects.all())
+
+        A(farhan, farhan, today, hm("11:42"), "moved T-15 Clean up customer contacts in ERPNext to 50%", task=T["T-15"])
+        A(kamal, tanvir, y, hm("21:02"), "commented on Tanvir's entry", entry=tl, day=y)
+        A(kamal, farhan, y, hm("20:20"), "commented on Farhan's day", day=y)
+        A(kamal, farhan, y, hm("20:12"), "commented on Farhan's entry", entry=apex, day=y)
+        A(kamal, tanvir, y, hm("10:02"), "assigned T-23 Collect trade licence renewal documents to Tanvir", task=T["T-23"])
+        A(kamal, farhan, back(2), hm("11:05"), "assigned T-22 Quote for Rahim Textiles bulk order to Farhan", task=T["T-22"])
+        A(farhan, farhan, back(5), hm("15:25"), "moved T-15 Clean up customer contacts in ERPNext to 40%", task=T["T-15"])
+        A(farhan, farhan, back(8), hm("17:05"), "marked T-20 Reply to Chattogram distributor enquiry as done", task=T["T-20"])
+        A(kamal, nadia, back(9), hm("10:15"), "assigned T-18 Onboard new delivery partner to Nadia", task=T["T-18"])
+
+        self.stdout.write(f"Seeded. Sign in as farhan@company.example / {PASSWORD}")

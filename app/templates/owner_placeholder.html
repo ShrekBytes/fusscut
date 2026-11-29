@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block body %}<main id="main" style="padding:48px"><div class="wrap"><header class="vh"><div><h1>Overview</h1></div></header>
+<p class="calm">The owner pages are not part of this spike. Sign in as an employee to try My day.</p>
+<form method="post" action="/sign-out/">{% csrf_token %}<button class="btn ghost">Sign out</button></form></div></main>{% endblock %}

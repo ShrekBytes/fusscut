@@ -1,0 +1,122 @@
+/* Office Portal: small client behaviours. Everything that changes data goes to the server through htmx. */
+(() => {
+const $ = s => document.querySelector(s);
+const fmtT = m => { const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'); return `${(h + 11) % 12 + 1}:${mm} ${h < 12 ? 'am' : 'pm'}` };
+const fmtD = m => { const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m` };
+const nowMin = () => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Dhaka' })); return d.getHours() * 60 + d.getMinutes() };
+/* same rules as core/rules.py parse_t */
+const parseT = str => { str = String(str || '').trim().toLowerCase().replace(/\s+/g, ''); if (!str) return null;
+  const m = str.match(/^(\d{1,2})[:.]?(\d{2})?(am|pm|a|p)?$/); if (!m) return null;
+  let h = +m[1]; const mm = +(m[2] || 0); if (mm > 59) return null;
+  if (m[3]) { if (h < 1 || h > 12) return null; h = h % 12 + (m[3][0] === 'p' ? 12 : 0) } else if (h >= 1 && h <= 7) h += 12;
+  return h > 23 ? null : h * 60 + mm };
+const isToday = () => $('#myday')?.dataset.today === '1';
+
+/* ---------- toast with undo ---------- */
+let tT;
+document.body.addEventListener('toast', ev => {
+  const { msg, undo } = ev.detail; const t = $('#toast');
+  t.innerHTML = ''; const s = document.createElement('span'); s.textContent = msg; t.append(s);
+  if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo';
+    b.onclick = () => { t.classList.remove('show'); htmx.ajax('POST', undo, { target: '#main' }) }; t.append(b) }
+  t.classList.add('show'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('show'), undo ? 6000 : 3200);
+});
+
+/* ---------- clicks that need no server ---------- */
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act;
+  if (act === 'note') { /* open the thread with the comment box */
+    const notes = document.getElementById(`th-${a.dataset.id}`)?.closest('.notes');
+    if (!notes) return; notes.hidden = false; const th = notes.querySelector('.cthread'); th.hidden = false;
+    notes.querySelector('.ctog')?.setAttribute('aria-expanded', 'true');
+    const f = th.querySelector('form'); f.hidden = false; th.querySelector('.nrp')?.setAttribute('hidden', '');
+    f.querySelector('textarea').focus(); seen(notes.querySelector('.ctog'));
+  } else if (act === 'note-x') {
+    const notes = a.closest('.notes'), f = a.closest('form'); f.hidden = true; f.reset();
+    notes.querySelector('.nrp')?.removeAttribute('hidden');
+    if (!notes.querySelector('.ctog')) notes.hidden = true;
+  } else if (act === 'ctog') {
+    const th = document.getElementById(a.getAttribute('aria-controls')); const open = th.hidden;
+    th.hidden = !open; a.setAttribute('aria-expanded', open);
+    if (!open) { th.querySelector('form').hidden = true; th.querySelector('.nrp')?.removeAttribute('hidden') } else seen(a);
+  } else if (act === 'dc') {
+    const slot = a.closest('.dn-slot'); const add = slot.querySelector('.dn-add'); if (add) add.hidden = true;
+    const sec = slot.querySelector('.daynote'); sec.hidden = false; a.hidden = true;
+    const f = sec.querySelector('form'); f.hidden = false; f.querySelector('textarea').focus();
+  } else if (act === 'dc-x') {
+    const slot = a.closest('.dn-slot'), f = a.closest('form'); f.hidden = true; f.reset();
+    const add = slot.querySelector('.dn-add'); if (add) { add.hidden = false; slot.querySelector('.daynote').hidden = true }
+    else slot.querySelector('.dcb').hidden = false;
+  } else if (act === 'fill') { /* "Add work" in a break fills the new-entry form */
+    const f = document.querySelector('.qa:not(.ed)'); if (!f) return;
+    f.elements.s.value = a.dataset.s; f.elements.e.value = a.dataset.e; f.elements.d.focus();
+    f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  } else if (act === 'now') {
+    const i = a.closest('.qa').elements.e; i.value = fmtT(nowMin()); i.focus(); tpFill(i);
+  } else if (act === 'pw-show') {
+    const i = $('#l-pw'), show = i.type === 'password'; i.type = show ? 'text' : 'password';
+    a.textContent = show ? 'Hide' : 'Show'; a.setAttribute('aria-pressed', show); a.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  }
+});
+function seen(tog) { if (tog && tog.dataset.fresh) { delete tog.dataset.fresh; htmx.ajax('POST', `/entries/${tog.dataset.id}/seen/`, { swap: 'none' }) } }
+
+/* task swatch beside the task select */
+const paintTask = s => { const o = s.selectedOptions[0]; s.closest('.qtask').querySelector('.qsw').style.background = o && o.dataset.c || '' };
+document.addEventListener('change', ev => { if (ev.target.matches('.qtask select')) paintTask(ev.target) });
+htmx.onLoad(el => el.querySelectorAll('.qtask select').forEach(paintTask));
+
+/* ---------- time picker (from the prototype) ---------- */
+const TP = { i: null, act: -1, nav: false };
+function tpOpts(i) { const f = i.form, isE = i.name === 'e', s = isE ? parseT(f.elements.s.value) : null, o = [];
+  if (isE && isToday() && !f.dataset.id) { const n = nowMin(); if (s == null || n > s) o.push({ m: n, now: 1 }) }
+  const lo = isE && s != null ? s : -1, v = parseT(i.value), xs = [];
+  for (let m = Math.floor((lo + 1) / 15) * 15; m < 24 * 60; m += 15) if (m > lo) xs.push(m);
+  if (v != null && v > lo && !xs.includes(v)) xs.push(v);
+  xs.sort((a, b) => a - b).forEach(m => o.push({ m }));
+  return o.map(x => ({ ...x, d: isE && s != null && x.m > s ? fmtD(x.m - s) : '' })) }
+function tpFill(i) { const p = $('#tpop'), v = parseT(i.value), o = tpOpts(i); TP.i = i; TP.nav = false;
+  p.innerHTML = o.map((x, n) => `<div class="to${x.now ? ' now' : ''}${!x.now && x.m === v ? ' sel' : ''}" role="option" data-m="${x.m}" id="tpo${n}"><span>${fmtT(x.m)}</span><small>${x.now ? 'Now' + (x.d ? ' · ' + x.d : '') : x.d}</small></div>`).join('');
+  const r = i.getBoundingClientRect(); p.hidden = false;
+  p.style.left = (Math.max(8, Math.min(r.left, innerWidth - p.offsetWidth - 8)) + scrollX) + 'px'; p.style.top = (r.bottom + scrollY + 6) + 'px';
+  if (r.bottom + 270 > innerHeight && r.top > 290) p.style.top = (r.top + scrollY - p.offsetHeight - 6) + 'px';
+  i.setAttribute('aria-expanded', 'true'); i.setAttribute('aria-controls', 'tpop');
+  const els = [...p.children]; const tgt = v ?? (i.name === 's' ? nowMin() : null); let k = -1;
+  if (tgt != null) k = els.findIndex(e => !e.classList.contains('now') && +e.dataset.m >= tgt - 7);
+  TP.act = -1; if (k > -1) { p.scrollTop = Math.max(0, els[k].offsetTop - 6 - (v != null ? 0 : p.clientHeight / 2 - 20)); if (v != null) tpHi(k) } else p.scrollTop = 0 }
+function tpHi(k) { const els = [...$('#tpop').children]; if (!els.length) return; k = Math.max(0, Math.min(els.length - 1, k));
+  els.forEach(e => e.classList.remove('hi')); const e = els[k]; e.classList.add('hi'); TP.act = k; TP.i && TP.i.setAttribute('aria-activedescendant', e.id);
+  const p = $('#tpop'); if (e.offsetTop < p.scrollTop) p.scrollTop = e.offsetTop - 6; else if (e.offsetTop + e.offsetHeight > p.scrollTop + p.clientHeight) p.scrollTop = e.offsetTop + e.offsetHeight - p.clientHeight + 6 }
+function tpClose() { const p = $('#tpop'); if (p) p.hidden = true; if (TP.i) { TP.i.setAttribute('aria-expanded', 'false'); TP.i.removeAttribute('aria-activedescendant') } TP.i = null; TP.act = -1 }
+function tpPick(m) { const i = TP.i; if (!i) return; i.value = fmtT(m); const f = i.form;
+  if (i.name === 's') { const e = parseT(f.elements.e.value); if (e != null && e <= m) f.elements.e.value = ''; tpClose(); f.elements.e.focus() } else { tpClose(); f.elements.d.focus() } }
+document.addEventListener('focusin', ev => { const i = ev.target; if (i.classList && i.classList.contains('tin')) tpFill(i) });
+document.addEventListener('focusout', ev => { const i = ev.target; if (!i.classList || !i.classList.contains('tin')) return;
+  const m = parseT(i.value); if (m != null) i.value = fmtT(m); setTimeout(() => { if (TP.i === i && document.activeElement !== i) tpClose() }, 0) });
+document.addEventListener('mousedown', ev => { const o = ev.target.closest && ev.target.closest('#tpop'); if (!o) return; ev.preventDefault(); const t = ev.target.closest('.to'); if (t) tpPick(+t.dataset.m) });
+document.addEventListener('input', ev => { const i = ev.target; if (i !== TP.i) return; const m = parseT(i.value); if (m == null) return;
+  const els = [...$('#tpop').children]; const k = els.findIndex(e => !e.classList.contains('now') && +e.dataset.m >= m); if (k > -1) { TP.nav = false; tpHi(k) } });
+document.addEventListener('keydown', ev => { const i = ev.target; if (i !== TP.i || $('#tpop').hidden) return;
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); TP.nav = true; tpHi(TP.act < 0 ? 0 : TP.act + (ev.key === 'ArrowDown' ? 1 : -1)) }
+  else if (ev.key === 'Enter' && TP.nav && TP.act > -1) { ev.preventDefault(); ev.stopImmediatePropagation(); tpPick(+$('#tpop').children[TP.act].dataset.m) }
+  else if (ev.key === 'Escape') { ev.stopImmediatePropagation(); tpClose() }
+  else if (ev.key === 'Tab') tpClose() }, true);
+addEventListener('resize', tpClose);
+document.addEventListener('htmx:beforeSwap', tpClose);
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') { const f = ev.target.closest?.('.qa'); if (f) {
+      const c = f.querySelector('[data-act=cancel]'); if (c) { c.click(); return }
+      f.elements.e.value = ''; f.elements.d.value = ''; f.querySelector('.qerr').textContent = ''; ev.target.blur(); return } }
+  if (/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { const b = document.querySelectorAll('.strip .nav-a')[ev.key === 'ArrowLeft' ? 0 : 1]; if (b && !b.disabled) { ev.preventDefault(); b.click() } }
+  else if (ev.key === 'n') { const f = document.querySelector('.qa:not(.ed)'); if (f) { ev.preventDefault(); (f.elements.s.value ? f.elements.e : f.elements.s).focus() } }
+});
+
+/* keep the picked day centred in the week strip on phones */
+htmx.onLoad(el => { const d = el.querySelector?.('.strip .days') || (el.matches?.('.strip .days') && el); const b = d && d.querySelector('[aria-pressed=true]');
+  if (b && d.scrollWidth > d.clientWidth) d.scrollLeft = b.offsetLeft - d.offsetLeft - (d.clientWidth - b.offsetWidth) / 2 });
+/* autofocus puts the cursor at the end, never selects the text */
+htmx.onLoad(el => { const f = el.querySelector?.('[autofocus]'); if (f && f.setSelectionRange && f.value) f.setSelectionRange(f.value.length, f.value.length) });
+})();

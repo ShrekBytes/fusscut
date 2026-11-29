@@ -1,0 +1,6 @@
+{% load portal %}<div class="wrap" id="myday" data-day="{{ v.day|date:'Y-m-d' }}" data-today="{{ v.is_today|yesno:'1,' }}">
+<header class="vh"><div class="tt"><div class="dtile d{{ v.wd }}"><b>{{ v.day.day }}</b><span>{{ v.month_short }}</span></div><div><h1>{{ v.title }}{% if v.is_today %}<span class="h1d">{{ v.weekday }}</span>{% endif %}</h1></div></div>
+<div class="hd"><div class="big"><b>{{ v.total|dur }}</b><span>logged {% if v.is_today %}today{% else %}this day{% endif %}{% if v.multi %} · {{ v.multi|dur }} multitasking{% endif %}</span></div></div></header>
+{% include "partials/strip.html" %}
+<div class="cols"><section class="ledger" aria-label="Work log"><div class="dn-slot dn-narrow">{% include "partials/daynote.html" with slot="n" %}</div>{% include "partials/day.html" %}</section>
+<aside class="rail"><div class="dn-slot dn-wide">{% include "partials/daynote.html" with slot="w" %}</div>{% include "partials/attendance.html" %}{% include "partials/calendar.html" %}{% include "partials/where.html" %}</aside></div></div>

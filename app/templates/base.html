@@ -1,0 +1,39 @@
+{% load static portal %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="htmx-config" content='{"defaultSwapStyle":"innerHTML","scrollIntoViewOnBoost":false,"globalViewTransitions":true}'>
+<title>{% block title %}Office Portal{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<link rel="stylesheet" href="{% static 'css/portal.css' %}">
+<script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+<script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body class="{% block bodyclass %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% block body %}
+<div class="app">
+  <aside class="side" id="side">
+    <a class="brand" href="/"><i></i>Office Portal</a>
+    <nav class="nav" aria-label="Main">
+      <a href="/my-day/"{% if nav == 'my-day' %} aria-current="page"{% endif %}>{% ic 'clock' %}<span>My day</span></a>
+      <a href="/my-tasks/"{% if nav == 'my-tasks' %} aria-current="page"{% endif %}>{% ic 'tasks' %}<span>My tasks</span>{% if open_tasks %}<span class="bd">{{ open_tasks }}</span>{% endif %}</a>
+      <a href="/attendance/"{% if nav == 'attendance' %} aria-current="page"{% endif %}>{% ic 'cal' %}<span>Attendance</span></a>
+    </nav>
+    {% if feed %}{% include "partials/feed.html" %}{% endif %}
+    <div class="me"><a class="me-p" href="/profile/" title="Your profile">{% av user %}<span><b>{{ user.name }}</b><span class="j">{{ user.designation }}</span></span></a></div>
+    <a class="acct" href="/profile/" aria-label="Your profile">{% av user %}</a>
+  </aside>
+  <main id="main" tabindex="-1">{% block main %}{% endblock %}</main>
+</div>
+<nav class="tabs" id="tabs" aria-label="Main">
+  <a href="/my-day/"{% if nav == 'my-day' %} aria-current="page"{% endif %}>{% ic 'clock' 22 %}<span>My day</span></a>
+  <a href="/my-tasks/"{% if nav == 'my-tasks' %} aria-current="page"{% endif %}>{% ic 'tasks' 22 %}<span>My tasks</span></a>
+  <a href="/attendance/"{% if nav == 'attendance' %} aria-current="page"{% endif %}>{% ic 'cal' 22 %}<span>Attendance</span></a>
+  <a href="/updates/"{% if nav == 'updates' %} aria-current="page"{% endif %}>{% ic 'bell' 22 %}<span>Updates</span>{% if feed.unread %}<span class="dot" role="img" aria-label="{{ feed.unread }} unread"></span>{% endif %}</a>
+</nav>
+{% endblock %}
+<div class="tpop" id="tpop" role="listbox" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

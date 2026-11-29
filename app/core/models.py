@@ -1,0 +1,173 @@
+"""Office Portal data. Times of day are stored as minutes after midnight (Asia/Dhaka)."""
+from django.contrib.auth.base_user import BaseUserManager
+from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
+from django.db import models
+from django.db.models import Q
+from django.utils import timezone
+
+HUES = ["teal", "plum", "ochre", "violet", "clay", "sage", "steel"]
+
+
+class UserManager(BaseUserManager):
+    def create_user(self, email, password=None, **extra):
+        user = self.model(email=self.normalize_email(email).lower(), **extra)
+        user.set_password(password)
+        user.save()
+        return user
+
+    def create_superuser(self, email, password=None, **extra):
+        extra.setdefault("role", User.OWNER)
+        extra.setdefault("is_superuser", True)
+        return self.create_user(email, password, **extra)
+
+
+class User(AbstractBaseUser, PermissionsMixin):
+    OWNER, MEMBER = "owner", "member"
+    email = models.EmailField(unique=True)
+    name = models.CharField(max_length=120)
+    designation = models.CharField(max_length=120, blank=True)
+    role = models.CharField(max_length=10, choices=[(OWNER, "Owner"), (MEMBER, "Member")], default=MEMBER)
+    logs_work = models.BooleanField(default=True)
+    colour = models.CharField(max_length=8, default="p1")  # avatar colour class from the prototype
+    phone = models.CharField(max_length=30, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = ["name"]
+    objects = UserManager()
+
+    @property
+    def is_owner(self):
+        return self.role == self.OWNER
+
+    @property
+    def first(self):
+        return self.name.split(" ")[0]
+
+    @property
+    def initials(self):
+        return "".join(w[0] for w in self.name.split())[:2]
+
+    def __str__(self):
+        return self.name
+
+
+class Task(models.Model):
+    STATUS = [("todo", "To do"), ("doing", "In progress"), ("blocked", "Blocked"), ("done", "Done")]
+    code = models.CharField(max_length=10, unique=True)  # T-22
+    title = models.CharField(max_length=200)
+    assignee = models.ForeignKey(User, on_delete=models.PROTECT, related_name="tasks")
+    self_added = models.BooleanField(default=False)
+    status = models.CharField(max_length=10, choices=STATUS, default="todo")
+    progress = models.PositiveSmallIntegerField(default=0)
+    due = models.DateField()
+    hue = models.CharField(max_length=10, default="teal")
+    brief = models.TextField(blank=True)
+
+    @property
+    def colour(self):
+        return f"var(--h-{self.hue})"
+
+    def __str__(self):
+        return f"{self.code} {self.title}"
+
+
+class LiveEntries(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at__isnull=True)
+
+
+class Entry(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="entries")
+    day = models.DateField()
+    start = models.PositiveSmallIntegerField()
+    end = models.PositiveSmallIntegerField()
+    text = models.CharField(max_length=500)
+    task = models.ForeignKey(Task, null=True, blank=True, on_delete=models.SET_NULL, related_name="entries")
+    deleted_at = models.DateTimeField(null=True, blank=True)  # kept for Undo
+
+    objects = LiveEntries()
+    all_objects = models.Manager()
+
+    class Meta:
+        ordering = ["day", "start", "end"]
+        indexes = [models.Index(fields=["user", "day"])]
+        constraints = [models.CheckConstraint(condition=Q(end__gt=models.F("start")), name="entry_end_after_start")]
+
+    @property
+    def minutes(self):
+        return self.end - self.start
+
+
+class EntryComment(models.Model):
+    entry = models.ForeignKey(Entry, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    created = models.DateTimeField(default=timezone.now)
+    text = models.TextField()
+    seen = models.BooleanField(default=False)  # seen by the entry's owner
+
+    class Meta:
+        ordering = ["created"]
+
+
+class DayNote(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="day_notes")  # whose day
+    day = models.DateField()
+    author = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    created = models.DateTimeField(default=timezone.now)
+    text = models.TextField()
+
+    class Meta:
+        ordering = ["created"]
+
+
+class Attendance(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="attendance")
+    day = models.DateField()
+    time_in = models.PositiveSmallIntegerField(null=True, blank=True)
+    time_out = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "day"], name="one_attendance_per_day")]
+
+
+class Holiday(models.Model):
+    day = models.DateField(unique=True)
+    name = models.CharField(max_length=120)
+
+
+class Workspace(models.Model):
+    """Single row of boss-set options."""
+    owner_title = models.CharField(max_length=40, default="Owner")
+    lock_days = models.PositiveSmallIntegerField(default=7)  # 1, 2, 3 working days; 7 or 31 calendar days; 9999 never
+    office_start = models.PositiveSmallIntegerField(default=540)
+    grace = models.PositiveSmallIntegerField(default=15)
+    h12 = models.BooleanField(default=True)
+
+    @classmethod
+    def get(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class Activity(models.Model):
+    """Feed item. `subject` is the person whose work it is about; members only ever see their own."""
+    actor = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    subject = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    text = models.CharField(max_length=300)
+    task = models.ForeignKey(Task, null=True, blank=True, on_delete=models.SET_NULL)
+    entry = models.ForeignKey(Entry, null=True, blank=True, on_delete=models.SET_NULL)
+    day = models.DateField(null=True, blank=True)
+    created = models.DateTimeField(default=timezone.now)
+    read_by = models.ManyToManyField(User, blank=True, related_name="+")
+
+    class Meta:
+        ordering = ["-created"]
+
+
+class Unlock(models.Model):
+    """The boss reopened a locked day for one person."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    day = models.DateField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "day"], name="one_unlock_per_day")]

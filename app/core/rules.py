@@ -1,0 +1,131 @@
+"""Calendar, time and lock rules. Pure functions so they are easy to test."""
+import re
+from datetime import date, timedelta
+
+from django.utils import timezone
+
+WEEKEND = {4, 5}  # Python weekday(): Friday=4, Saturday=5
+WD = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+WS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+ML = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+      "November", "December"]
+LOCKS = {1: "1 working day", 2: "2 working days", 3: "3 working days", 7: "1 week", 31: "1 month", 9999: "Never lock"}
+
+
+def today():
+    return timezone.localdate()
+
+
+def now_min():
+    t = timezone.localtime()
+    return t.hour * 60 + t.minute
+
+
+def js_wd(d: date) -> int:
+    """Sunday=0 like the prototype, used for the weekday colour classes d0..d6."""
+    return (d.weekday() + 1) % 7
+
+
+def week_start(d: date) -> date:
+    return d - timedelta(days=js_wd(d))
+
+
+def is_weekend(d: date) -> bool:
+    return d.weekday() in WEEKEND
+
+
+def short(d: date) -> str:
+    return f"{d.day} {MO[d.month - 1]}"
+
+
+def long(d: date) -> str:
+    return f"{WD[d.weekday()]}, {d.day} {ML[d.month - 1]}"
+
+
+# ---------- time of day ----------
+
+def fmt_t(m: int, h12=True) -> str:
+    h, mm = divmod(m, 60)
+    if not h12:
+        return f"{h:02d}:{mm:02d}"
+    return f"{(h + 11) % 12 + 1}:{mm:02d} {'am' if h < 12 else 'pm'}"
+
+
+def fmt_d(m: int) -> str:
+    h, r = divmod(round(m), 60)
+    return (f"{h}h {r}m" if r else f"{h}h") if h else f"{r}m"
+
+
+_T = re.compile(r"^(\d{1,2})[:.]?(\d{2})?(am|pm|a|p)?$")
+RANGE = re.compile(r"^(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a|p)?)\s*(?:-|–|to)\s*(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a|p)?)\s+(.+)$", re.I)
+
+
+def parse_t(s: str):
+    """'9:30', '930', '2:15 pm', '5p', '14:00' -> minutes. Bare 1-7 means afternoon, as in the prototype."""
+    s = re.sub(r"\s+", "", str(s or "").lower())
+    m = _T.match(s)
+    if not s or not m:
+        return None
+    h, mm = int(m[1]), int(m[2] or 0)
+    if mm > 59:
+        return None
+    if m[3]:
+        if not 1 <= h <= 12:
+            return None
+        h = h % 12 + (12 if m[3][0] == "p" else 0)
+    elif 1 <= h <= 7:
+        h += 12
+    return None if h > 23 else h * 60 + mm
+
+
+# ---------- totals ----------
+
+def clock_sum(entries) -> int:
+    """Clock time: overlapping entries (multitasking) count once."""
+    total, cs, ce = 0, -1, -1
+    for e in sorted(entries, key=lambda e: e.start):
+        if e.start > ce:
+            if ce > cs:
+                total += ce - cs
+            cs, ce = e.start, e.end
+        else:
+            ce = max(ce, e.end)
+    if ce > cs:
+        total += ce - cs
+    return total
+
+
+def multitask(entries) -> int:
+    return sum(e.minutes for e in entries) - clock_sum(entries)
+
+
+def clusters(entries):
+    """Group entries that run at the same time (parallel work)."""
+    out, mx = [], -1
+    for e in sorted(entries, key=lambda e: e.start):
+        if out and e.start < mx:
+            out[-1].append(e)
+        else:
+            out.append([e])
+        mx = max(mx, e.end)
+    return out
+
+
+# ---------- lock ----------
+
+def is_off(d: date, holidays: set) -> bool:
+    return is_weekend(d) or d in holidays
+
+
+def past_lock(day: date, lock_days: int, worked_days: set, holidays: set, now: date) -> bool:
+    """Entries and office times lock together. 1-3 count only later working days the person worked
+    (today counts once something is entered); 1 week and 1 month are calendar days."""
+    if lock_days > 3:
+        return (now - day).days > lock_days
+    n, d = 0, day + timedelta(days=1)
+    while d <= now and n <= lock_days:
+        if not is_off(d, holidays) and d in worked_days:
+            n += 1
+        d += timedelta(days=1)
+    return n > lock_days

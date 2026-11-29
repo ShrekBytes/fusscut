@@ -1,0 +1,17 @@
+# Office Portal: My day spike
+
+Django + htmx build of the prototype's My day page, to judge the stack. Only My day works; other pages are placeholders.
+
+```sh
+cd ~/Documents/company/projectx
+.venv/bin/python app/manage.py seed        # reset to sample data (wipes the database)
+.venv/bin/python app/manage.py runserver 127.0.0.1:8765
+.venv/bin/python app/manage.py test core   # privacy, flow and rule tests
+```
+
+Open http://127.0.0.1:8765 and sign in as `farhan@company.example` (or nadia@, tanvir@), password `officeportal`.
+
+- `core/scope.py`: the only place that decides who sees or changes what. Views never query models directly.
+- `core/rules.py`: calendar, time parsing, lock rule.
+- `static/css/app.css`: the prototype CSS, unchanged. `static/css/portal.css`: differences, including phone fixes.
+- Production: Gunicorn behind Cloudflare Tunnel; set `PORTAL_DEBUG=0`, `PORTAL_SECRET_KEY`, `PORTAL_HOSTS`.

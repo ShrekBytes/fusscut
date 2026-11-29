@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daybook – boss dashboard and task options</title>
+
+
+<style>@font-face{font-family:"IBM Plex Sans";font-weight:400;font-display:swap;src:url(../fonts/ibm-plex-sans-400.woff2) format("woff2")}@font-face{font-family:"IBM Plex Sans";font-weight:500;font-display:swap;src:url(../fonts/ibm-plex-sans-500.woff2) format("woff2")}@font-face{font-family:"IBM Plex Sans";font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-sans-600.woff2) format("woff2")}</style>
+<style>
+:root{
+ --f:"IBM Plex Sans",system-ui,sans-serif;--ink:#24242a;--mut:#666672;--line:#ececf1;--line2:#e0e0e7;--soft:#f6f6f9;--bg:#fff;
+ --acc:oklch(.54 .105 278);--acc-h:oklch(.48 .10 278);--acc-s:oklch(.965 .018 278);
+ --s-todo:oklch(.52 .012 280);--s-todo-bg:oklch(.958 .005 280);--s-doing:oklch(.50 .075 240);--s-doing-bg:oklch(.958 .018 240);
+ --s-block:oklch(.54 .105 25);--s-block-bg:oklch(.958 .02 25);--s-done:oklch(.50 .075 160);--s-done-bg:oklch(.958 .02 160);
+ --warm:oklch(.52 .075 70);--warm-bg:oklch(.972 .025 85);--warm-line:oklch(.90 .045 85);
+ --note-bg:oklch(.972 .014 280);--note-line:oklch(.91 .03 280);--note-ink:oklch(.45 .09 280);
+ --p1:oklch(.56 .075 195);--p2:oklch(.60 .085 60);--p3:oklch(.54 .095 300);
+ --t17:oklch(.64 .07 150);--t18:oklch(.63 .085 50);--t22:oklch(.58 .09 350);--t15:oklch(.58 .055 235);--t19:oklch(.56 .09 300);--t21:oklch(.70 .09 85);--t23:oklch(.62 .075 190);
+}
+*{box-sizing:border-box}
+html{accent-color:var(--acc)}
+::selection{background:color-mix(in oklch,var(--acc) 22%,#fff)}
+body{margin:0;font:15px/1.45 var(--f);color:var(--ink);background:#f4f4f7}
+.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1320px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.top b{font-size:15px}.top a{color:var(--mut);text-decoration:none;font-size:14px}.top a:hover{color:var(--acc)}
+.wrap{max-width:1320px;margin:0 auto;padding:36px 28px 100px}
+h1{font-size:30px;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--mut);margin:0 0 40px;max-width:70ch}
+.group{margin:56px 0 0}.group>h2{font-size:22px;letter-spacing:-.01em;margin:0 0 4px}.group>p{color:var(--mut);margin:0 0 22px}
+.opt{margin:0 0 44px}
+.oh{display:flex;align-items:baseline;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+.oh .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--acc);color:#fff;font-weight:600;font-size:14px}
+.oh h3{margin:0;font-size:18px}.oh p{margin:0;color:var(--mut);font-size:14px;flex-basis:100%;padding-left:40px}
+.frame{background:#fff;border:1px solid var(--line2);border-radius:16px;box-shadow:0 8px 30px rgba(30,30,60,.06);overflow:hidden}
+.fbody{padding:28px 32px 32px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media(max-width:1000px){.two{grid-template-columns:1fr}}
+
+/* shared atoms */
+.av{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:color-mix(in oklch,var(--c) 86%,#000);color:#fff;font:600 12.5px/1 var(--f)}
+.av.s{width:24px;height:24px;font-size:11px}.av.l{width:44px;height:44px;font-size:15px}
+.av.o{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.p1{--c:var(--p1)}.p2{--c:var(--p2)}.p3{--c:var(--p3)}
+.tid{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tid::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--tc)}
+.st{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.st.todo{background:var(--s-todo-bg);color:var(--s-todo)}.st.doing{background:var(--s-doing-bg);color:var(--s-doing)}
+.st.blocked{background:var(--s-block-bg);color:var(--s-block)}.st.done{background:var(--s-done-bg);color:var(--s-done)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.pill.in{background:var(--s-done-bg);color:var(--s-done)}.pill.late{background:var(--warm-bg);color:var(--warm);box-shadow:inset 0 0 0 1px var(--warm-line)}
+.pill.abs{background:var(--s-block-bg);color:var(--s-block)}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pb{height:5px;border-radius:3px;background:oklch(.93 .005 280);overflow:hidden}.pb i{display:block;height:100%;background:var(--tc);border-radius:3px}
+.mut{color:var(--mut)}.num{font-variant-numeric:tabular-nums}
+.late-t{color:var(--warm);font-weight:500}.abs-t{color:var(--s-block);font-weight:500}
+.lnk{color:var(--acc);text-decoration:none;font-weight:500;font-size:14px}
+.h{font-size:16px;font-weight:600;margin:0}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}
+.sh .mut{font-size:13px}
+.btn{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 16px;border:1px solid var(--acc);border-radius:9px;background:var(--acc);color:#fff;font:500 14.5px var(--f);cursor:pointer}
+.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line2)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:500;background:color-mix(in oklch,var(--tc) 12%,#fff);color:color-mix(in oklch,var(--tc) 55%,#1b1b22)}
+.chip::before{content:"";width:8px;height:8px;border-radius:2.5px;background:var(--tc)}
+.dtile{display:grid;place-items:center;width:52px;height:56px;border:1px solid var(--line2);border-radius:12px}.dtile b{font-size:22px;line-height:1}.dtile span{font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--mut)}
+.phead{display:flex;align-items:center;gap:14px;margin:0 0 24px}.phead h4{margin:0;font-size:26px;letter-spacing:-.02em}.phead .mut{font-size:14px}
+.phead .sp{margin-left:auto;display:flex;gap:8px}
+.ib{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid var(--line2);border-radius:9px;background:#fff;color:var(--mut)}
+
+/* timeline */
+.tl{position:relative;height:26px;border-radius:6px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100%/11))}
+.tl i{position:absolute;top:5px;bottom:5px;border-radius:3px;background:color-mix(in oklch,var(--c) 30%,#fff)}
+.tl i.k{background:var(--tc)}
+.tl .pin{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:2px}
+.tl .now{position:absolute;top:-6px;bottom:-6px;width:0;border-left:1.5px dashed var(--acc)}
+.tl em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:12.5px;color:var(--mut)}
+.ticks{position:relative;height:16px;font-size:11.5px;color:var(--mut)}.ticks span{position:absolute;transform:translateX(-50%)}
+
+/* ===== A: roll call ===== */
+.a-sum{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-radius:12px;background:var(--soft);font-size:15px;margin:0 0 22px}
+.a-sum b{font-weight:600}.a-sum .dot{width:4px;height:4px;border-radius:50%;background:#c4c4cc}
+.a-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:1000px){.a-cards{grid-template-columns:1fr}}
+.pc{border:1px solid var(--line2);border-radius:14px;padding:18px;display:grid;gap:14px;align-content:start}
+.pc.absent{background:oklch(.99 .004 25)}
+.pc-h{display:flex;align-items:center;gap:12px}.pc-h b{display:block;font-size:16px}.pc-h small{color:var(--mut);font-size:13px}
+.pc-h .pill{margin-left:auto}
+.pc-n{display:flex;gap:22px}.pc-n div{display:grid}.pc-n b{font-size:22px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pc-n span{font-size:12.5px;color:var(--mut)}
+.pc-last{padding:10px 12px;border-radius:10px;background:var(--soft);font-size:14px}.pc-last small{display:block;color:var(--mut);font-size:12.5px;margin-bottom:2px}
+.pc-t{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.pc-t div{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:14px}
+.pc-t span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a-low{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;margin-top:30px}
+@media(max-width:1000px){.a-low{grid-template-columns:1fr}}
+.att-l{display:grid}.att-l div{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:14.5px}
+.att-l div:first-child{border-top:0}
+.act{list-style:none;margin:0;padding:0}.act li{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.act li:first-child{border-top:0}.act time{display:block;font-size:12.5px;color:var(--mut)}
+
+/* ===== B: timeline board ===== */
+.b-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px}
+@media(max-width:1000px){.b-grid{grid-template-columns:1fr}}
+.b-board{border:1px solid var(--line2);border-radius:14px;padding:18px 20px}
+.lane{display:grid;grid-template-columns:200px minmax(0,1fr) 70px;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.lane:first-of-type{border-top:0}
+.lane .who{display:flex;gap:10px;align-items:center}.lane .who b{display:block;font-size:15px}.lane .who small{font-size:12.5px}
+.lane .h{font-variant-numeric:tabular-nums;text-align:right;font-size:16px}
+.lane .tl{height:34px}
+.lane-head{display:grid;grid-template-columns:200px minmax(0,1fr) 70px;gap:16px}
+.b-key{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:var(--mut)}.b-key span{display:inline-flex;align-items:center;gap:6px}
+.b-key i{width:10px;height:10px;border-radius:3px;background:var(--tc)}
+.b-side{display:grid;gap:16px;align-content:start}
+.card{border:1px solid var(--line2);border-radius:14px;padding:16px 18px}
+.heat{display:grid;grid-template-columns:70px repeat(5,1fr);gap:4px;font-size:12px;align-items:center}
+.heat span{text-align:center;color:var(--mut)}
+.heat i{display:grid;place-items:center;height:30px;border-radius:6px;background:color-mix(in oklch,var(--c) calc(var(--v)*1%),#fff);font-style:normal;font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}
+.heat i.z{background:var(--s-block-bg);color:var(--s-block)}
+.heat i.f{background:none;border:1px dashed var(--line2);color:var(--mut)}
+.need{display:grid;gap:10px}.need div{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;font-size:14px}
+.need small{display:block;color:var(--mut);font-size:12.5px}
+
+/* ===== C: needs attention first ===== */
+.c-att{display:grid;gap:10px;margin:0 0 30px}
+.ci{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--line2);border-radius:12px}
+.ci .ico{display:grid;place-items:center;width:34px;height:34px;border-radius:10px}
+.ci .ico.r{background:var(--s-block-bg);color:var(--s-block)}.ci .ico.w{background:var(--warm-bg);color:var(--warm)}.ci .ico.n{background:var(--note-bg);color:var(--note-ink)}
+.ci b{display:block;font-size:15px}.ci small{color:var(--mut);font-size:13px}
+.c-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:1000px){.c-cols{grid-template-columns:1fr}}
+.col{background:var(--soft);border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start}
+.col-h{display:flex;align-items:center;gap:10px;padding:2px 2px 4px}.col-h b{font-size:15px}.col-h small{margin-left:auto;color:var(--mut);font-size:13px}
+.tk{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.tk .r1{display:flex;align-items:center;gap:8px}.tk .r1 .due{margin-left:auto;font-size:12.5px;color:var(--mut)}.tk .r1 .due.abs-t{color:var(--s-block)}.tk .r1 .due.late-t{color:var(--warm)}
+.tk b{font-weight:500;font-size:14.5px;line-height:1.35}
+.tk .r3{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mut)}.tk .r3 .pb{flex:1}
+.c-strip{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px}
+.cs{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border:1px solid var(--line2);border-radius:999px;font-size:14px}
+
+/* ===== task details ===== */
+.td-a{display:grid;grid-template-columns:minmax(0,1fr) 290px;min-height:560px}
+@media(max-width:1000px){.td-a{grid-template-columns:1fr}}
+.td-main{padding:30px 34px}
+.td-side{border-left:1px solid var(--line);background:#fbfbfc;padding:26px 24px;display:grid;gap:4px;align-content:start}
+.crumb{font-size:13px;color:var(--mut);margin:0 0 14px;display:flex;gap:8px;align-items:center}
+.td-title{font-size:26px;font-weight:600;letter-spacing:-.02em;margin:0 0 6px}
+.prop{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;padding:9px 0;font-size:14px}
+.prop>span:first-child{color:var(--mut);font-size:13px}
+.prop .v{white-space:nowrap;display:flex;align-items:center;gap:8px;font-weight:500}
+.prop .v.btnlike{padding:5px 8px;margin:-5px -8px;border-radius:8px}
+.prop .v.btnlike:hover{background:#fff;box-shadow:0 0 0 1px var(--line2)}
+.sep{height:1px;background:var(--line);margin:10px 0}
+.sec{margin-top:28px}.sec .h5{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between}.sec .h5 span{font-weight:500;color:var(--mut);font-size:14px}
+.brief{font-size:15px;line-height:1.6;margin:0;max-width:62ch}
+.days{display:grid;gap:0}
+.dg{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.dg:first-child{border-top:0}
+.dg .d b{display:block;font-size:14px}.dg .d small{color:var(--mut);font-size:12.5px}
+.dg .es div{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:12px;font-size:14px;padding:3px 0}
+.dg .es .t{color:var(--mut);font-variant-numeric:tabular-nums}
+.thread{display:grid;gap:14px}
+.msg{display:grid;grid-template-columns:auto 1fr;gap:10px}.msg .bub{padding:10px 14px;border-radius:4px 14px 14px 14px;background:var(--soft);font-size:14.5px}
+.msg.o .bub{background:var(--note-bg);border:1px solid var(--note-line)}
+.msg .meta{font-size:12.5px;color:var(--mut);margin-bottom:3px}.msg .meta b{color:var(--ink);font-size:13.5px;margin-right:6px}
+.reply{display:flex;gap:10px;align-items:flex-end;margin-top:14px;padding:10px;border:1px solid var(--line2);border-radius:12px}
+.reply>span:first-child{flex:1;color:#7c7c86;font-size:14.5px;padding:6px}
+.segs{display:flex;gap:6px;flex-wrap:wrap}
+.segs .st{cursor:pointer;opacity:.55;background:#fff;box-shadow:inset 0 0 0 1px var(--line2)}
+.segs .st.on{opacity:1;box-shadow:none}
+/* B: compact drawer */
+.td-b{display:grid;grid-template-columns:minmax(0,1fr) 520px;min-height:600px;background:#eeeef2}
+@media(max-width:1000px){.td-b{grid-template-columns:1fr}}
+.td-b .ghostpage{padding:30px;opacity:.55}
+.gl{height:56px;border-radius:10px;background:#fff;margin-bottom:10px}
+.drw{background:#fff;border-left:1px solid var(--line);padding:22px 26px;box-shadow:-16px 0 40px rgba(20,20,40,.08)}
+.drw-h{display:flex;align-items:center;gap:10px;margin:0 0 12px}.drw-h .x{margin-left:auto;color:var(--mut)}
+.prog{display:flex;align-items:center;gap:12px;margin:14px 0 6px}.prog .pb{flex:1;height:8px}.prog b{font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:22px 0 14px}.tabs span{padding:8px 0;font-size:14px;color:var(--mut);font-weight:500}
+.tabs span.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.mini-d{display:grid;gap:8px}
+.mini-d .r{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:12px;align-items:baseline;font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
+.mini-d .r:first-child{border-top:0}
+.bars{display:flex;align-items:flex-end;gap:6px;height:64px;margin:6px 0 14px}
+.bars i{flex:1;border-radius:4px 4px 0 0;background:color-mix(in oklch,var(--tc) 70%,#fff)}
+.bars i.z{background:var(--line)}
+.bars-x{display:flex;gap:6px;font-size:11px;color:var(--mut)}.bars-x span{flex:1;text-align:center}
+
+/* ===== new task ===== */
+.nt-a{padding:60px 30px;background:#eeeef2;display:grid;place-items:center}
+.comp{width:min(640px,100%);background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(20,20,40,.14);overflow:hidden}
+.comp .in{padding:22px 24px 6px}
+.comp .t{font-size:21px;font-weight:600;letter-spacing:-.01em;color:#7c7c86;margin:0 0 6px}
+.comp .d{font-size:15px;color:#7c7c86;min-height:60px}
+.props{display:flex;gap:8px;flex-wrap:wrap;padding:12px 24px 16px}
+.pp{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border:1px solid var(--line2);border-radius:999px;font-size:13.5px;font-weight:500;background:#fff}
+.pp .ic{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--soft);color:var(--mut)}
+.pp.sel{background:var(--acc-s);border-color:color-mix(in oklch,var(--acc) 40%,#fff)}
+.menu{position:relative;margin:0 24px 16px;padding:6px;border:1px solid var(--line2);border-radius:12px;box-shadow:0 10px 30px rgba(20,20,40,.1);width:280px;background:#fff}
+.menu div{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:14px}.menu div.on{background:var(--acc-s)}
+.menu small{margin-left:auto;color:var(--mut);font-size:12.5px}
+.comp .ft{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line);background:#fbfbfc}
+.comp .ft .sp{margin-left:auto;display:flex;gap:8px}
+.kbd{font-size:12px;color:var(--mut)}.kbd b{display:inline-block;padding:0 5px;border:1px solid var(--line2);border-radius:5px;font-weight:500;background:#fff}
+/* B: inline row */
+.nt-b{padding:28px 32px}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;font-size:13px;font-weight:500;color:var(--mut);padding:10px 12px;border-bottom:1px solid var(--line2)}
+.tbl td.abs-t,.tbl td.late-t,.tbl td.mut{white-space:nowrap}.tbl td{padding:13px 12px;border-bottom:1px solid var(--line);font-size:14.5px;vertical-align:middle}
+.tbl tr.newr td{background:var(--acc-s);border-bottom:1px solid color-mix(in oklch,var(--acc) 25%,#fff)}
+.tbl tr.newr td:first-child{border-radius:12px 0 0 12px}.tbl tr.newr td:last-child{border-radius:0 12px 12px 0}
+.fake{white-space:nowrap;display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border:1px solid color-mix(in oklch,var(--acc) 35%,#fff);border-radius:9px;background:#fff;font-size:14.5px}
+.fake.t{color:var(--ink)}.fake.ph{color:#7c7c86}
+.caret{width:1.5px;height:18px;background:var(--acc);margin-left:-6px}
+.tcell{display:grid;gap:3px}
+.hint2{font-size:13px;color:var(--mut);margin-top:12px}
+</style></head><body>
+<div class="top"><div class="in"><b>Daybook options</b><a href="#dash">Boss dashboard (3)</a><a href="#task">Task details (2)</a><a href="#new">New task (2)</a><a href="../index.html">Back to prototype</a></div></div>
+<div class="wrap">
+<h1>Pick a direction</h1>
+<p class="lead">Same sample day as the prototype (Wednesday 25 Nov), same soft colours. Each option is a different structure, not a restyle. Tell me the number you like, or mix parts (for example "dashboard B with the attention list from C").</p>
+
+<!-- ================= DASHBOARD ================= -->
+<section class="group" id="dash"><h2>Boss dashboard</h2><p>What the boss sees first thing.</p>
+
+<div class="opt"><div class="oh"><span class="n">A</span><h3>Roll call</h3><p>One card per person. Each card answers: are they in, how much have they done, what are they on, what's on their plate. Best when the team is small and the boss thinks in people.</p></div>
+<div class="frame"><div class="fbody">
+ <div class="phead"><div class="dtile"><b>25</b><span>NOV</span></div><div><h4>Today</h4><span class="mut">Wednesday</span></div><div class="sp"><span class="ib">‹</span><span class="ib">›</span></div></div>
+ <div class="a-sum"><b>2 of 3 in</b><span class="dot"></span><span class="abs-t">Tanvir absent</span><span class="dot"></span><span class="late-t">Farhan 24 min late</span><span class="dot"></span><span>11h 20m logged</span><span class="dot"></span><span>1 task overdue</span></div>
+ <div class="a-cards">
+  <div class="pc"><div class="pc-h"><span class="av p1">NR</span><div><b>Nadia Rahman</b><small>Operations manager</small></div><span class="pill in">In 9:11 am</span></div>
+   <div class="pc-n"><div><b>5h 55m</b><span>logged</span></div><div><b>6</b><span>entries</span></div><div><b>51%</b><span>on tasks</span></div></div>
+   <div class="tl" data-c="p1" data-e="560-580,580-670:t17,670-700,700-750,795-885:t18,885-960" data-in="551"></div>
+   <div class="pc-last"><small>Last entry · 2:45 – 4:00 pm</small>Planned delivery routes for next week</div>
+   <div class="pc-t"><div><span class="tid" style="--tc:var(--t18)">T-18</span><span>Onboard new delivery partner</span><span class="st blocked">Blocked</span></div><div><span class="tid" style="--tc:var(--t17)">T-17</span><span>Update product price list for 2027</span><span class="mut num">75%</span></div></div></div>
+  <div class="pc absent"><div class="pc-h"><span class="av p2">TA</span><div><b>Tanvir Ahmed</b><small>Accounts and billing</small></div><span class="pill abs">Absent</span></div>
+   <div class="pc-n"><div><b>–</b><span>logged</span></div><div><b>–</b><span>entries</span></div><div><b>–</b><span>on tasks</span></div></div>
+   <div class="tl"><em>No in time, nothing logged</em></div>
+   <div class="pc-last"><small>Last entry · Yesterday 5:10 – 5:40 pm</small>Sent reminder to Apex Traders</div>
+   <div class="pc-t"><div><span class="tid" style="--tc:var(--t19)">T-19</span><span>Follow up Apex Traders overdue invoices</span><span class="mut num">40%</span></div><div><span class="tid" style="--tc:var(--t23)">T-23</span><span>Collect trade licence renewal documents</span><span class="st todo">To do</span></div><div><span class="tid" style="--tc:var(--t21)">T-21</span><span>Prepare November VAT return</span><span class="mut num">60%</span></div></div></div>
+  <div class="pc"><div class="pc-h"><span class="av p3">FI</span><div><b>Farhan Islam</b><small>Sales and support</small></div><span class="pill late">24m late</span></div>
+   <div class="pc-n"><div><b>5h 25m</b><span>logged</span></div><div><b>6</b><span>entries</span></div><div><b>49%</b><span>on tasks</span></div></div>
+   <div class="tl" data-c="p3" data-e="585-615,615-690:t22,690-730:t15,780-860,860-905:t22,915-970" data-in="564"></div>
+   <div class="pc-last"><small>Last entry · 3:15 – 4:10 pm</small>Support calls: 3 delivery complaints, 1 return</div>
+   <div class="pc-t"><div><span class="tid" style="--tc:var(--t22)">T-22</span><span>Quote for Rahim Textiles bulk order</span><span class="late-t" style="font-size:12.5px">Due tomorrow</span></div><div><span class="tid" style="--tc:var(--t15)">T-15</span><span>Clean up customer contacts in ERPNext</span><span class="mut num">50%</span></div></div></div>
+ </div>
+ <div class="a-low"><div><div class="sh"><p class="h">Recent activity</p></div><ul class="act">
+  <li><span class="av s p3">FI</span><span><b>Farhan</b> commented on <span class="tid" style="--tc:var(--t22)">T-22</span> Quote for Rahim Textiles<time>Today 3:06 pm</time></span></li>
+  <li><span class="av s p1">NR</span><span><b>Nadia</b> moved <span class="tid" style="--tc:var(--t17)">T-17</span> to 75%<time>Today 11:42 am</time></span></li>
+  <li><span class="av s o">KH</span><span><b>Kamal</b> commented on Tanvir's entry<time>Yesterday 9:02 pm</time></span></li></ul></div>
+  <div><div class="sh"><p class="h">This week</p><span class="mut">Sun – Thu</span></div><div class="att-l">
+  <div><span class="av s p1">NR</span><span>Nadia · 4 of 4 days, on time</span><span class="num">21h 50m</span></div>
+  <div><span class="av s p2">TA</span><span>Tanvir · 3 of 4 days <span class="abs-t">· 1 absent</span></span><span class="num">20h 55m</span></div>
+  <div><span class="av s p3">FI</span><span>Farhan · 4 of 4 days <span class="late-t">· 1 late</span></span><span class="num">22h 55m</span></div></div></div></div>
+</div></div></div>
+
+<div class="opt"><div class="oh"><span class="n">B</span><h3>Day timeline</h3><p>One shared timeline for the whole team, coloured by task, with arrival pins. A week grid on the side shows patterns (who's light, who missed a day). Best when the boss wants to see how the day was spent.</p></div>
+<div class="frame"><div class="fbody">
+ <div class="phead"><div class="dtile"><b>25</b><span>NOV</span></div><div><h4>Today</h4><span class="mut">Wednesday · 2 of 3 in · 11h 20m logged</span></div><div class="sp"><span class="ib">‹</span><span class="ib">›</span></div></div>
+ <div class="b-grid"><div>
+  <div class="b-board">
+   <div class="lane-head"><span></span><div class="ticks" data-ticks></div><span></span></div>
+   <div class="lane"><div class="who"><span class="av p1">NR</span><div><b>Nadia</b><small class="mut">In 9:11 am</small></div></div><div class="tl" data-c="p1" data-e="560-580,580-670:t17,670-700,700-750,795-885:t18,885-960" data-in="551" data-now="1"></div><span class="h">5h 55m</span></div>
+   <div class="lane"><div class="who"><span class="av p2">TA</span><div><b>Tanvir</b><small class="abs-t">Absent</small></div></div><div class="tl" data-now="1"><em>No in time, nothing logged</em></div><span class="h mut">–</span></div>
+   <div class="lane"><div class="who"><span class="av p3">FI</span><div><b>Farhan</b><small class="late-t">In 9:24 am · 24m late</small></div></div><div class="tl" data-c="p3" data-e="585-615,615-690:t22,690-730:t15,780-860,860-905:t22,915-970" data-in="564" data-now="1"></div><span class="h">5h 25m</span></div>
+   <div class="b-key"><span><i style="--tc:var(--t17)"></i>T-17 Price list</span><span><i style="--tc:var(--t18)"></i>T-18 Delivery partner</span><span><i style="--tc:var(--t22)"></i>T-22 Rahim quote</span><span><i style="--tc:var(--t15)"></i>T-15 Contacts</span><span><i style="--tc:oklch(.88 .01 280)"></i>Not on a task</span><span><i style="--tc:var(--ink);width:2px"></i>Arrived</span></div>
+  </div>
+  <div class="sh" style="margin-top:26px"><p class="h">Open tasks</p><span class="mut">7 · <span class="abs-t">1 overdue</span></span></div>
+  <div class="att-l">
+   <div><span class="tid" style="--tc:var(--t18)">T-18</span><span>Onboard new delivery partner <span class="mut">· Nadia</span></span><span class="st blocked">Blocked · overdue</span></div>
+   <div><span class="tid" style="--tc:var(--t22)">T-22</span><span>Quote for Rahim Textiles bulk order <span class="mut">· Farhan</span></span><span class="late-t" style="font-size:13px">Due tomorrow</span></div>
+   <div><span class="tid" style="--tc:var(--t19)">T-19</span><span>Follow up Apex Traders overdue invoices <span class="mut">· Tanvir</span></span><span class="mut" style="font-size:13px">Sun 29 Nov</span></div>
+  </div></div>
+  <div class="b-side">
+   <div class="card"><div class="sh"><p class="h">This week</p><span class="mut">hours</span></div>
+    <div class="heat"><span></span><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span>
+     <span style="text-align:left;color:var(--ink)">Nadia</span><i class="p1" style="--v:45">4h</i><i class="p1" style="--v:50">5h</i><i class="p1" style="--v:72">7h</i><i class="p1" style="--v:62">6h</i><i class="f">–</i>
+     <span style="text-align:left;color:var(--ink)">Tanvir</span><i class="p2" style="--v:55">5h</i><i class="p2" style="--v:66">7h</i><i class="p2" style="--v:90">9h</i><i class="z">Off</i><i class="f">–</i>
+     <span style="text-align:left;color:var(--ink)">Farhan</span><i class="p3" style="--v:46">5h</i><i class="p3" style="--v:60">6h</i><i class="p3" style="--v:74">7h</i><i class="p3" style="--v:56">5h</i><i class="f">–</i></div></div>
+   <div class="card"><div class="sh"><p class="h">Needs a look</p></div><div class="need">
+    <div><span class="pill abs">Absent</span><span>Tanvir<small>No in time today</small></span></div>
+    <div><span class="pill late">Late</span><span>Farhan<small>In 9:24 am, 24 min after 9:00</small></span></div>
+    <div><span class="st blocked">Blocked</span><span>T-18 Onboard delivery partner<small>Overdue 1 day</small></span></div></div></div>
+  </div></div>
+</div></div></div>
+
+<div class="opt"><div class="oh"><span class="n">C</span><h3>Needs attention first</h3><p>The top is a short to-do list for the boss: only things that need a decision or a word. Below it, each person's tasks as columns. Best when the boss opens the app to act, not to browse.</p></div>
+<div class="frame"><div class="fbody">
+ <div class="phead"><div class="dtile"><b>25</b><span>NOV</span></div><div><h4>Good afternoon, Kamal</h4><span class="mut">Wednesday 25 Nov · 4 things need you</span></div></div>
+ <div class="c-strip"><span class="cs"><span class="av s p1">NR</span>Nadia · in 9:11 · 5h 55m</span><span class="cs"><span class="av s p2">TA</span><span class="abs-t">Tanvir · absent</span></span><span class="cs"><span class="av s p3">FI</span><span>Farhan · <span class="late-t">in 9:24, late</span> · 5h 25m</span></span></div>
+ <div class="c-att">
+  <div class="ci"><span class="ico r">!</span><div><b>Tanvir hasn't come in</b><small>No in time and nothing logged today. He has 3 open tasks, one due Sunday.</small></div><a class="lnk" href="#">Open attendance</a></div>
+  <div class="ci"><span class="ico r">■</span><div><b>T-18 Onboard new delivery partner is blocked and overdue</b><small>Nadia: "Contract draft sent. Waiting on their legal review." · due yesterday</small></div><a class="lnk" href="#">Open task</a></div>
+  <div class="ci"><span class="ico w">◷</span><div><b>Farhan arrived 24 min late</b><small>In 9:24 am. Second late day this month.</small></div><a class="lnk" href="#">See month</a></div>
+  <div class="ci"><span class="ico n">✎</span><div><b>New comment on T-22 Quote for Rahim Textiles</b><small>Farhan: "Draft quote is in the folder. Waiting on Nadia for the new carton price."</small></div><a class="lnk" href="#">Reply</a></div>
+ </div>
+ <div class="sh"><p class="h">Tasks by person</p><a class="lnk" href="#">All tasks</a></div>
+ <div class="c-cols">
+  <div class="col"><div class="col-h"><span class="av s p1">NR</span><b>Nadia</b><small>2 open</small></div>
+   <div class="tk"><div class="r1"><span class="tid" style="--tc:var(--t18)">T-18</span><span class="st blocked">Blocked</span><span class="due abs-t">Overdue</span></div><b>Onboard new delivery partner</b><div class="r3"><span class="pb" style="--tc:var(--s-block)"><i style="width:30%"></i></span>30%</div></div>
+   <div class="tk"><div class="r1"><span class="tid" style="--tc:var(--t17)">T-17</span><span class="st doing">In progress</span><span class="due">Tue 1 Dec</span></div><b>Update product price list for 2027</b><div class="r3"><span class="pb" style="--tc:var(--t17)"><i style="width:75%"></i></span>75%</div></div></div>
+  <div class="col"><div class="col-h"><span class="av s p2">TA</span><b>Tanvir</b><small>3 open</small></div>
+   <div class="tk"><div class="r1"><span class="tid" style="--tc:var(--t19)">T-19</span><span class="st doing">In progress</span><span class="due">Sun 29 Nov</span></div><b>Follow up Apex Traders overdue invoices</b><div class="r3"><span class="pb" style="--tc:var(--t19)"><i style="width:40%"></i></span>40%</div></div>
+   <div class="tk"><div class="r1"><span class="tid" style="--tc:var(--t23)">T-23</span><span class="st todo">To do</span><span class="due">Thu 3 Dec</span></div><b>Collect trade licence renewal documents</b><div class="r3"><span class="pb" style="--tc:var(--t23)"><i style="width:0"></i></span>0%</div></div>
+   <div class="tk"><div class="r1"><span class="tid" style="--tc:var(--t21)">T-21</span><span class="st doing">In progress</span><span class="due">Thu 10 Dec</span></div><b>Prepare November VAT return</b><div class="r3"><span class="pb" style="--tc:var(--t21)"><i style="width:60%"></i></span>60%</div></div></div>
+  <div class="col"><div class="col-h"><span class="av s p3">FI</span><b>Farhan</b><small>2 open</small></div>
+   <div class="tk"><div class="r1"><span class="tid" style="--tc:var(--t22)">T-22</span><span class="st doing">In progress</span><span class="due late-t">Tomorrow</span></div><b>Quote for Rahim Textiles bulk order</b><div class="r3"><span class="pb" style="--tc:var(--t22)"><i style="width:40%"></i></span>40%</div></div>
+   <div class="tk"><div class="r1"><span class="tid" style="--tc:var(--t15)">T-15</span><span class="st doing">In progress</span><span class="due">Mon 30 Nov</span></div><b>Clean up customer contacts in ERPNext</b><div class="r3"><span class="pb" style="--tc:var(--t15)"><i style="width:50%"></i></span>50%</div></div></div>
+ </div>
+</div></div></div>
+</section>
+
+<!-- ================= TASK DETAILS ================= -->
+<section class="group" id="task"><h2>Task details</h2><p>What opens when you click a task.</p>
+
+<div class="opt"><div class="oh"><span class="n">1</span><h3>Full page, document style</h3><p>The task gets its own page. Reading on the left (brief, time by day, conversation), properties in a quiet column on the right that you click to change. No boxes, no form look.</p></div>
+<div class="frame"><div class="td-a">
+ <div class="td-main">
+  <p class="crumb">Tasks <span>›</span> <span class="tid" style="--tc:var(--t22)">T-22</span></p>
+  <p class="td-title">Quote for Rahim Textiles bulk order</p>
+  <p class="mut" style="margin:0;font-size:13.5px">Created 23 Nov by Kamal</p>
+  <div class="sec"><p class="h5">Brief</p><p class="brief">They want 2,000 pieces across three SKUs, delivery in two batches. Use the 2027 price list draft and offer 4% for payment within 15 days.</p></div>
+  <div class="sec"><p class="h5">Time logged <span>3h 15m · 2 days</span></p><div class="days">
+   <div class="dg"><div class="d"><b>Wed 25 Nov</b><small>Today · 2h</small></div><div class="es"><div><span class="t">10:15 – 11:30 am</span><span>Call with Rahim Textiles about bulk order sizes and packing</span><span class="num">1h 15m</span></div><div><span class="t">2:20 – 3:05 pm</span><span>Drafted the quote for Rahim Textiles</span><span class="num">45m</span></div></div></div>
+   <div class="dg"><div class="d"><b>Tue 24 Nov</b><small>Yesterday · 1h 15m</small></div><div class="es"><div><span class="t">1:15 – 2:30 pm</span><span>Showroom visit: Rahim Textiles, collected bulk order specs</span><span class="num">1h 15m</span></div></div></div></div></div>
+  <div class="sec"><p class="h5">Conversation <span>2</span></p><div class="thread">
+   <div class="msg"><span class="av s p3">FI</span><div><div class="meta"><b>Farhan</b>Today 3:06 pm</div><div class="bub">Draft quote is in the folder. Waiting on Nadia for the new carton price before I send it.</div></div></div>
+   <div class="msg o"><span class="av s o">KH</span><div><div class="meta"><b>Kamal</b>Today 3:40 pm</div><div class="bub">Good. Send it by noon tomorrow even if the carton price is an estimate.</div></div></div></div>
+   <div class="reply"><span>Write a reply…</span><span class="btn" style="flex:none">Send</span></div></div>
+ </div>
+ <aside class="td-side">
+  <div class="prop"><span>Status</span><span class="v"><span class="st doing">In progress</span></span></div>
+  <div class="prop"><span>Assigned to</span><span class="v btnlike"><span class="av s p3">FI</span>Farhan Islam</span></div>
+  <div class="prop"><span>Due</span><span class="v btnlike">Thu 26 Nov <span class="late-t" style="font-size:12.5px">tomorrow</span></span></div>
+  <div class="sep"></div>
+  <div class="prop"><span>Progress</span><span class="v num">40%</span></div>
+  <div class="pb" style="--tc:var(--t22);height:6px;margin:0 0 8px"><i style="width:40%"></i></div>
+  <div class="prop"><span>Time logged</span><span class="v num">3h 15m</span></div>
+  <div class="prop"><span>Entries</span><span class="v num">3 on 2 days</span></div>
+  <div class="sep"></div>
+  <div class="prop"><span>Change status</span><span></span></div>
+  <div class="segs"><span class="st todo">To do</span><span class="st doing on">In progress</span><span class="st blocked">Blocked</span><span class="st done">Done</span></div>
+ </aside>
+</div></div></div>
+
+<div class="opt"><div class="oh"><span class="n">2</span><h3>Side panel with tabs</h3><p>Stays a side panel so you never lose your place. A big progress line and status up top, then tabs (Overview, Time, Comments) so each part has room instead of one long scroll.</p></div>
+<div class="frame"><div class="td-b"><div class="ghostpage"><div class="gl"></div><div class="gl"></div><div class="gl"></div><div class="gl"></div><div class="gl"></div></div>
+ <div class="drw">
+  <div class="drw-h"><span class="tid" style="--tc:var(--t22)">T-22</span><span class="st doing">In progress</span><span class="x">✕</span></div>
+  <p class="td-title" style="font-size:23px">Quote for Rahim Textiles bulk order</p>
+  <div style="display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-top:10px"><span style="display:flex;gap:7px;align-items:center"><span class="av s p3">FI</span>Farhan</span><span class="mut">Due <b style="color:var(--ink);font-weight:500">Thu 26 Nov</b> · <span class="late-t">tomorrow</span></span><span class="mut"><b style="color:var(--ink);font-weight:500">3h 15m</b> logged</span></div>
+  <div class="prog"><span class="pb" style="--tc:var(--t22)"><i style="width:40%"></i></span><b>40%</b></div>
+  <div class="tabs"><span class="on">Overview</span><span>Time · 3h 15m</span><span>Comments · 2</span></div>
+  <p class="brief" style="font-size:14.5px">They want 2,000 pieces across three SKUs, delivery in two batches. Use the 2027 price list draft and offer 4% for payment within 15 days.</p>
+  <div class="sh" style="margin-top:20px"><p class="h" style="font-size:14.5px">Time over the last 2 weeks</p><span class="mut">3h 15m</span></div>
+  <div class="bars" style="--tc:var(--t22)"><i class="z" style="height:4%"></i><i class="z" style="height:4%"></i><i class="z" style="height:4%"></i><i class="z" style="height:4%"></i><i class="z" style="height:4%"></i><i class="z" style="height:4%"></i><i class="z" style="height:4%"></i><i class="z" style="height:4%"></i><i style="height:62%"></i><i style="height:100%"></i></div>
+  <div class="bars-x"><span>12</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>22</span><span>23</span><span>24</span><span>25</span></div>
+  <div class="sh" style="margin-top:20px"><p class="h" style="font-size:14.5px">Latest</p></div>
+  <div class="mini-d"><div class="r"><span class="mut">Today</span><span>Drafted the quote for Rahim Textiles</span><span class="num">45m</span></div><div class="r"><span class="mut">Today</span><span>Farhan commented: "Draft quote is in the folder…"</span><span></span></div></div>
+  <div style="display:flex;gap:8px;margin-top:22px"><span class="btn ghost">Mark blocked</span><span class="btn ghost">Mark done</span></div>
+ </div></div></div></div>
+</section>
+
+<!-- ================= NEW TASK ================= -->
+<section class="group" id="new"><h2>New task</h2><p>How a task gets created.</p>
+<div>
+<div class="opt"><div class="oh"><span class="n">1</span><h3>Quick composer</h3><p>A small centred box: type the title, then click the pills underneath to set who and when. Feels like writing a message. Enter creates it.</p></div>
+<div class="frame"><div class="nt-a"><div class="comp">
+ <div class="in"><p class="t">What needs doing?</p><p class="d">Add a brief (optional)</p></div>
+ <div class="props"><span class="pp sel"><span class="av s p1" style="width:22px;height:22px;font-size:11px">NR</span>Nadia</span><span class="pp"><span class="ic">◷</span>Due next week · Wed 2 Dec</span></div>
+ <div class="menu"><div class="on"><span class="av s p1">NR</span>Nadia<small>2 open</small></div><div><span class="av s p2">TA</span>Tanvir<small>3 open</small></div><div><span class="av s p3">FI</span>Farhan<small>2 open</small></div></div>
+ <div class="ft"><span class="kbd"><b>Enter</b> to create</span><div class="sp"><span class="btn ghost">Cancel</span><span class="btn">Assign task</span></div></div>
+</div></div></div></div>
+<div class="opt"><div class="oh"><span class="n">2</span><h3>Inline row in the task list</h3><p>"New task" adds an editable row at the top of the table, in the same columns as every other task. No popup at all; you see it land where it will live.</p></div>
+<div class="frame"><div class="nt-b"><table class="tbl"><thead><tr><th>Task</th><th>Assigned to</th><th>Due</th><th></th></tr></thead><tbody>
+ <tr class="newr"><td><div class="fake t">Renew the office internet contract<span class="caret"></span></div></td><td><div class="fake"><span class="av s p2">TA</span>Tanvir ▾</div></td><td><div class="fake">Wed 2 Dec ▾</div></td><td><span class="btn">Add</span></td></tr>
+ <tr><td><div class="tcell"><span class="tid" style="--tc:var(--t18)">T-18</span>Onboard new delivery partner</div></td><td><span style="display:flex;gap:8px;align-items:center"><span class="av s p1">NR</span>Nadia</span></td><td class="abs-t">Overdue 1 day</td><td></td></tr>
+ <tr><td><div class="tcell"><span class="tid" style="--tc:var(--t22)">T-22</span>Quote for Rahim Textiles bulk order</div></td><td><span style="display:flex;gap:8px;align-items:center"><span class="av s p3">FI</span>Farhan</span></td><td class="late-t">Tomorrow</td><td></td></tr>
+ <tr><td><div class="tcell"><span class="tid" style="--tc:var(--t19)">T-19</span>Follow up Apex Traders overdue invoices</div></td><td><span style="display:flex;gap:8px;align-items:center"><span class="av s p2">TA</span>Tanvir</span></td><td class="mut">Sun 29 Nov</td><td></td></tr>
+ </tbody></table><p class="hint2">A brief can be added afterwards from the task itself.</p></div></div></div>
+</div></section>
+</div>
+<script>
+const S0=480,R=660,pct=m=>((m-S0)/R*100)+'%';
+document.querySelectorAll('[data-ticks]').forEach(t=>{t.innerHTML=[9,12,15,18].map(h=>`<span style="left:${pct(h*60)}">${(h+11)%12+1} ${h<12?'am':'pm'}</span>`).join('')});
+document.querySelectorAll('.tl').forEach(t=>{const c=t.dataset.c;let h='';
+  if(t.dataset.e)t.dataset.e.split(',').forEach(x=>{const [r,k]=x.split(':');const [a,b]=r.split('-').map(Number);h+=`<i class="${k?'k':''}" style="left:${pct(a)};width:${(b-a)/R*100}%;--c:var(--${c});${k?`--tc:var(--${k})`:''}"></i>`});
+  if(t.dataset.in)h+=`<span class="pin" style="left:${pct(+t.dataset.in)}" title="Arrived"></span>`;
+  if(t.dataset.now)h+=`<span class="now" style="left:${pct(970)}"></span>`;
+  t.insertAdjacentHTML('beforeend',h)});
+</script>
+</body></html>

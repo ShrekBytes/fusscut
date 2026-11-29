@@ -1,0 +1,71 @@
+from django import template
+from django.utils.html import format_html
+from django.utils.safestring import mark_safe
+
+from .. import rules
+from ..icons import ICONS
+
+register = template.Library()
+
+
+@register.simple_tag
+def ic(name, size=20):
+    return mark_safe(
+        f'<svg class="i" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>'
+    )
+
+
+@register.simple_tag
+def av(user, cls=""):
+    return format_html('<span class="av {} {}" aria-hidden="true">{}</span>', user.colour, cls, user.initials)
+
+
+@register.filter
+def t(m):
+    return "" if m is None else rules.fmt_t(m)
+
+
+@register.filter
+def th(m):
+    """Big hanging time: 9:45<small>am</small>."""
+    h, mm = divmod(m, 60)
+    return format_html("{}:{}<small>{}</small>", (h + 11) % 12 + 1, f"{mm:02d}", "am" if h < 12 else "pm")
+
+
+@register.filter
+def dur(m):
+    return rules.fmt_d(m)
+
+
+@register.filter
+def gap(m):
+    return rules.fmt_d(m).replace("m", " min")
+
+
+@register.filter
+def at(dt):
+    """'Today 3:06 pm', 'Yesterday 8:12 pm', 'Tuesday 9:00 am', '12 Nov 4:20 pm'."""
+    from django.utils import timezone
+
+    lt = timezone.localtime(dt)
+    n = (rules.today() - lt.date()).days
+    d = "Today" if n == 0 else "Yesterday" if n == 1 else rules.WD[lt.weekday()] if 1 < n < 7 else rules.short(lt.date())
+    return f"{d} {rules.fmt_t(lt.hour * 60 + lt.minute)}"
+
+
+@register.simple_tag
+def form_vals(v, e=None):
+    """Values for the entry form: what was typed if the last save failed, else the entry or sensible defaults."""
+    f = v.form
+    mine = f.get("for") == (e.id if e else "new")
+    if e:
+        out = {"s": rules.fmt_t(e.start), "e": rules.fmt_t(e.end), "d": e.text, "k": str(e.task_id or ""),
+               "id": f"q-{e.id}"}
+    else:
+        out = {"s": v.form_start, "e": "", "d": "", "k": "", "id": "q-new"}
+    if mine:
+        out.update({k: f[k] for k in ("s", "e", "d", "k") if k in f}, err=f.get("err"), field=f.get("field"))
+    elif not e and f.get("focus"):
+        out["field"] = f["focus"]
+    return out

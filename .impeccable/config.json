@@ -1,0 +1,62 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "prototype/index.html"
+        ],
+        "createdAt": "2026-11-25T05:25:23.966Z",
+        "reason": "Claude decided: dot shows only while the work timer is actively recording beside a live ticking clock; disabled under prefers-reduced-motion"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "prototype/index.html"
+        ],
+        "createdAt": "2026-11-25T05:32:22.471Z",
+        "reason": "Claude decided: user asked for plain, readable light-mode office software; Inter chosen deliberately as a neutral office UI face"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "prototype/options/boss-options.html"
+        ],
+        "createdAt": "2026-11-26T04:51:21.945Z",
+        "reason": "assistant: options showcase page; mock-ups sit inside presentation frames and mock placeholder text is intentionally light"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "prototype/options/boss-options.html"
+        ],
+        "createdAt": "2026-11-26T04:51:21.960Z",
+        "reason": "assistant: options showcase page; mock-ups sit inside presentation frames and mock placeholder text is intentionally light"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "prototype/options/boss-options.html"
+        ],
+        "createdAt": "2026-11-26T04:51:21.973Z",
+        "reason": "assistant: options showcase page; mock-ups sit inside presentation frames and mock placeholder text is intentionally light"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototype/options/boss-options.html"
+        ],
+        "createdAt": "2026-11-26T04:51:21.985Z",
+        "reason": "assistant: options showcase page; mock-ups sit inside presentation frames and mock placeholder text is intentionally light"
+      }
+    ]
+  }
+}

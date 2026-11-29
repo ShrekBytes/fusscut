@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Office Portal – attendance summary options</title><style>
+@font-face{font-family:Plex;src:url(../fonts/ibm-plex-sans-400.woff2);font-weight:400}@font-face{font-family:Plex;src:url(../fonts/ibm-plex-sans-500.woff2);font-weight:500}@font-face{font-family:Plex;src:url(../fonts/ibm-plex-sans-600.woff2);font-weight:600}
+body{margin:0;padding:32px clamp(16px,4vw,48px);font:400 15px/1.45 Plex,sans-serif;color:#222228}
+main{max-width:1080px;margin:0 auto}h2{font-size:16px;font-weight:600;margin:0 0 12px}section{margin-bottom:40px}
+.g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.c span{display:block;font-size:13px;color:#66666f}.c p{margin:2px 0;color:#66666f}.c b{font-size:26px;font-weight:600;color:#222228;font-variant-numeric:tabular-nums}.c small{font-size:12px;color:#66666f}.c.w b{color:#8a6233}
+.now{gap:10px}.now .c{border:1px solid #e6e6ec;border-radius:12px;padding:12px 16px}
+.new{border-block:1px solid #e6e6ec}.new .c{padding:14px 20px;border-left:1px solid #e6e6ec}.new .c:first-child{border-left:0;padding-left:0}
+@media(max-width:760px){.g{grid-template-columns:repeat(2,minmax(0,1fr))}.new .c:nth-child(odd){border-left:0;padding-left:0}.new .c:nth-child(n+3){border-top:1px solid #e6e6ec}}
+</style></head><body><main>
+<section><h2>Current: four boxes</h2><div class="g now"><div class="c "><span>In the office</span><p><b>18</b> of 19 days</p><small>Working days so far</small></div><div class="c w"><span>Late</span><p><b>2</b> </p><small>Wed 25, Wed 11</small></div><div class="c "><span>Days off</span><p><b>1</b> </p><small>Thu 5</small></div><div class="c "><span>Usual arrival</span><p><b>8:56 am</b> </p><small>Office starts 9:00 am</small></div></div></section>
+<section><h2>Option: one row with dividers</h2><div class="g new"><div class="c "><span>In the office</span><p><b>18</b> of 19 days</p><small>Working days so far</small></div><div class="c w"><span>Late</span><p><b>2</b> </p><small>Wed 25, Wed 11</small></div><div class="c "><span>Days off</span><p><b>1</b> </p><small>Thu 5</small></div><div class="c "><span>Usual arrival</span><p><b>8:56 am</b> </p><small>Office starts 9:00 am</small></div></div></section>
+</main></body></html>
