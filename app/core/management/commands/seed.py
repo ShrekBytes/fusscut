@@ -41,8 +41,10 @@ class Command(BaseCommand):
             return timezone.make_aware(datetime.combine(d, time(m // 60, m % 60)))
 
         mk = lambda **k: User.objects.create_user(password=PASSWORD, **k)
+        walid = mk(email="walid@company.example", name="Walid Hasan", designation="IT", role=User.SUPER,
+                   colour="p4")
         kamal = mk(email="kamal@company.example", name="Kamal Hossain", designation="Managing director",
-                   role=User.OWNER, logs_work=False, colour="own")
+                   role=User.ADMIN, logs_work=False, colour="own")
         nadia = mk(email="nadia@company.example", name="Nadia Rahman", designation="Operations manager", colour="p1")
         tanvir = mk(email="tanvir@company.example", name="Tanvir Ahmed", designation="Accounts and billing", colour="p2")
         farhan = mk(email="farhan@company.example", name="Farhan Islam", designation="Sales and support", colour="p3")
@@ -123,6 +125,8 @@ class Command(BaseCommand):
         P(farhan, today, "13:00", "14:20", "Prepared samples and price sheet for tomorrow's showroom visit")
         P(farhan, today, "13:30", "14:00", "Answered customer WhatsApp questions about delivery dates")
         P(farhan, today, "14:20", "15:05", "Drafted the quote for Rahim Textiles", "T-22")
+        P(walid, y, "10:00", "12:30", "Set up Office Portal on the office server")
+        P(walid, today, "09:30", "11:00", "ERPNext backup check and server updates")
         P(nadia, today, "09:20", "09:40", "Morning check-in with Farhan and Tanvir")
         P(nadia, today, "09:40", "11:10", "Price list: updated margins sheet with new carton costs", "T-17")
         P(tanvir, y, "09:30", "11:00", "VAT workings: purchase register", "T-21")
@@ -156,4 +160,4 @@ class Command(BaseCommand):
         A(farhan, farhan, back(8), hm("17:05"), "marked T-20 Reply to Chattogram distributor enquiry as done", task=T["T-20"])
         A(kamal, nadia, back(9), hm("10:15"), "assigned T-18 Onboard new delivery partner to Nadia", task=T["T-18"])
 
-        self.stdout.write(f"Seeded. Sign in as farhan@company.example / {PASSWORD}")
+        self.stdout.write(f"Seeded. Sign in as farhan@ (employee), walid@ (super admin) or kamal@ (admin) company.example / {PASSWORD}")

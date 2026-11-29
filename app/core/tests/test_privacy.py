@@ -4,7 +4,7 @@ from datetime import timedelta
 from django.core.management import call_command
 from django.test import TestCase
 
-from core import rules
+from core import rules, scope
 from core.models import Attendance, DayNote, Entry, EntryComment, User
 
 
@@ -14,7 +14,8 @@ class Privacy(TestCase):
         call_command("seed", stdout=open("/dev/null", "w"))
         cls.farhan = User.objects.get(email="farhan@company.example")
         cls.nadia = User.objects.get(email="nadia@company.example")
-        cls.owner = User.objects.get(role=User.OWNER)
+        cls.admin = User.objects.get(email="kamal@company.example")
+        cls.super = User.objects.get(role=User.SUPER)
         cls.theirs = Entry.objects.filter(user=cls.nadia).first()
         cls.today = rules.today().isoformat()
 
@@ -64,10 +65,45 @@ class Privacy(TestCase):
         r = self.client.post(f"/my-day/{old.day.isoformat()}/office-time/", {"w": "i", "v": "9:00"})
         self.assertEqual(r.status_code, 404)
 
-    def test_owner_cannot_edit_employee_work(self):
-        self.client.force_login(self.owner)
+    def test_admins_cannot_edit_someone_elses_work(self):
         mine = Entry.objects.filter(user=self.farhan, day=rules.today()).first()
-        self.assertEqual(self.client.post(f"/entries/{mine.pk}/delete/").status_code, 404)
+        for admin in (self.admin, self.super):
+            self.client.force_login(admin)
+            self.assertEqual(self.client.post(f"/entries/{mine.pk}/delete/").status_code, 404)
+
+    def test_admins_see_everyone_employees_do_not(self):
+        walid_entry = Entry.objects.filter(user=self.super).first()
+        self.assertFalse(scope.entries(self.farhan).filter(pk=walid_entry.pk).exists())
+        self.assertTrue(scope.entries(self.admin).filter(pk=walid_entry.pk).exists())
+
+    def test_admin_who_logs_work_has_my_day(self):
+        self.client.force_login(self.super)
+        r = self.client.post(f"/my-day/{self.today}/entries/", {"s": "16:00", "e": "16:30", "d": "Router fix"})
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(Entry.objects.filter(user=self.super, text="Router fix").exists())
+
+    def test_admins_my_day_shows_only_their_own_work(self):
+        self.client.force_login(self.super)
+        html = self.client.get(f"/my-day/{self.today}/").content.decode()
+        self.assertIn("ERPNext backup check", html)
+        self.assertNotIn("Merged 40 duplicate customer contacts", html)  # Farhan's, same day
+        self.assertNotIn("Quote for Rahim Textiles", html)  # Farhan's task, not in Walid's task picker
+
+    def test_admin_cannot_log_own_entry_against_someone_elses_task(self):
+        self.client.force_login(self.super)
+        task = self.farhan.tasks.first()
+        self.client.post(f"/my-day/{self.today}/entries/", {"s": "17:00", "e": "17:30", "d": "borrowed", "k": task.pk})
+        self.assertIsNone(Entry.objects.get(text="borrowed").task)
+
+    def test_admin_who_does_not_log_work_has_no_my_day(self):
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(f"/my-day/{self.today}/").status_code, 404)
+        self.assertEqual(self.client.get("/feed/").status_code, 200)
+
+    def test_only_one_super_admin(self):
+        from django.db import IntegrityError, transaction
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            User.objects.create_user(email="x@company.example", password="pw123456", name="X", role=User.SUPER)
 
     def test_signed_out_gets_sign_in(self):
         self.client.logout()
@@ -82,7 +118,8 @@ class Flow(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.u = User.objects.create_user(email="a@x.example", password="pw123456", name="Ana Das")
-        User.objects.create_user(email="b@x.example", password="pw123456", name="Boss", role=User.OWNER)
+        cls.admin = User.objects.create_user(email="b@x.example", password="pw123456", name="Boss Man",
+                                             role=User.ADMIN, logs_work=False)
 
     def setUp(self):
         self.client.force_login(self.u)
@@ -118,6 +155,45 @@ class Flow(TestCase):
         self.assertEqual(Attendance.objects.get().time_in, 9 * 60 + 5)
         self.client.post(f"/my-day/{self.day}/note/", {"t": "Left early for the bank"}, **self.h)
         self.assertTrue(DayNote.objects.filter(text="Left early for the bank").exists())
+
+
+class Unlocking(TestCase):
+    """Anyone who logs work is locked out of old days; any admin can unlock any day, their own included."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = User.objects.create_user(email="m@x.example", password="pw123456", name="Mina Akter",
+                                             role=User.ADMIN)
+        cls.old = rules.today() - timedelta(days=20)
+        cls.e = Entry.objects.create(user=cls.admin, day=cls.old, start=540, end=600, text="Old work")
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+
+    def test_lock_applies_to_admins(self):
+        self.assertEqual(self.client.post(f"/entries/{self.e.pk}/delete/").status_code, 404)
+
+    def test_admin_can_unlock_own_day_and_it_is_recorded(self):
+        from core.models import Activity
+        scope.unlock(self.admin, self.admin, self.old)
+        self.assertEqual(self.client.post(f"/entries/{self.e.pk}/delete/").status_code, 200)
+        texts = list(Activity.objects.values_list("text", flat=True))
+        self.assertTrue(any(t.startswith("unlocked") for t in texts))
+        self.assertTrue(any(t.startswith("deleted an entry on unlocked") for t in texts))
+
+    def test_unlock_relocks_after_next_working_day(self):
+        from core.models import Unlock
+        scope.unlock(self.admin, self.admin, self.old)
+        u = Unlock.objects.get()
+        self.assertGreater(u.until, rules.today())
+        self.assertFalse(rules.is_weekend(u.until))
+        Unlock.objects.update(until=rules.today() - timedelta(days=1))
+        self.assertTrue(scope.is_locked(self.admin, self.old))
+
+    def test_employee_cannot_unlock(self):
+        emp = User.objects.create_user(email="e@x.example", password="pw123456", name="Emp Loyee")
+        with self.assertRaises(Exception):
+            scope.unlock(emp, emp, self.old)
 
 
 class Rules(TestCase):

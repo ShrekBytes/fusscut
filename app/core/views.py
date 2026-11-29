@@ -20,10 +20,11 @@ FEED_PAGE = 4
 
 # ---------- helpers ----------
 
-def member_only(view):
+def logs_work_only(view):
+    """My day and its actions exist only for people who log work, admins included."""
     @wraps(view)
     def inner(request, *a, **kw):
-        if request.user.is_owner:
+        if not request.user.logs_work:
             raise Http404
         return view(request, *a, **kw)
     return inner
@@ -57,6 +58,12 @@ def log(actor, subject, text, **ref):
     Activity.objects.create(actor=actor, subject=subject, text=text, **ref)
 
 
+def note_unlocked(user, day, what):
+    """Changes made on an unlocked day are always visible in Activity."""
+    if scope.is_unlocked(user, day):
+        log(user, user, f"{what} on unlocked {rules.short(day)}", day=day)
+
+
 # ---------- My day ----------
 
 class DayView:
@@ -69,7 +76,7 @@ class DayView:
         self.edit = not self.locked
         self.form = form or {}
         self.editing = editing
-        es = list(scope.entries(user).filter(day=day).select_related("task").prefetch_related("comments__author"))
+        es = list(scope.entries(user).filter(user=user, day=day).select_related("task").prefetch_related("comments__author"))
         for e in es:
             cs = list(e.comments.all())
             e.thread = cs
@@ -116,7 +123,7 @@ class DayView:
         return rules.MO[self.day.month - 1]
 
     def _mins_by_day(self, start, end):
-        rows = scope.entries(self.user).filter(day__gte=start, day__lte=end)
+        rows = scope.entries(self.user).filter(user=self.user, day__gte=start, day__lte=end)
         by = {}
         for e in rows:
             by.setdefault(e.day, []).append(e)
@@ -191,7 +198,7 @@ class DayView:
 
     @property
     def tasks(self):
-        return scope.tasks(self.user).exclude(status="done").order_by("-id")
+        return scope.tasks(self.user).filter(assignee=self.user).exclude(status="done").order_by("-id")
 
     @property
     def form_start(self):
@@ -207,24 +214,24 @@ def page(request, ctx, status=200):
 
 def day_ctx(request, day, **kw):
     v = DayView(request.user, day, **kw)
-    return {"v": v, "feed": feed_ctx(request.user), "owner": scope.owner(), "nav": "my-day",
-            "open_tasks": scope.tasks(request.user).exclude(status="done").count()}
+    return {"v": v, "feed": feed_ctx(request.user), "nav": "my-day",
+            "open_tasks": scope.tasks(request.user).filter(assignee=request.user).exclude(status="done").count()}
 
 
-@member_only
+@logs_work_only
 def soon(request, nav):
     """Pages outside this spike."""
     return render(request, "soon.html", {"nav": nav, "feed": feed_ctx(request.user),
-                                         "open_tasks": scope.tasks(request.user).exclude(status="done").count()})
+                                         "open_tasks": scope.tasks(request.user).filter(assignee=request.user).exclude(status="done").count()})
 
 
 def home(request):
-    if request.user.is_owner:
-        return render(request, "owner_placeholder.html", {"feed": None})
+    if not request.user.logs_work:
+        return render(request, "admin_placeholder.html", {"feed": None})
     return redirect("my_day", day=rules.today().isoformat())
 
 
-@member_only
+@logs_work_only
 def my_day(request, day=None):
     d = parse_day(day) if day else rules.today()
     if d > rules.today():
@@ -255,10 +262,10 @@ def read_entry_form(post, day):
 
 
 def pick_task(user, code):
-    return scope.tasks(user).filter(pk=code).first() if code else None
+    return scope.tasks(user).filter(pk=code, assignee=user).first() if code else None
 
 
-@member_only
+@logs_work_only
 @require_POST
 def entry_add(request, day):
     d = scope.own_open_day(request.user, parse_day(day))
@@ -267,26 +274,27 @@ def entry_add(request, day):
         return page(request, day_ctx(request, d, form={**form, "err": err, "field": field, "for": "new"}))
     e = Entry.objects.create(user=request.user, day=d, start=form["start"], end=form["end"], text=form["d"],
                              task=pick_task(request.user, form["k"]))
+    note_unlocked(request.user, d, "added an entry")
     msg = f"Added {rules.fmt_d(e.minutes)}" + (f" to {e.task.code}" if e.task else "")
     return toast(page(request, day_ctx(request, d, form={"focus": "e", "s": rules.fmt_t(e.end)})), msg)
 
 
-@member_only
+@logs_work_only
 def entry_edit(request, pk):
     e = scope.editable_entry(request.user, pk)
     v = DayView(request.user, e.day, editing=e.id)
     return render(request, "partials/entry_form.html", {"v": v, "e": e, "f": {}})
 
 
-@member_only
+@logs_work_only
 def entry_row(request, pk):
     e = get_object_or_404(scope.entries(request.user).select_related("task"), pk=pk)
     v = DayView(request.user, e.day)
     e = next(x for x in v.entries if x.id == e.id)
-    return render(request, "partials/entry_row.html", {"v": v, "e": e, "only_row": True, "owner": scope.owner()})
+    return render(request, "partials/entry_row.html", {"v": v, "e": e, "only_row": True})
 
 
-@member_only
+@logs_work_only
 @require_POST
 def entry_update(request, pk):
     e = scope.editable_entry(request.user, pk)
@@ -296,34 +304,38 @@ def entry_update(request, pk):
                                                                          "for": e.id}))
     e.start, e.end, e.text, e.task = form["start"], form["end"], form["d"], pick_task(request.user, form["k"])
     e.save()
+    note_unlocked(request.user, e.day, "changed an entry")
     return toast(page(request, day_ctx(request, e.day)), "Entry updated")
 
 
-@member_only
+@logs_work_only
 @require_POST
 def entry_delete(request, pk):
     e = scope.editable_entry(request.user, pk)
     e.deleted_at = timezone.now()
     e.save(update_fields=["deleted_at"])
+    note_unlocked(request.user, e.day, "deleted an entry")
     return toast(page(request, day_ctx(request, e.day)), "Entry deleted", undo=f"/entries/{e.id}/restore/")
 
 
-@member_only
+@logs_work_only
 @require_POST
 def entry_restore(request, pk):
     e = get_object_or_404(Entry.all_objects, pk=pk, user=request.user, deleted_at__isnull=False)
     scope.own_open_day(request.user, e.day)
     e.deleted_at = None
     e.save(update_fields=["deleted_at"])
+    note_unlocked(request.user, e.day, "restored an entry")
     return toast(page(request, day_ctx(request, e.day)), "Entry restored")
 
 
 # ---------- comments ----------
 
-@member_only
+@logs_work_only
 @require_POST
 def comment_add(request, pk):
-    e = scope.commentable_entry(request.user, pk)
+    # this endpoint serves My day, so only the person's own entries; admins comment from Team log
+    e = get_object_or_404(scope.entries(request.user), pk=pk, user=request.user)
     text = request.POST.get("t", "").strip()
     if text:
         EntryComment.objects.create(entry=e, author=request.user, text=text, seen=True)
@@ -331,15 +343,15 @@ def comment_add(request, pk):
     return toast(page(request, day_ctx(request, e.day, open_entry=e.id)), "Comment added")
 
 
-@member_only
+@logs_work_only
 @require_POST
 def comments_seen(request, pk):
-    e = scope.commentable_entry(request.user, pk)
+    e = get_object_or_404(scope.entries(request.user), pk=pk, user=request.user)
     e.comments.exclude(author=request.user).update(seen=True)
     return HttpResponse(status=204)
 
 
-@member_only
+@logs_work_only
 @require_POST
 def daynote_add(request, day):
     d = parse_day(day)
@@ -354,7 +366,7 @@ def daynote_add(request, day):
 
 # ---------- office time ----------
 
-@member_only
+@logs_work_only
 @require_POST
 def attendance_set(request, day):
     d = scope.own_open_day(request.user, parse_day(day))
@@ -368,6 +380,7 @@ def attendance_set(request, day):
     a, _ = Attendance.objects.get_or_create(user=request.user, day=d)
     setattr(a, "time_in" if which == "i" else "time_out", m)
     a.save()
+    note_unlocked(request.user, d, "changed office time")
     msg = "Saved" if not request.POST.get("now") else ("Office in saved" if which == "i" else "Office out saved")
     return toast(page(request, day_ctx(request, d)), msg)
 
@@ -385,7 +398,7 @@ def feed_ctx(user, tab="up", pg=1):
     items = []
     for a in p:
         text = a.text
-        if not user.is_owner:
+        if not user.is_admin:
             text = text.replace(f"{user.first}'s", "your").replace(f" to {user.first}", " to you")
             if a.actor_id == user.id:
                 text = text.replace("on their ", "on your ")
@@ -397,13 +410,11 @@ def feed_ctx(user, tab="up", pg=1):
     return {"tab": tab, "page": p, "items": items, "unread": n_unread}
 
 
-@member_only
 def feed(request):
     tab = request.GET.get("tab", "up")
     return render(request, "partials/feed.html", {"feed": feed_ctx(request.user, tab, request.GET.get("p", 1))})
 
 
-@member_only
 @require_POST
 def feed_read(request):
     for a in scope.feed(request.user).exclude(actor=request.user).exclude(read_by=request.user):

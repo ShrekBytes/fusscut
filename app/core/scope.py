@@ -13,30 +13,30 @@ from .models import Activity, Attendance, DayNote, Entry, EntryComment, Holiday,
 
 
 def entries(viewer):
-    return Entry.objects.all() if viewer.is_owner else Entry.objects.filter(user=viewer)
+    return Entry.objects.all() if viewer.is_admin else Entry.objects.filter(user=viewer)
 
 
 def tasks(viewer):
-    return Task.objects.all() if viewer.is_owner else Task.objects.filter(assignee=viewer)
+    return Task.objects.all() if viewer.is_admin else Task.objects.filter(assignee=viewer)
 
 
 def attendance(viewer):
-    return Attendance.objects.all() if viewer.is_owner else Attendance.objects.filter(user=viewer)
+    return Attendance.objects.all() if viewer.is_admin else Attendance.objects.filter(user=viewer)
 
 
 def day_notes(viewer):
-    return DayNote.objects.all() if viewer.is_owner else DayNote.objects.filter(user=viewer)
+    return DayNote.objects.all() if viewer.is_admin else DayNote.objects.filter(user=viewer)
 
 
 def comments(viewer):
-    return EntryComment.objects.all() if viewer.is_owner else EntryComment.objects.filter(entry__user=viewer)
+    return EntryComment.objects.all() if viewer.is_admin else EntryComment.objects.filter(entry__user=viewer)
 
 
 def feed(viewer):
-    """Members get only items about their own work: their own actions, or the owner's on their work."""
-    if viewer.is_owner:
+    """Employees get only items about their own work: their own actions, or an admin's on their work."""
+    if viewer.is_admin:
         return Activity.objects.all()
-    return Activity.objects.filter(Q(actor=viewer) | Q(subject=viewer, actor__role="owner"))
+    return Activity.objects.filter(Q(actor=viewer) | Q(subject=viewer, actor__role__in=["admin", "super"]))
 
 
 def holidays():
@@ -51,12 +51,16 @@ def is_locked(user, day):
     worked |= set(Attendance.objects.filter(user=user, day__gt=day).values_list("day", flat=True))
     if not rules.past_lock(day, ws.lock_days, worked, holidays(), rules.today()):
         return False
-    return not Unlock.objects.filter(user=user, day=day).exists()
+    return not is_unlocked(user, day)
+
+
+def is_unlocked(user, day):
+    return Unlock.objects.filter(user=user, day=day, until__gte=rules.today()).exists()
 
 
 def own_open_day(viewer, day):
-    """A member writes only to their own, unlocked, non-future day. The owner never edits others' work."""
-    if viewer.is_owner or not viewer.logs_work or day > rules.today() or is_locked(viewer, day):
+    """A person who logs work writes only to their own, unlocked, non-future day. Admins never edit others' work."""
+    if not viewer.logs_work or day > rules.today() or is_locked(viewer, day):
         raise Http404
     return day
 
@@ -67,11 +71,18 @@ def editable_entry(viewer, pk):
     return e
 
 
-def commentable_entry(viewer, pk):
-    return get_object_or_404(entries(viewer), pk=pk)
 
+def unlock(admin, user, day):
+    """Reopen a locked day until the end of the next working day. Recorded in Activity."""
+    if not admin.is_admin:
+        raise Http404
+    from datetime import timedelta
 
-def owner():
-    from .models import User
+    from .models import Activity
 
-    return User.objects.filter(role=User.OWNER).first()
+    hol, until = holidays(), rules.today() + timedelta(days=1)
+    while rules.is_off(until, hol):
+        until += timedelta(days=1)
+    Unlock.objects.update_or_create(user=user, day=day, defaults={"by": admin, "until": until})
+    whose = "their own day" if admin == user else f"{user.first}'s day"
+    Activity.objects.create(actor=admin, subject=user, day=day, text=f"unlocked {rules.short(day)}, {whose}")

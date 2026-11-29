@@ -9,7 +9,7 @@ cd ~/Documents/company/projectx
 .venv/bin/python app/manage.py test core   # privacy, flow and rule tests
 ```
 
-Open http://127.0.0.1:8765 and sign in as `farhan@company.example` (or nadia@, tanvir@), password `officeportal`.
+Open http://127.0.0.1:8765 and sign in with password `officeportal` as `farhan@company.example` (employee; also nadia@, tanvir@), `walid@company.example` (super admin, logs work) or `kamal@company.example` (admin, does not log work, so only a placeholder page).
 
 - `core/scope.py`: the only place that decides who sees or changes what. Views never query models directly.
 - `core/rules.py`: calendar, time parsing, lock rule.

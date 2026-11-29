@@ -16,17 +16,18 @@ class UserManager(BaseUserManager):
         return user
 
     def create_superuser(self, email, password=None, **extra):
-        extra.setdefault("role", User.OWNER)
+        extra.setdefault("role", User.SUPER)
         extra.setdefault("is_superuser", True)
         return self.create_user(email, password, **extra)
 
 
 class User(AbstractBaseUser, PermissionsMixin):
-    OWNER, MEMBER = "owner", "member"
+    EMPLOYEE, ADMIN, SUPER = "employee", "admin", "super"
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=120)
     designation = models.CharField(max_length=120, blank=True)
-    role = models.CharField(max_length=10, choices=[(OWNER, "Owner"), (MEMBER, "Member")], default=MEMBER)
+    role = models.CharField(max_length=10, choices=[(EMPLOYEE, "Employee"), (ADMIN, "Admin"), (SUPER, "Super admin")],
+                            default=EMPLOYEE)
     logs_work = models.BooleanField(default=True)
     colour = models.CharField(max_length=8, default="p1")  # avatar colour class from the prototype
     phone = models.CharField(max_length=30, blank=True)
@@ -36,9 +37,17 @@ class User(AbstractBaseUser, PermissionsMixin):
     REQUIRED_FIELDS = ["name"]
     objects = UserManager()
 
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["role"], condition=Q(role="super"), name="one_super_admin")]
+
     @property
-    def is_owner(self):
-        return self.role == self.OWNER
+    def is_admin(self):
+        """Admins and the super admin see everyone's work."""
+        return self.role in (self.ADMIN, self.SUPER)
+
+    @property
+    def is_super_admin(self):
+        return self.role == self.SUPER
 
     @property
     def first(self):
@@ -104,7 +113,7 @@ class EntryComment(models.Model):
     author = models.ForeignKey(User, on_delete=models.CASCADE)
     created = models.DateTimeField(default=timezone.now)
     text = models.TextField()
-    seen = models.BooleanField(default=False)  # seen by the entry's owner
+    seen = models.BooleanField(default=False)  # seen by the person whose entry it is
 
     class Meta:
         ordering = ["created"]
@@ -138,7 +147,6 @@ class Holiday(models.Model):
 
 class Workspace(models.Model):
     """Single row of boss-set options."""
-    owner_title = models.CharField(max_length=40, default="Owner")
     lock_days = models.PositiveSmallIntegerField(default=7)  # 1, 2, 3 working days; 7 or 31 calendar days; 9999 never
     office_start = models.PositiveSmallIntegerField(default=540)
     grace = models.PositiveSmallIntegerField(default=15)
@@ -165,9 +173,11 @@ class Activity(models.Model):
 
 
 class Unlock(models.Model):
-    """The boss reopened a locked day for one person."""
+    """An admin reopened a locked day for one person (their own included). Open until the end of `until`."""
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
     day = models.DateField()
+    by = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    until = models.DateField()
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "day"], name="one_unlock_per_day")]
