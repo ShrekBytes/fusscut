@@ -1,5 +1,6 @@
 """Calendar, time and lock rules. Pure functions so they are easy to test."""
 import re
+from calendar import monthrange
 from contextvars import ContextVar
 from datetime import date, timedelta
 
@@ -122,6 +123,14 @@ def is_off(d: date, holidays: set) -> bool:
     return is_weekend(d) or d in holidays
 
 
+def step(d: date, n: int, holidays: set) -> date:
+    """Previous/next working day, skipping weekends and holidays."""
+    while True:
+        d += timedelta(days=n)
+        if not is_off(d, holidays):
+            return d
+
+
 def past_lock(day: date, lock_days: int, worked_days: set, holidays: set, now: date) -> bool:
     """Entries and office times lock together. 1-3 count only later working days the person worked
     (today counts once something is entered); 1 week and 1 month are calendar days."""
@@ -153,3 +162,30 @@ def day_status(d: date, in_office: bool, time_in, office_start: int, grace: int,
     if not in_office:
         return "absent", None
     return "in", late_minutes(time_in, office_start, grace)
+
+
+# ---------- month calendar ----------
+
+def month(ym: str, picked: date, now: date, holidays: set, has: set) -> dict:
+    """The month calendar beside every day page: `ym` is 'YYYY-MM', `has` the days that get an entries dot."""
+    y, m = map(int, ym.split("-"))
+    first = date(y, m, 1)
+    last = date(y, m, monthrange(y, m)[1])
+    cells = [None] * js_wd(first)
+    for n in range(1, last.day + 1):
+        d = date(y, m, n)
+        cells.append({"d": d, "n": n, "we": is_off(d, holidays), "sel": d == picked, "td": d == now,
+                      "fut": d > now, "has": d in has, "label": long(d)})
+    nxt = (last + timedelta(days=1)).strftime("%Y-%m")
+    return {"title": f"{ML[m - 1]} {y}", "cells": cells,
+            "prev": (first - timedelta(days=1)).strftime("%Y-%m"), "next": nxt if nxt <= now.strftime("%Y-%m") else None}
+
+
+def month_bounds(ym: str):
+    y, m = map(int, ym.split("-"))
+    return date(y, m, 1), date(y, m, monthrange(y, m)[1])
+
+
+def fmt_hour(h: int) -> str:
+    """Timeline tick: '10 am' or '10:00'."""
+    return f"{(h + 11) % 12 + 1} {'am' if h < 12 else 'pm'}" if H12.get() else f"{h:02d}:00"

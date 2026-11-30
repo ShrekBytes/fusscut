@@ -171,6 +171,12 @@ class Workspace(models.Model):
 
 class Activity(models.Model):
     """Feed item. `subject` is the person whose work it is about; members only ever see their own."""
+    COMMENT, UNLOCK, LOCK, CHANGE = "comment", "unlock", "lock", "change"
+    TASK, BLOCKED, SELF_ADDED = "task", "blocked", "self_added"
+    KINDS = [(COMMENT, "Comment"), (UNLOCK, "Unlock"), (LOCK, "Lock again"), (CHANGE, "Change on an unlocked day"),
+             (TASK, "Task change"), (BLOCKED, "Task blocked"), (SELF_ADDED, "Self-added task")]
+    ADMIN_UPDATES = (COMMENT, UNLOCK, BLOCKED, SELF_ADDED)  # what admins get as Updates from others
+    kind = models.CharField(max_length=12, choices=KINDS)
     actor = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
     subject = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
     text = models.CharField(max_length=300)

@@ -145,18 +145,22 @@ class Command(BaseCommand):
         DayNote.objects.create(user=farhan, day=y, author=kamal, created=at(y, hm("20:20")),
                                text="Busy day, well handled. Let's talk about the Rahim Textiles pricing tomorrow.")
 
-        def A(actor, subject, d, m, text, **ref):
-            a = Activity.objects.create(actor=actor, subject=subject, created=at(d, m), text=text, **ref)
+        def A(actor, subject, d, m, text, kind=Activity.TASK, **ref):
+            a = Activity.objects.create(actor=actor, subject=subject, created=at(d, m), kind=kind, text=text, **ref)
             if d < y:
                 a.read_by.set(User.objects.all())
 
         A(farhan, farhan, today, hm("11:42"), "moved T-15 Clean up customer contacts in ERPNext to 50%", task=T["T-15"])
-        A(kamal, tanvir, y, hm("21:02"), "commented on Tanvir's entry", entry=tl, day=y)
-        A(kamal, farhan, y, hm("20:20"), "commented on Farhan's day", day=y)
-        A(kamal, farhan, y, hm("20:12"), "commented on Farhan's entry", entry=apex, day=y)
+        A(kamal, tanvir, y, hm("21:02"), "commented on Tanvir's entry", Activity.COMMENT, entry=tl, day=y)
+        A(kamal, farhan, y, hm("20:20"), "commented on Farhan's day", Activity.COMMENT, day=y)
+        A(kamal, farhan, y, hm("20:12"), "commented on Farhan's entry", Activity.COMMENT, entry=apex, day=y)
         A(kamal, tanvir, y, hm("10:02"), "assigned T-23 Collect trade licence renewal documents to Tanvir", task=T["T-23"])
         A(kamal, farhan, back(2), hm("11:05"), "assigned T-22 Quote for Rahim Textiles bulk order to Farhan", task=T["T-22"])
         A(farhan, farhan, back(5), hm("15:25"), "moved T-15 Clean up customer contacts in ERPNext to 40%", task=T["T-15"])
+        A(nadia, nadia, y, hm("16:30"), "marked T-18 Onboard new delivery partner as blocked", Activity.BLOCKED,
+          task=T["T-18"])
+        A(farhan, farhan, back(6), hm("09:50"), "added T-15 Clean up customer contacts in ERPNext", Activity.SELF_ADDED,
+          task=T["T-15"])
         A(farhan, farhan, back(8), hm("17:05"), "marked T-20 Reply to Chattogram distributor enquiry as done", task=T["T-20"])
         A(kamal, nadia, back(9), hm("10:15"), "assigned T-18 Onboard new delivery partner to Nadia", task=T["T-18"])
 
