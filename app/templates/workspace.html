@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% load portal %}
+{% block title %}Workspace · Office Portal{% endblock %}
+{% block main %}<div class="wrap">
+<header class="vh"><div><h1>Workspace</h1></div><a class="btn" href="/workspace/people/new/">{% ic 'plus' 18 %}Add person</a></header>
+{% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
+<div class="cols">
+<section aria-labelledby="ppl-h">
+  <h2 class="sh" id="ppl-h">People <span>{{ active_count }} active</span></h2>
+  <table class="ptab">
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last signed in</th></tr></thead>
+    <tbody>{% for p in people %}
+    <tr{% if not p.is_active %} class="off"{% endif %}>
+      <td><a class="pp-who" href="/workspace/people/{{ p.pk }}/">{% av p %}<span><b>{{ p.name }}</b><small>{{ p.designation|default:"No designation" }}</small></span></a></td>
+      <td class="pm">{{ p.email }}</td>
+      <td class="pm">{{ p.get_role_display }}{% if p.logs_work %}<small>Logs work</small>{% endif %}{% if not p.is_active %}<small class="tag">Deactivated</small>{% endif %}</td>
+      <td class="pm n">{% if p.last_login %}{{ p.last_login|at }}{% else %}Never{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+</section>
+<aside class="rail ws-rail">
+  <section class="card"><h3>Office hours</h3>
+    <form class="sform" method="post" action="/workspace/settings/">{% csrf_token %}
+      <label for="w-start">Office starts at</label>
+      <select id="w-start" name="office_start">{% for v, l in starts %}<option value="{{ v }}"{% if v == ws.office_start %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      <label for="w-grace">Grace period</label>
+      <select id="w-grace" name="grace" aria-describedby="w-grace-h">{% for v, l in graces %}<option value="{{ v }}"{% if v == ws.grace %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      <p class="hint" id="w-grace-h">Arriving later than this is marked late. Friday and Saturday are the weekend.</p>
+      <button class="btn ghost sm">Save office hours</button>
+    </form>
+  </section>
+  <section class="card"><h3>Work log</h3>
+    <form class="sform" method="post" action="/workspace/settings/">{% csrf_token %}
+      <label for="w-lock">Lock entries after</label>
+      <select id="w-lock" name="lock_days" aria-describedby="w-lock-h">{% for v, l in locks %}<option value="{{ v }}"{% if v == ws.lock_days %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      <p class="hint" id="w-lock-h">Entries and office times lock together. Working days skip weekends and holidays.</p>
+      <fieldset class="seg"><legend>Time format</legend>
+        <label><input type="radio" name="h12" value="1"{% if ws.h12 %} checked{% endif %}>5:30 pm</label>
+        <label><input type="radio" name="h12" value="0"{% if not ws.h12 %} checked{% endif %}>17:30</label>
+      </fieldset>
+      <button class="btn ghost sm">Save work log</button>
+    </form>
+  </section>
+  <section class="card"><h3>Holidays <span>{{ holidays|length }}</span></h3>
+    <ul class="hol">{% for h in holidays %}
+      <li><span><b>{{ h.name }}</b><small>{{ h.day|longday }} {{ h.day.year }}</small></span>
+        <form method="post" action="/workspace/holidays/{{ h.pk }}/delete/">{% csrf_token %}<button class="ib" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</button></form></li>
+    {% empty %}<li class="calm">No holidays added.</li>{% endfor %}</ul>
+    <form class="holf" method="post" action="/workspace/holidays/" autocomplete="off">{% csrf_token %}
+      <input type="date" name="day" aria-label="Holiday date" value="{{ hol.day|default:'' }}" required>
+      <input name="name" placeholder="Holiday name" aria-label="Holiday name" maxlength="120" value="{{ hol.name|default:'' }}" required>
+      <button class="btn ghost sm">Add</button>
+      {% if hol.err %}<p class="ferr" role="alert">{{ hol.err }}</p>{% endif %}
+    </form>
+  </section>
+</aside>
+</div>
+</div>{% endblock %}

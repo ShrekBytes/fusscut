@@ -1,7 +1,8 @@
 /* Office Portal: small client behaviours. Everything that changes data goes to the server through htmx. */
 (() => {
 const $ = s => document.querySelector(s);
-const fmtT = m => { const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'); return `${(h + 11) % 12 + 1}:${mm} ${h < 12 ? 'am' : 'pm'}` };
+const H12 = document.body.dataset.h12 !== '0';  /* Workspace time format */
+const fmtT = m => { const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'); return H12 ? `${(h + 11) % 12 + 1}:${mm} ${h < 12 ? 'am' : 'pm'}` : `${String(h).padStart(2, '0')}:${mm}` };
 const fmtD = m => { const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m` };
 const nowMin = () => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Dhaka' })); return d.getHours() * 60 + d.getMinutes() };
 /* same rules as core/rules.py parse_t */
@@ -21,6 +22,11 @@ document.body.addEventListener('toast', ev => {
     b.onclick = () => { t.classList.remove('show'); htmx.ajax('POST', undo, { target: '#main' }) }; t.append(b) }
   t.classList.add('show'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('show'), undo ? 6000 : 3200);
 });
+
+/* a message from the last page (Workspace saves) shows as the same toast */
+if ($('#toast').dataset.msg) document.body.dispatchEvent(new CustomEvent('toast', { detail: { msg: $('#toast').dataset.msg } }));
+/* forms that change someone's access ask first */
+document.addEventListener('submit', ev => { const m = ev.target.dataset.confirm; if (m && !confirm(m)) ev.preventDefault() });
 
 /* ---------- clicks that need no server ---------- */
 document.addEventListener('click', ev => {

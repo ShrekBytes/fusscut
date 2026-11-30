@@ -86,3 +86,12 @@ def unlock(admin, user, day):
     Unlock.objects.update_or_create(user=user, day=day, defaults={"by": admin, "until": until})
     whose = "their own day" if admin == user else f"{user.first}'s day"
     Activity.objects.create(actor=admin, subject=user, day=day, text=f"unlocked {rules.short(day)}, {whose}")
+
+
+def day_status(person, day):
+    """One person's day for Attendance and the Overview, using the Workspace settings as they are now."""
+    ws = Workspace.get()
+    att = Attendance.objects.filter(user=person, day=day).first()
+    has_time = bool(att and (att.time_in is not None or att.time_out is not None))
+    in_office = has_time or Entry.objects.filter(user=person, day=day).exists()
+    return rules.day_status(day, in_office, att.time_in if att else None, ws.office_start, ws.grace, holidays())

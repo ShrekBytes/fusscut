@@ -1,5 +1,6 @@
 """Calendar, time and lock rules. Pure functions so they are easy to test."""
 import re
+from contextvars import ContextVar
 from datetime import date, timedelta
 
 from django.utils import timezone
@@ -45,9 +46,12 @@ def long(d: date) -> str:
 
 # ---------- time of day ----------
 
-def fmt_t(m: int, h12=True) -> str:
+H12 = ContextVar("h12", default=True)  # Workspace time format, set per request by core.middleware.TimeFormat
+
+
+def fmt_t(m: int, h12=None) -> str:
     h, mm = divmod(m, 60)
-    if not h12:
+    if not (H12.get() if h12 is None else h12):
         return f"{h:02d}:{mm:02d}"
     return f"{(h + 11) % 12 + 1}:{mm:02d} {'am' if h < 12 else 'pm'}"
 
@@ -129,3 +133,23 @@ def past_lock(day: date, lock_days: int, worked_days: set, holidays: set, now: d
             n += 1
         d += timedelta(days=1)
     return n > lock_days
+
+
+# ---------- attendance ----------
+
+def late_minutes(time_in, office_start: int, grace: int):
+    """Minutes late, counted from office start, once past the grace period. None if on time or no time typed."""
+    if time_in is None or time_in <= office_start + grace:
+        return None
+    return time_in - office_start
+
+
+def day_status(d: date, in_office: bool, time_in, office_start: int, grace: int, holidays: set):
+    """('weekend'|'holiday'|'in'|'absent', minutes late or None). Nobody is expected on a weekend or holiday."""
+    if d in holidays:
+        return "holiday", None
+    if is_weekend(d):
+        return "weekend", None
+    if not in_office:
+        return "absent", None
+    return "in", late_minutes(time_in, office_start, grace)

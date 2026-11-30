@@ -9,30 +9,21 @@
 <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
 <script src="{% static 'js/app.js' %}" defer></script>
 </head>
-<body class="{% block bodyclass %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body class="{% block bodyclass %}{% endblock %}" data-h12="{{ h12|yesno:'1,0' }}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 {% block body %}
 <div class="app">
   <aside class="side" id="side">
     <a class="brand" href="/"><i></i>Office Portal</a>
-    <nav class="nav" aria-label="Main">
-      <a href="/my-day/"{% if nav == 'my-day' %} aria-current="page"{% endif %}>{% ic 'clock' %}<span>My day</span></a>
-      <a href="/my-tasks/"{% if nav == 'my-tasks' %} aria-current="page"{% endif %}>{% ic 'tasks' %}<span>My tasks</span>{% if open_tasks %}<span class="bd">{{ open_tasks }}</span>{% endif %}</a>
-      <a href="/attendance/"{% if nav == 'attendance' %} aria-current="page"{% endif %}>{% ic 'cal' %}<span>Attendance</span></a>
-    </nav>
+    <nav class="nav" aria-label="Main">{% include "partials/nav.html" with tabs=False %}</nav>
     {% if feed %}{% include "partials/feed.html" %}{% endif %}
     <div class="me"><a class="me-p" href="/profile/" title="Your profile">{% av user %}<span><b>{{ user.name }}</b><span class="j">{{ user.designation }}</span></span></a></div>
     <a class="acct" href="/profile/" aria-label="Your profile">{% av user %}</a>
   </aside>
   <main id="main" tabindex="-1">{% block main %}{% endblock %}</main>
 </div>
-<nav class="tabs" id="tabs" aria-label="Main">
-  <a href="/my-day/"{% if nav == 'my-day' %} aria-current="page"{% endif %}>{% ic 'clock' 22 %}<span>My day</span></a>
-  <a href="/my-tasks/"{% if nav == 'my-tasks' %} aria-current="page"{% endif %}>{% ic 'tasks' 22 %}<span>My tasks</span></a>
-  <a href="/attendance/"{% if nav == 'attendance' %} aria-current="page"{% endif %}>{% ic 'cal' 22 %}<span>Attendance</span></a>
-  <a href="/updates/"{% if nav == 'updates' %} aria-current="page"{% endif %}>{% ic 'bell' 22 %}<span>Updates</span>{% if feed.unread %}<span class="dot" role="img" aria-label="{{ feed.unread }} unread"></span>{% endif %}</a>
-</nav>
+<nav class="tabs" id="tabs" aria-label="Main">{% include "partials/nav.html" with tabs=True %}</nav>
 {% endblock %}
 <div class="tpop" id="tpop" role="listbox" hidden></div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"{% for m in messages %} data-msg="{{ m }}"{% endfor %}></div>
 </body>
 </html>

@@ -1,0 +1,179 @@
+"""Workspace: the super admin's people, roles and office settings.
+
+Every action takes the person acting first and raises Http404 for anyone but the super admin, so the
+Workspace is indistinguishable from a page that does not exist. Views call these and nothing else.
+"""
+import secrets
+from datetime import date
+
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.db import transaction
+from django.http import Http404
+from django.shortcuts import get_object_or_404
+
+from . import rules
+from .models import Holiday, User, Workspace
+
+
+def require_super(actor):
+    if not (actor.is_authenticated and actor.is_super_admin):
+        raise Http404
+
+
+def people(actor):
+    require_super(actor)
+    return User.objects.order_by("-is_active", "name")
+
+
+def holidays(actor):
+    require_super(actor)
+    return Holiday.objects.order_by("day")
+
+
+def settings(actor):
+    require_super(actor)
+    return Workspace.get()
+
+
+# ---------- people ----------
+
+TEMP_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"  # no 0/o, 1/l/i: read aloud and typed by hand
+
+
+def temp_password():
+    """A one-time password to hand over in person, e.g. 'kq7m-x2fa-p9ht'. About 59 bits."""
+    return "-".join("".join(secrets.choice(TEMP_ALPHABET) for _ in range(4)) for _ in range(3))
+
+
+def issue_temp_password(person):
+    """No permission check: for the actions below and the server command. Caller saves."""
+    pw = temp_password()
+    person.set_password(pw)  # also signs them out everywhere: the session hash changes
+    person.must_change_password = True
+    return pw
+
+
+def clean_email(email, person=None):
+    email = (email or "").strip().lower()
+    validate_email(email)
+    if User.objects.filter(email=email).exclude(pk=getattr(person, "pk", None)).exists():
+        raise ValidationError("Someone already signs in with that email.")
+    return email
+
+
+def add_person(actor, *, name, email, designation="", logs_work=True):
+    """Returns the new person and their temporary password, which is shown once and never stored."""
+    require_super(actor)
+    name = (name or "").strip()
+    if not name:
+        raise ValidationError("Add their name.")
+    email = clean_email(email)
+    colours = ["p1", "p2", "p3", "p4"]
+    person = User(email=email, name=name, designation=(designation or "").strip(), logs_work=logs_work,
+                  colour=colours[User.objects.count() % len(colours)])
+    pw = issue_temp_password(person)
+    person.save()
+    return person, pw
+
+
+def person(actor, pk):
+    require_super(actor)
+    return get_object_or_404(User, pk=pk)
+
+
+def reset_password(actor, person):
+    require_super(actor)
+    if person == actor:
+        raise ValidationError("Change your own password from your profile.")
+    pw = issue_temp_password(person)
+    person.save(update_fields=["password", "must_change_password"])
+    return pw
+
+
+def set_active(actor, person, active):
+    """A deactivated person can't sign in and is signed out at once. Nothing of theirs is deleted."""
+    require_super(actor)
+    if person == actor:
+        raise ValidationError("You can't deactivate yourself. Hand over the super admin role first.")
+    person.is_active = active
+    person.save(update_fields=["is_active"])
+
+
+def edit_details(actor, person, *, email, designation):
+    require_super(actor)
+    person.email = clean_email(email, person)
+    person.designation = (designation or "").strip()
+    person.save(update_fields=["email", "designation"])
+
+
+def set_admin(actor, person, admin):
+    require_super(actor)
+    if person.is_super_admin:
+        raise ValidationError("The super admin is always an admin. Hand the role over to change it.")
+    person.role = User.ADMIN if admin else User.EMPLOYEE
+    person.save(update_fields=["role"])
+
+
+def set_logs_work(actor, person, on):
+    require_super(actor)
+    person.logs_work = on
+    person.save(update_fields=["logs_work"])
+
+
+def hand_over(actor, person):
+    """The super admin role moves to an active admin; the giver stays an admin. Always exactly one."""
+    require_super(actor)
+    if person == actor or not person.is_active or person.role != User.ADMIN:
+        raise ValidationError("Hand the role to an active admin. Make them an admin first.")
+    with transaction.atomic():
+        User.objects.filter(pk=actor.pk).update(role=User.ADMIN, is_superuser=False)
+        User.objects.filter(pk=person.pk).update(role=User.SUPER, is_superuser=True)
+    actor.refresh_from_db()
+    person.refresh_from_db()
+
+
+# ---------- settings ----------
+
+OFFICE_STARTS = list(range(7 * 60, 11 * 60 + 1, 15))  # 7:00 am to 11:00 am
+GRACES = [0, 5, 10, 15, 20, 30]
+
+
+def save_settings(actor, data):
+    """Changes only the settings present in `data`. They apply at once: lock, late and absent read them live."""
+    require_super(actor)
+    ws = Workspace.get()
+    pick = {"office_start": OFFICE_STARTS, "grace": GRACES, "lock_days": list(rules.LOCKS), "h12": [0, 1]}
+    for field, allowed in pick.items():
+        if field not in data:
+            continue
+        try:
+            v = int(data[field])
+        except (TypeError, ValueError):
+            v = None
+        if v not in allowed:
+            raise ValidationError("Pick one of the options.")
+        setattr(ws, field, bool(v) if field == "h12" else v)
+    ws.save()
+    return ws
+
+
+def add_holiday(actor, day, name):
+    require_super(actor)
+    name = (name or "").strip()
+    try:
+        d = date.fromisoformat(day or "")
+    except ValueError:
+        raise ValidationError("Pick a date.")
+    if not name:
+        raise ValidationError("Give the holiday a name.")
+    if h := Holiday.objects.filter(day=d).first():
+        raise ValidationError(f"{h.name} is already on that date.")
+    return Holiday.objects.create(day=d, name=name[:120])
+
+
+def remove_holiday(actor, pk):
+    require_super(actor)
+    h = get_object_or_404(Holiday, pk=pk)
+    h.delete()
+    return h

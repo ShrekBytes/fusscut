@@ -226,9 +226,18 @@ def soon(request, nav):
 
 
 def home(request):
-    if not request.user.logs_work:
-        return render(request, "admin_placeholder.html", {"feed": None})
-    return redirect("my_day", day=rules.today().isoformat())
+    if request.user.logs_work:
+        return redirect("my_day", day=rules.today().isoformat())
+    if request.user.is_admin:
+        return redirect("overview")
+    return render(request, "soon.html", {"nav": None})
+
+
+def overview(request):
+    """Admins only. The real Overview is #7."""
+    if not request.user.is_admin:
+        raise Http404
+    return render(request, "admin_placeholder.html", {"nav": "overview"})
 
 
 @logs_work_only
@@ -434,3 +443,20 @@ class SignIn(LoginView):
             self.request.session.set_expiry(0)
         return resp
 
+
+
+def set_password(request):
+    """First sign-in with a temporary password: choose your own before anything else."""
+    from django.contrib.auth import update_session_auth_hash
+    from django.contrib.auth.forms import SetPasswordForm
+
+    if not request.user.must_change_password:
+        return redirect("home")
+    form = SetPasswordForm(request.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save(commit=False)
+        user.must_change_password = False
+        user.save()
+        update_session_auth_hash(request, user)
+        return redirect("home")
+    return render(request, "set_password.html", {"form": form}, status=400 if form.errors else 200)

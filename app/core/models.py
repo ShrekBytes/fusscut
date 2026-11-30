@@ -32,6 +32,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     colour = models.CharField(max_length=8, default="p1")  # avatar colour class from the prototype
     phone = models.CharField(max_length=30, blank=True)
     is_active = models.BooleanField(default=True)
+    must_change_password = models.BooleanField(default=False)  # set by a temporary password
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["name"]

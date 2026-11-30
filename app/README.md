@@ -1,17 +1,21 @@
-# Office Portal: My day spike
+# Office Portal
 
-Django + htmx build of the prototype's My day page, to judge the stack. Only My day works; other pages are placeholders.
+Django + htmx. Built so far: My day, and Workspace (the super admin's people, roles and settings). Other pages are placeholders.
 
 ```sh
 cd ~/Documents/company/projectx
 .venv/bin/python app/manage.py seed        # reset to sample data (wipes the database)
 .venv/bin/python app/manage.py runserver 127.0.0.1:8765
-.venv/bin/python app/manage.py test core   # privacy, flow and rule tests
+.venv/bin/python app/manage.py test core   # privacy, flow, Workspace and rule tests
 ```
+
+New install (empty database): `manage.py migrate`, then `manage.py superadmin create --email it@company.example --name "Full Name"`. It prints a temporary password; the super admin picks their own at first sign-in. A lost super admin password: `manage.py superadmin reset`. It refuses to make a second super admin; hand the role over in Workspace instead.
 
 Open http://127.0.0.1:8765 and sign in with password `officeportal` as `farhan@company.example` (employee; also nadia@, tanvir@), `walid@company.example` (super admin, logs work) or `kamal@company.example` (admin, does not log work, so only a placeholder page).
 
 - `core/scope.py`: the only place that decides who sees or changes what. Views never query models directly.
-- `core/rules.py`: calendar, time parsing, lock rule.
+- `core/workspace.py`: every super admin action (people, roles, handover, settings, holidays). Each 404s for anyone else.
+- `core/rules.py`: calendar, time parsing, lock rule, late and absent.
+- `core/middleware.py`: first sign-in with a temporary password goes to Choose your password before anything else; the Workspace 12/24-hour setting applies to every time shown.
 - `static/css/app.css`: the only stylesheet. `DESIGN.md` tokens as custom properties, then one rule set per component (phone variants inside each component's section). Every font size is a `--t-*` token. `core/tests/test_styles.py` checks that task colours from the server exist as tokens.
 - Production: Gunicorn behind Cloudflare Tunnel; set `PORTAL_DEBUG=0`, `PORTAL_SECRET_KEY`, `PORTAL_HOSTS`.
