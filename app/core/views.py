@@ -1,5 +1,4 @@
 import json
-from calendar import monthrange
 from datetime import date, timedelta
 from functools import cached_property, wraps
 
@@ -15,7 +14,8 @@ from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
 from . import rules, scope
-from .models import Activity, Attendance, DayNote, Entry, EntryComment, Workspace
+from .models import Activity, Attendance, DayNote, Entry, EntryComment
+from .overview import RollCall
 
 FEED_PAGE = 4  # sidebar
 UPDATES_PAGE = 10  # the Updates page
@@ -31,6 +31,15 @@ def logs_work_only(view):
             raise Http404
         return view(request, *a, **kw)
     return inner
+
+
+def cal_month(cal, day):
+    """The month a calendar shows: ?cal=YYYY-MM if it reads as one, else the picked day's month."""
+    try:
+        date.fromisoformat(f"{cal}-01")
+        return cal
+    except (TypeError, ValueError):
+        return day.strftime("%Y-%m")
 
 
 def parse_day(s):
@@ -49,16 +58,8 @@ def toast(resp, msg, undo=None):
     return resp
 
 
-def step(d, n, holidays):
-    """Previous/next day, skipping weekends and holidays."""
-    while True:
-        d += timedelta(days=n)
-        if not rules.is_off(d, holidays):
-            return d
-
-
-def log(actor, subject, text, **ref):
-    Activity.objects.create(actor=actor, subject=subject, text=text, **ref)
+def log(actor, subject, kind, text, **ref):
+    Activity.objects.create(actor=actor, subject=subject, kind=kind, text=text, **ref)
 
 
 def commented(actor, person, what):
@@ -69,7 +70,7 @@ def commented(actor, person, what):
 def note_unlocked(user, day, what):
     """Changes made on an unlocked day are always visible in Activity."""
     if scope.is_unlocked(user, day):
-        log(user, user, f"{what} on unlocked {rules.short(day)}", day=day)
+        log(user, user, Activity.CHANGE, f"{what} on unlocked {rules.short(day)}", day=day)
 
 
 # ---------- My day ----------
@@ -103,7 +104,7 @@ class DayView:
         self.multi = rules.multitask(es)
         self.items = self._items(es)
         self.span = (es[0].start, max(e.end for e in es)) if es else None
-        self.cal_month = cal or day.strftime("%Y-%m")
+        self.cal_month = cal_month(cal, day)
 
     def _items(self, es):
         out, mx = [], -1
@@ -166,29 +167,18 @@ class DayView:
 
     @property
     def prev_day(self):
-        return step(self.day, -1, self.holidays)
+        return rules.step(self.day, -1, self.holidays)
 
     @property
     def next_day(self):
-        n = step(self.day, 1, self.holidays)
+        n = rules.step(self.day, 1, self.holidays)
         return n if n <= self.today else None
 
     @property
     def calendar(self):
-        y, m = map(int, self.cal_month.split("-"))
-        first = date(y, m, 1)
-        last = date(y, m, monthrange(y, m)[1])
-        mins = self._mins_by_day(first, last)
-        cells = [None] * rules.js_wd(first)
-        for n in range(1, last.day + 1):
-            d = date(y, m, n)
-            cells.append({"d": d, "n": n, "we": rules.is_off(d, self.holidays), "sel": d == self.day,
-                          "td": d == self.today, "fut": d > self.today, "has": bool(mins.get(d)),
-                          "label": rules.long(d)})
-        prev = (first - timedelta(days=1)).strftime("%Y-%m")
-        nxt = (last + timedelta(days=1)).strftime("%Y-%m")
-        return {"title": f"{rules.ML[m - 1]} {y}", "cells": cells, "prev": prev,
-                "next": nxt if nxt <= self.today.strftime("%Y-%m") else None}
+        first, last = rules.month_bounds(self.cal_month)
+        has = {d for d, m in self._mins_by_day(first, last).items() if m}
+        return rules.month(self.cal_month, self.day, self.today, self.holidays, has)
 
     @property
     def where(self):
@@ -266,8 +256,14 @@ def day_page(request, person, day, team, **kw):
 
 
 def side_ctx(user):
-    """What the sidebar shows on every page: the feed and the open task count."""
-    return {"feed": feed_ctx(user), "open_tasks": scope.tasks(user).filter(assignee=user).exclude(status="done").count()}
+    """What the sidebar shows on every page: the open task count, and the feed for employees.
+    Admins read Updates and Activity on the Overview; the sidebar shows only how many are unread."""
+    ctx = {"open_tasks": scope.tasks(user).filter(assignee=user).exclude(status="done").count()}
+    if user.is_admin:
+        ctx["updates_unread"] = scope.updates(user).exclude(read_by=user).count()
+    else:
+        ctx["feed"] = feed_ctx(user)
+    return ctx
 
 
 def day_ctx(request, day, **kw):
@@ -288,10 +284,16 @@ def home(request):
     return render(request, "soon.html", {"nav": None})
 
 
-def overview(request):
-    """Admins only. The real Overview is #7."""
+def overview(request, day=None):
+    """Admins only: the roll call for a day, the month calendar, and Updates and Activity."""
     scope.require_admin(request.user)
-    return render(request, "admin_placeholder.html", {"nav": "overview"})
+    d = parse_day(day) if day else rules.today()
+    if d > rules.today():
+        return redirect("overview")
+    v = RollCall(request.user, d, f=request.GET.get("f"), cal=cal_month(request.GET.get("cal"), d))
+    ctx = {"v": v, "nav": "overview", **side_ctx(request.user),
+           "feed": feed_ctx(request.user, request.GET.get("tab", "up"), request.GET.get("p", 1), UPDATES_PAGE)}
+    return render(request, "partials/overview.html" if is_htmx(request) else "overview.html", ctx)
 
 
 @logs_work_only
@@ -402,7 +404,7 @@ def comment_add(request, pk):
     text = request.POST.get("t", "").strip()
     if text:
         EntryComment.objects.create(entry=e, author=request.user, text=text, seen=True)
-        log(request.user, e.user, "commented on their entry", entry=e, day=e.day)
+        log(request.user, e.user, Activity.COMMENT, "commented on their entry", entry=e, day=e.day)
     return toast(page(request, day_ctx(request, e.day, open_entry=e.id)), "Comment added")
 
 
@@ -423,7 +425,7 @@ def daynote_add(request, day):
     text = request.POST.get("t", "").strip()
     if text:
         DayNote.objects.create(user=request.user, day=d, author=request.user, text=text)
-        log(request.user, request.user, "commented on their day", day=d)
+        log(request.user, request.user, Activity.COMMENT, "commented on their day", day=d)
     return toast(page(request, day_ctx(request, d)), "Comment added")
 
 
@@ -451,7 +453,7 @@ def team_comment(request, pk):
     if text:
         own = e.user == request.user
         EntryComment.objects.create(entry=e, author=request.user, text=text, seen=own)
-        log(request.user, e.user, commented(request.user, e.user, "entry"), entry=e, day=e.day)
+        log(request.user, e.user, Activity.COMMENT, commented(request.user, e.user, "entry"), entry=e, day=e.day)
     return toast(page(request, team_ctx(request, e.user, e.day, open_entry=e.id)), "Comment added")
 
 
@@ -463,7 +465,7 @@ def team_daynote(request, pk, day):
     text = request.POST.get("t", "").strip()
     if text:
         DayNote.objects.create(user=person, day=d, author=request.user, text=text)
-        log(request.user, person, commented(request.user, person, "day"), day=d)
+        log(request.user, person, Activity.COMMENT, commented(request.user, person, "day"), day=d)
     return toast(page(request, team_ctx(request, person, d)), "Comment added")
 
 
@@ -585,7 +587,7 @@ def feed_target(user, a):
 
 def feed_ctx(user, tab="up", pg=1, per=FEED_PAGE):
     allq = scope.feed(user).select_related("actor", "subject", "task")
-    up = allq.exclude(actor=user)
+    up = scope.updates(user).select_related("actor", "subject", "task")
     unread = up.exclude(read_by=user)
     n_unread = unread.count()
     unread_ids = set(unread.values_list("id", flat=True))
@@ -629,7 +631,7 @@ def feed_open(request, pk):
 
 @require_POST
 def feed_read(request):
-    for a in scope.feed(request.user).exclude(actor=request.user).exclude(read_by=request.user):
+    for a in scope.updates(request.user).exclude(read_by=request.user):
         a.read_by.add(request.user)
     return render(request, "partials/feed.html", {"feed": feed_ctx(request.user, per=feed_per(request))})
 

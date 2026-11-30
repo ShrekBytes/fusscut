@@ -166,14 +166,24 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box
 .ib.nt{display:flex;width:auto;gap:6px;padding:0 10px;font-size:var(--t-ui);font-weight:500}  /* icon plus a word */
 .ib.bd{width:38px;height:38px;border:1px solid var(--rule);border-radius:var(--r-field);background:var(--paper)}  /* outlined */
 .ib.bd:disabled{opacity:.4;cursor:default}
+a.ib{text-decoration:none}  /* a link that looks like an icon button (Overview previous and next day) */
+
+/* ============ Pill ============ */
+/* Absent; never a border */
+.pill{display:inline-block;padding:1px 9px;border-radius:var(--r-pill);font-size:var(--t-label);font-weight:500;white-space:nowrap}
+.pill.abs{background:var(--absent-wash);color:var(--absent)}
+
+/* ============ Screen readers only ============ */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* ============ Avatar ============ */
 .av{--c:var(--hue-violet);display:inline-grid;place-items:center;flex:none;width:34px;height:34px;overflow:hidden;border-radius:50%;background:var(--c);color:var(--paper);font:600 var(--t-label)/1 var(--font);letter-spacing:.02em}
-/* a person's colour class picks an identity hue; initials take whichever of white or ink reads better on it */
-.av.p1{--c:var(--hue-teal);color:var(--ink)}
-.av.p2{--c:var(--hue-clay);color:var(--ink)}
-.av.p3{--c:var(--hue-violet)}
-.av.p4{--c:var(--hue-ochre);color:var(--ink)}
+/* a person's colour class picks an identity hue (avatar, Overview timeline); initials take whichever of white or ink reads better on it */
+.p1{--c:var(--hue-teal)}
+.p2{--c:var(--hue-clay)}
+.p3{--c:var(--hue-violet)}
+.p4{--c:var(--hue-ochre)}
+.av.p1,.av.p2,.av.p4{color:var(--ink)}
 .av.own{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .av.s{width:26px;height:26px;font-size:var(--t-initials)}
 .av.xl{width:72px;height:72px;font-size:var(--t-lead)}
@@ -329,6 +339,65 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
   .ptabs a{flex:none;min-height:44px;padding:6px 14px 6px 6px}
   .ptabs a small{font-size:var(--t-small)}
 }
+
+/* ============ Overview (admins): the roll call ============ */
+.rc-vh{align-items:center}
+.rc-nav{display:flex;align-items:center;gap:var(--s-sm)}
+/* four cards that count and filter: In, Late, Absent, Everyone */
+.rc-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 28px}
+.rc-t{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n n" "b s";align-items:end;gap:6px 10px;min-height:88px;padding:var(--s-md) 14px;border:1px solid var(--rule);border-radius:var(--r-surface);background:var(--paper);color:var(--ink);text-align:left;cursor:pointer}
+.rc-t:not([aria-pressed=true]):hover{border-color:var(--hover-edge);background:var(--hover-tint)}
+.rc-t[aria-pressed=true]{background:var(--accent-wash);border-color:var(--accent-edge);box-shadow:0 0 0 1px var(--accent-edge)}
+.rc-tn{grid-area:n;color:var(--muted-ink);font-size:var(--t-ui);font-weight:500}
+.rc-t[aria-pressed=true] .rc-tn{color:var(--ink)}
+.rc-t>b{grid-area:b;font-size:var(--t-headline-s);font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rc-t>b small{color:var(--muted-ink);font-size:var(--t-ui);font-weight:500;letter-spacing:0}
+.rc-t.w>b{color:var(--warm)}
+.rc-t.r>b{color:var(--absent)}
+.stk{grid-area:s;display:flex;align-items:center;padding-left:var(--s-xs)}  /* avatar stack */
+.stk .av{margin-left:-4px;box-shadow:0 0 0 2px var(--paper)}
+.rc-t[aria-pressed=true] .stk .av{box-shadow:0 0 0 2px var(--accent-wash)}
+.stk .more{margin-left:var(--s-xs);color:var(--muted-ink);font-size:var(--t-label);font-weight:600}
+.stk.none{color:var(--muted-ink);font-size:var(--t-label)}
+.rc-we{margin:0 0 28px;padding:14px 18px;border-radius:var(--r-control);background:var(--soft-surface);color:var(--muted-ink);font-size:var(--t-ui)}  /* weekend or holiday */
+/* one compact row per person: who, in and out, the day's timeline, time logged; it opens their day in Team log */
+.rc{margin-bottom:var(--s-xl)}
+.rc .calm{padding:var(--s-lg) 0}
+.rc-row{display:grid;grid-template-columns:minmax(150px,1.15fr) 8.6em minmax(160px,2fr) 5em;gap:var(--s-lg);align-items:center;padding:10px var(--s-md);border-top:1px solid var(--hairline);color:inherit;text-decoration:none}
+a.rc-row:hover{background:var(--hover-tint)}
+.rc-head{padding-block:var(--s-xs) 6px;border-top:0;color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
+.rc-head .ticks{position:relative;height:18px}
+.rc-head .ticks span{position:absolute;top:0;translate:-50% 0;font-size:var(--t-small);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rc-p{display:flex;align-items:center;gap:var(--s-md)}
+.rc-p b,.rc-p small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-p b{font-size:var(--t-body-s)}
+.rc-p small{color:var(--muted-ink);font-size:var(--t-label)}
+.io{display:grid;grid-template-columns:auto auto;justify-content:start;gap:1px var(--s-sm);align-items:baseline;font-size:var(--t-ui);font-variant-numeric:tabular-nums}  /* office in and out */
+.io b{font-weight:500;white-space:nowrap}
+.io b.lt{color:var(--warm)}
+.io b.mu{color:var(--muted-ink);font-weight:400}
+.io em{color:var(--warm);font-size:var(--t-small);font-style:normal;font-weight:600;white-space:nowrap}  /* minutes late */
+.rc-tl .track{position:relative;display:block;height:30px;overflow:hidden;border-radius:var(--r-day);background:var(--soft-surface)}
+.rc-tl .track s{position:absolute;top:0;bottom:0;width:1px;background:var(--hairline)}  /* hour grid */
+.rc-tl .track i{position:absolute;top:6px;bottom:6px;border-radius:5px;background:color-mix(in oklch,var(--c,var(--hue-rest)) 28%,#fff)}
+.rc-tl .track i.tk{background:var(--c,var(--hue-rest))}  /* work on a task: the person's full hue */
+.rc-tl .track i.l1{top:4px;bottom:calc(50% + 1px)}  /* parallel work: two lanes */
+.rc-tl .track i.l2{top:calc(50% + 1px);bottom:4px}
+.rc-tl .track em{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted-ink);font-size:var(--t-label);font-style:normal}
+.rc-h b{display:block;font-size:var(--t-body-s);font-variant-numeric:tabular-nums}
+.rc-h small{display:block;color:var(--muted-ink);font-size:var(--t-label)}
+@media(max-width:900px){.rc-tabs{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){
+  .rc-tabs{gap:var(--s-sm);margin-bottom:var(--s-xl)}
+  .rc-t{min-height:76px;padding:10px var(--s-md)}
+  .rc-t>b{font-size:var(--t-subhead)}
+  .rc-head{display:none}
+  .rc-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"p s" "tl h";gap:10px var(--s-md);padding:var(--s-md) var(--s-xs)}
+  .rc-p{grid-area:p}.rc-s{grid-area:s}.rc-tl{grid-area:tl}.rc-h{grid-area:h;text-align:right}
+  .rc-s .io{justify-content:end;text-align:right}
+}
+/* Updates and Activity, in the rail */
+.ovfeed .sfeed{--feed-pad:0px;margin:0;overflow:visible}
 
 /* ============ Columns: work log and rail ============ */
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:40px;align-items:start}
@@ -557,7 +626,7 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .mc.sel{background:var(--accent);color:var(--paper);font-weight:600}
 .mc.sel i{background:var(--paper);opacity:1}
 .mc:disabled{color:var(--ink-cal-future);cursor:default}
-.mc.we{color:var(--ink-cal-weekend)}
+.mc.we:not(.sel){color:var(--ink-cal-weekend)}
 
 /* where the time went */
 .ws{--tc0:var(--tc,var(--no-task));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:var(--s-sm) 0;border-bottom:1px solid var(--rule);font-size:var(--t-label)}

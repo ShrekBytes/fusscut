@@ -39,6 +39,13 @@ def feed(viewer):
     return Activity.objects.filter(Q(actor=viewer) | Q(subject=viewer, actor__role__in=["admin", "super"]))
 
 
+def updates(viewer):
+    """What others did that the viewer should know about. Employees: everything an admin did on their work.
+    Admins: other people's comments, blocked and self-added tasks, and unlocks; the rest is only in Activity."""
+    others = feed(viewer).exclude(actor=viewer)
+    return others.filter(kind__in=Activity.ADMIN_UPDATES) if viewer.is_admin else others
+
+
 def require_admin(viewer):
     """Admin pages (Overview, Team log, Tasks, Attendance for everyone)."""
     if not (viewer.is_authenticated and viewer.is_admin):
@@ -93,6 +100,15 @@ def require_own_profile(viewer, person):
 
 def holidays():
     return set(Holiday.objects.values_list("day", flat=True))
+
+
+def holiday_name(day):
+    return Holiday.objects.filter(day=day).values_list("name", flat=True).first()
+
+
+def days_with_entries(viewer, people, first, last):
+    """Days in [first, last] on which any of `people` logged work: the calendar's dots."""
+    return set(entries(viewer).filter(user__in=people, day__gte=first, day__lte=last).values_list("day", flat=True))
 
 
 def past_lock(user, day):
@@ -177,7 +193,7 @@ def unlock(admin, user, day):
     while rules.is_off(until, hol):
         until += timedelta(days=1)
     Unlock.objects.update_or_create(user=user, day=day, defaults={"by": admin, "until": until})
-    Activity.objects.create(actor=admin, subject=user, day=day, text=f"unlocked {_whose(admin, user)}, {rules.short(day)}")
+    Activity.objects.create(actor=admin, subject=user, day=day, kind=Activity.UNLOCK, text=f"unlocked {_whose(admin, user)}, {rules.short(day)}")
     return until
 
 
@@ -186,7 +202,7 @@ def relock(admin, user, day):
     require_admin(admin)
     if not Unlock.objects.filter(user=user, day=day).delete()[0]:
         raise Http404
-    Activity.objects.create(actor=admin, subject=user, day=day,
+    Activity.objects.create(actor=admin, subject=user, day=day, kind=Activity.LOCK,
                             text=f"locked {_whose(admin, user)} again, {rules.short(day)}")
 
 

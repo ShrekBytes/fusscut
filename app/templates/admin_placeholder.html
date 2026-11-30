@@ -1,5 +1,0 @@
-{% extends "base.html" %}
-{% block title %}Overview · Office Portal{% endblock %}
-{% block main %}<div class="wrap"><header class="vh"><div><h1>Overview</h1></div></header>
-<p class="calm">The Overview is not built yet.{% if user.is_super_admin %} Workspace is ready: add people and set office hours there.{% endif %}</p>
-<form method="post" action="/sign-out/">{% csrf_token %}<button class="btn ghost">Sign out</button></form></div>{% endblock %}

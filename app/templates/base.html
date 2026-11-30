@@ -15,7 +15,7 @@
   <aside class="side" id="side">
     <a class="brand" href="/"><i></i>Office Portal</a>
     <nav class="nav" aria-label="Main">{% include "partials/nav.html" with tabs=False %}</nav>
-    {% if feed and nav != "updates" %}{% include "partials/feed.html" %}{% endif %}
+    {% if feed and not user.is_admin and nav != "updates" %}{% include "partials/feed.html" %}{% endif %}
     {% include "partials/me.html" %}
     <a class="acct" href="/profile/" aria-label="Your profile">{% av user %}</a>
   </aside>
