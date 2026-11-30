@@ -31,6 +31,14 @@ colors:
   hue-clay: "oklch(.63 .085 50)"
   hue-sage: "oklch(.64 .07 150)"
   hue-steel: "oklch(.58 .055 235)"
+  hue-rest: "oklch(.75 .01 280)"
+  bubble: "#f3f3f6"
+  track: "#ebebf0"
+  timeline: "#dfe1ee"
+  timeline-gap: "#c9cce0"
+  dot-ring: "oklch(.80 .01 280)"
+  ink-nav: "#45454c"
+  ink-quiet: "#5f5f69"
 typography:
   display:
     fontFamily: "IBM Plex Sans, Noto Sans Bengali, system-ui, sans-serif"
@@ -46,7 +54,7 @@ typography:
     letterSpacing: "-0.02em"
   title:
     fontFamily: "IBM Plex Sans, Noto Sans Bengali, system-ui, sans-serif"
-    fontSize: "16px"
+    fontSize: "15px"
     fontWeight: 600
     lineHeight: 1.25
   body:
@@ -82,35 +90,37 @@ components:
   button-primary:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.paper}"
-    typography: "{typography.ui}"
+    fontSize: "15px (14px for the 34px form size)"
+    fontWeight: 500
     rounded: "{rounded.control}"
-    padding: "0 12px"
-    height: "34px"
+    padding: "0 16px (0 12px small)"
+    height: "42px (34px small)"
   button-primary-hover:
     backgroundColor: "{colors.accent-deep}"
   button-ghost:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    typography: "{typography.ui}"
+    fontSize: "15px (14px for the 34px form size)"
+    fontWeight: 500
     rounded: "{rounded.control}"
-    padding: "0 12px"
-    height: "34px"
+    padding: "0 16px (0 12px small)"
+    height: "42px (34px small)"
   button-ghost-hover:
     backgroundColor: "{colors.hover-tint}"
   icon-button:
-    backgroundColor: "{colors.paper}"
+    backgroundColor: "transparent"
     textColor: "{colors.muted-ink}"
-    rounded: "{rounded.field}"
-    size: "34px"
+    rounded: "{rounded.control}"
+    size: "38px"
   field:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.field}"
     padding: "9px 11px"
-    height: "40px"
+    height: "42px"
   task-chip:
-    backgroundColor: "{colors.soft-surface}"
-    textColor: "{colors.ink}"
+    backgroundColor: "task hue mixed 12% into white"
+    textColor: "task hue mixed 55% into ink"
     typography: "{typography.label}"
     rounded: "{rounded.pill}"
     padding: "3px 10px"
@@ -147,6 +157,8 @@ components:
 
 # Design System: Office Portal
 
+The stylesheet is `app/static/css/app.css`. Its custom properties are these tokens with the same names (`--accent`, `--hue-teal`, `--r-control` and so on); type sizes are `--t-*` (see Typography). Change a value here and there together.
+
 ## Overview
 
 **Creative North Star: "The Well-Kept Desk"**
@@ -169,7 +181,7 @@ The rejected directions are part of the system: the black-sidebar "poster" look 
 A calm, almost monochrome office palette: ink on white, with soft muted hues that tell things apart without shouting.
 
 ### Primary
-- **Quiet Indigo** (accent): primary buttons, links, the selected day, the selected calendar date, focus outlines, unread dots and the active tab underline. Nothing else.
+- **Quiet Indigo** (accent): primary buttons, links, the selected day, the selected calendar date, focus outlines, unread dots and the active tab underline. It also marks the brand square, the Add work button and the small "has entries" dots in the calendar. Nothing else.
 - **Deep Indigo** (accent-deep): hover and pressed state of filled indigo controls.
 - **Indigo Wash** (accent-wash): background of a selected item, such as the picked day in the week strip.
 
@@ -179,7 +191,7 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 - **Muted Brick** (blocked, blocked-wash): the Blocked task status, errors and overdue. It is a muted red, never a bright one.
 
 ### Tertiary
-- **Identity hues** (hue-teal, hue-plum, hue-ochre, hue-violet, hue-clay, hue-sage, hue-steel): one per person avatar and one per task swatch, assigned in order. Weekday dots use the same family.
+- **Identity hues** (hue-teal, hue-plum, hue-ochre, hue-violet, hue-clay, hue-sage, hue-steel): one per task swatch, assigned in order, and one per person avatar (a person's colour class p1 to p4 picks teal, clay, violet and ochre). Avatar initials are ink or white, whichever reads better on the hue: ink on teal, clay and ochre, white on violet. Weekday dots use the same family, with hue-rest for Friday and Saturday.
 - **Status inks** (status-todo, status-doing, status-done): the shaped status icons for To do, In progress and Done.
 
 ### Neutral
@@ -190,6 +202,7 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 - **Muted Ink** (muted-ink): secondary text, captions and times. It stays at 4.5:1 or better against white.
 - **Hairline** (hairline) and **Rule** (rule): dividers and component outlines; rule is the stronger of the two.
 - **Hover Tint** (hover-tint, hover-tint-strong, hover-edge): the only hover colours.
+- **Supporting greys**: a few one-job greys kept from the prototype, such as bubble (comment bubbles), track (empty part of a progress bar), timeline and timeline-gap (the entry timeline), dot-ring (an entry dot with no task), ink-nav (sidebar links) and ink-quiet (small bylines). The stylesheet lists the rest. Each does one job; fold them into the neutrals when a screen is next redesigned rather than adding more.
 
 ### Named Rules
 **The One Meaning Rule.** Every colour means exactly one thing. Indigo is action or selection, warm is a warning, mauve is absence, brick is blocked, error or overdue. A colour is never reused for decoration.
@@ -209,13 +222,13 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 ### Hierarchy
 - **Display** (600, 40 px, line-height 1): the day's logged total in the page header.
 - **Headline** (600, 32 px desktop and 26 px phone, line-height 1.1): page and task titles.
-- **Title** (600, 16 px): section headings inside a page, such as "Office time".
+- **Title** (600, 15 px): section headings inside a page and side-card headings, such as "Office time".
 - **Body** (400, 16 px, line-height 1.5): entry text, comments and form fields (16 px on phones so iOS does not zoom).
 - **UI** (500, 14 px): buttons, navigation, tabs, menus.
 - **Label** (400, 13 px): times, durations, captions, chips and pills. 12 px for the smallest calendar and strip labels; 11 px only for avatar initials.
 
 ### Named Rules
-**The Ten Sizes Rule.** Only these sizes exist: 12, 13, 14, 15, 16, 18, 22, 26, 32, 40 (11 for initials). Every size is a token; a literal pixel font size is a bug.
+**The Ten Sizes Rule.** Only these sizes exist: 12, 13, 14, 15, 16, 18, 22, 26, 32, 40 (11 for initials). Every size is a token; a literal pixel font size is a bug. The tokens are `--t-small` 12, `--t-label` 13, `--t-ui` 14, `--t-body-s` 15, `--t-body` 16, `--t-lead` 18, `--t-subhead` 22, `--t-headline-s` 26, `--t-headline` 32, `--t-display` 40 and `--t-initials` 11.
 
 **The Tabular Time Rule.** Times, durations and counts use tabular numerals so columns of times line up.
 
@@ -238,6 +251,9 @@ Nearly flat. Depth comes from tonal layering (white paper, a slightly darker sid
 ### Shadow Vocabulary
 - **Whisper** (`box-shadow: 0 1px 2px rgba(20,20,40,.03)`): entry rows, side cards, the calendar panel, ghost buttons.
 - **Lift** (`box-shadow: 0 1px 3px rgba(20,20,40,.06)`): the current navigation item.
+- **Button** (`box-shadow: 0 1px 2px rgba(70,76,140,.18)`): filled indigo buttons.
+- **Ghost** (`box-shadow: 0 1px 2px rgba(20,20,40,.04)`): ghost buttons and the date tile.
+- **Focus ring** (`box-shadow: 0 0 0 3px` accent-wash): a focused field and the entry form while you type in it.
 - **Float** (`box-shadow: 0 10px 28px oklch(.3 .02 278 / .14)`): the time picker and other popups.
 - **Toast** (`box-shadow: 0 8px 24px rgba(27,27,31,.2)`): the dark toast at the bottom of the screen.
 
@@ -258,27 +274,27 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 
 ### Buttons
 - **Shape:** rounded (12 px), 34 px tall in forms, 42 px for main actions.
-- **Primary:** Quiet Indigo fill, white 14 px medium text. One per area.
+- **Primary:** Quiet Indigo fill, white medium text (15 px; 14 px at the 34 px form size), the Button shadow. One per area.
 - **Ghost:** white with a 1 px rule outline and ink text, used for Cancel and secondary actions.
 - **Quiet:** soft-surface fill, no outline, muted text (the Now button).
 - **Hover / Focus:** filled buttons darken; quiet buttons tint. Selected and disabled controls do not react to hover. Focus shows the indigo outline.
 
 ### Icon buttons
-- 34 px square, 10 px corners, muted icon. Used for Comment, Edit (pencil) and Delete on entry rows, and previous/next arrows.
+- 38 px square, 12 px corners, muted icon, no fill until hover. Used for Comment, Edit (pencil) and Delete on entry rows, and previous/next arrows.
 
 ### Task chips and swatches
-- A task is a square colour swatch plus its ID and title in a soft pill (13 px). Tasks keep their hue everywhere they appear.
+- A task is a square colour swatch plus its ID and title in a pill tinted with the task's hue (13 px; background the hue at 12 % on white, text the hue mixed 55 % with ink). Tasks keep their hue everywhere they appear.
 
 ### Status
 - A shaped icon plus a word, never a tinted pill: an empty circle for To do, a half circle for In progress, a minus disc for Blocked, a tick disc for Done. Only Blocked colours its word.
 
 ### Side cards
-- White, 1 px hairline outline, 14 px corners, the Whisper shadow, 16 px by 18 px padding, a 16 px semibold heading. The same style for every rail card (Day note, Office time, calendar, Where the time went).
-- Known inconsistency to fix: when the rail drops below the entries on narrow screens, the Day note turns soft grey with no outline. It should keep the side-card style.
+- White, 1 px hairline outline, 14 px corners, the Whisper shadow, 16 px by 18 px padding, a 15 px semibold heading. The same style for every rail card (Day note, Office time, calendar, Where the time went). The heading is 15 px semibold (Title).
+- On narrow screens the Day note moves above the entries and keeps the same side-card style.
 
 ### Inputs / Fields
-- **Style:** white, 1 px rule outline, 10 px corners.
-- **Focus:** the border turns indigo; no glow and no extra box.
+- **Style:** white, 1 px rule outline, 10 px corners, 42 px tall (34 px for the time fields in the entry form).
+- **Focus:** the border turns indigo with the Focus ring around it. The entry form gets the same ring while you type in it.
 - **Inline edit:** editing starts only from the pencil. The value turns into a field with Save and Cancel beside it, the field itself is the only border, and the cursor lands at the end of the text (never select all).
 - **Error:** a short sentence under the field saying what to type, such as "Try 9:30 or 2:15 pm".
 
@@ -294,7 +310,7 @@ The heart of the app: one block of work.
 - The new-entry form at the bottom has a dashed outline: From, To (with Now), "What did you work on?", and a task picker.
 
 ### Comments
-- Soft grey bubbles with the author's avatar, placed below the entry card, with no border around them and no divider. Collapsed by default behind a quiet toggle: a comment icon, the count, an unread dot and a chevron, with no words. The day note is a separate side card above Office time.
+- Soft grey bubbles (bubble) with the author's avatar, placed below the entry card, with no border around them and no divider. Collapsed by default behind a quiet toggle: a comment icon, the count, an unread dot and a chevron, with no words. The day note is a separate side card above Office time.
 
 ## Do's and Don'ts
 
