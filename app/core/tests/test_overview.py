@@ -92,12 +92,24 @@ class RollCall(Base):
                 self.assertNotIn('class="lt"', html)
                 self.assertEqual(len(rows(html)), 4)  # everyone, with what they did that day
 
-    def test_deactivated_people_and_people_who_do_not_log_work_never_appear(self):
-        User.objects.filter(pk=self.tanvir.pk).update(is_active=False)
+    def test_people_who_do_not_log_work_never_appear(self):
         html = self.overview(self.day, "all")
-        self.assertEqual(counts(html), {"In": 2, "Late": 1, "Absent": 1, "Everyone": 3})
-        self.assertNotIn("Tanvir", html)
         self.assertNotIn("Kamal", html.split('id="overview"')[1].split('class="rail')[0])
+
+    def test_deactivated_people_show_on_past_days_they_worked_but_not_today(self):
+        User.objects.filter(pk=self.tanvir.pk).update(is_active=False)
+        html = self.overview(self.day, "all")  # Tanvir logged work that day: history stays
+        self.assertEqual(counts(html), {"In": 3, "Late": 1, "Absent": 1, "Everyone": 4})
+        self.assertIn("Tanvir", html)
+        Entry.objects.create(user=self.tanvir, day=rules.today(), start=540, end=600, text="Last morning")
+        today = self.overview(f="all")
+        self.assertNotIn("Tanvir", today.split('id="overview"')[1].split('class="rail')[0])
+
+    def test_deactivated_people_are_never_counted_absent(self):
+        User.objects.filter(pk=self.it.pk).update(is_active=False)  # Walid did nothing that day
+        html = self.overview(self.day, "all")
+        self.assertEqual(counts(html), {"In": 3, "Late": 1, "Absent": 0, "Everyone": 3})
+        self.assertNotIn("Walid", html.split('id="overview"')[1].split('class="rail')[0])
 
 
 class PickingADay(Base):

@@ -17,7 +17,7 @@ Open http://127.0.0.1:8765 and sign in with password `officeportal` as `farhan@c
 - `core/workspace.py`: every super admin action (people, roles, handover, settings, holidays). Each checks `scope.require_super_admin` first, so anyone else gets 404.
 - `core/profile.py`: profile changes (own name, phone, emergency contact, photo; the super admin's email and designation). Photos are re-encoded with Pillow into a 256 px square JPEG with no camera or location data, stored in the database and served only by `/profile/<id>/photo/` to the person and admins.
 - `core/rules.py`: calendar, time parsing, lock rule, late and absent.
-- `core/overview.py`: the Overview roll call: In, Late, Absent and Everyone for a day, one row per active person who logs work, all timelines on one shared time axis.
+- `core/overview.py`: the Overview roll call: In, Late, Absent and Everyone for a day, one row per active person who logs work (on past days also deactivated people who did something that day), all timelines on one shared time axis.
 - Feed: every `Activity` has a `kind`. Admins get other people's comments, blocked and self-added tasks and unlocks as Updates (`scope.updates`); everything else, their own actions included, is only in Activity. Admins read the feed on the Overview; employees in the sidebar.
 - Day pages: `views.DayView` renders My day (your own day, editable until it locks) and Team log (an admin reading someone's day, read-only, with comments, Unlock and Lock again). Comments and day notes are changed only by their author, at any time.
 - `core/middleware.py`: first sign-in with a temporary password goes to Choose your password before anything else; the Workspace 12/24-hour setting applies to every time shown.

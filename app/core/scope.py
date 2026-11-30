@@ -106,9 +106,11 @@ def holiday_name(day):
     return Holiday.objects.filter(day=day).values_list("name", flat=True).first()
 
 
-def days_with_entries(viewer, people, first, last):
-    """Days in [first, last] on which any of `people` logged work: the calendar's dots."""
-    return set(entries(viewer).filter(user__in=people, day__gte=first, day__lte=last).values_list("day", flat=True))
+def days_with_entries(viewer, first, last):
+    """Days in [first, last] on which anyone who logs work, deactivated people included, logged work:
+    the Overview calendar's dots."""
+    return set(entries(viewer).filter(user__logs_work=True, day__gte=first, day__lte=last)
+               .values_list("day", flat=True))
 
 
 def past_lock(user, day):
@@ -152,6 +154,20 @@ def editable_entry(viewer, pk):
 def loggers():
     """People shown in the Team log picker: active and logging work."""
     return User.objects.filter(is_active=True, logs_work=True).order_by("name")
+
+
+def roll_call_people(day):
+    """Who the Overview lists for a day: everyone active who logs work, and on past days also deactivated
+    people who did something that day (their history stays). We don't know when someone left, so a
+    deactivated person with nothing that day is left out rather than counted absent."""
+    people = loggers()
+    if day >= rules.today():
+        return people
+    worked = (Q(entries__day=day, entries__deleted_at__isnull=True)
+              | Q(attendance__day=day, attendance__time_in__isnull=False)
+              | Q(attendance__day=day, attendance__time_out__isnull=False))
+    left = User.objects.filter(worked, is_active=False, logs_work=True)
+    return User.objects.filter(Q(pk__in=people) | Q(pk__in=left)).order_by("name")
 
 
 def team_person(viewer, pk):

@@ -35,7 +35,7 @@ class RollCall:
         self.f = f if f in FILTERS else "in"
         self.cal_month = cal
         ws = Workspace.get()
-        people = list(scope.loggers())
+        people = list(scope.roll_call_people(day))
         by_user = {}
         for e in scope.entries(viewer).filter(day=day, user__in=people).select_related("task"):
             by_user.setdefault(e.user_id, []).append(e)
@@ -131,5 +131,5 @@ class RollCall:
     @property
     def calendar(self):
         first, last = rules.month_bounds(self.cal_month)
-        has = scope.days_with_entries(self.viewer, scope.loggers(), first, last)
+        has = scope.days_with_entries(self.viewer, first, last)
         return rules.month(self.cal_month, self.day, self.today, self.holidays, has)
