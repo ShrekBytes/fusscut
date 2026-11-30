@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from . import views
+from . import views, workspace_views as wv
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -23,6 +23,20 @@ urlpatterns = [
     path("attendance/", views.soon, {"nav": "attendance"}),
     path("updates/", views.soon, {"nav": "updates"}),
     path("profile/", views.soon, {"nav": "profile"}),
+    path("workspace/", wv.index, name="workspace"),
+    path("workspace/settings/", wv.settings),
+    path("workspace/holidays/", wv.holiday_add),
+    path("workspace/holidays/<int:pk>/delete/", wv.holiday_delete),
+    path("workspace/people/new/", wv.person_new),
+    path("workspace/people/<int:pk>/", wv.person_details),
+    path("workspace/people/<int:pk>/reset-password/", wv.reset_password),
+    path("workspace/people/<int:pk>/deactivate/", wv.deactivate),
+    path("workspace/people/<int:pk>/reactivate/", wv.reactivate),
+    path("workspace/people/<int:pk>/role/", wv.role),
+    path("workspace/people/<int:pk>/logs-work/", wv.logs_work),
+    path("workspace/people/<int:pk>/hand-over/", wv.hand_over),
+    path("overview/", views.overview, name="overview"),
+    path("set-password/", views.set_password, name="set_password"),
     path("feed/", views.feed, name="feed"),
     path("feed/read/", views.feed_read, name="feed_read"),
 ]

@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load portal %}
+{% block title %}{{ p.name }} · Workspace · Office Portal{% endblock %}
+{% block main %}<div class="wrap fpage">
+<a class="lnk back" href="/workspace/">Back to Workspace</a>
+<header class="vh"><div class="pp-who big-who">{% av p %}<span><h1>{{ p.name }}</h1><small>{{ p.get_role_display }}{% if p.logs_work %} · logs work{% endif %}{% if not p.is_active %} · <span class="tag">Deactivated</span>{% endif %}</small></span></div></header>
+{% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
+
+<section class="fsec" aria-labelledby="d-h"><h2 class="sh" id="d-h">Details</h2>
+<form class="sform" method="post" action="/workspace/people/{{ p.pk }}/" novalidate>{% csrf_token %}
+  <label for="pe-email">Email</label>
+  <input id="pe-email" name="email" type="email" value="{% firstof f.email p.email %}" required autocomplete="off" aria-describedby="pe-email-h">
+  <p class="hint" id="pe-email-h">They sign in with this.</p>
+  <label for="pe-job">Designation</label>
+  <input id="pe-job" name="designation" value="{% if f %}{{ f.designation }}{% else %}{{ p.designation }}{% endif %}" autocomplete="off" aria-describedby="pe-job-h">
+  <p class="hint" id="pe-job-h">A label only. It never changes what they can see.</p>
+  <div class="fbtns"><button class="btn ghost sm">Save details</button></div>
+</form></section>
+
+<section class="fsec" aria-labelledby="a-h"><h2 class="sh" id="a-h">Access</h2>
+<ul class="srows">
+  <li><span><b>Logs work</b><small>{% if p.logs_work %}Has My day, My tasks and office time, and shows on the Overview.{% else %}No work log of their own.{% endif %}</small></span>
+    <form method="post" action="/workspace/people/{{ p.pk }}/logs-work/">{% csrf_token %}<input type="hidden" name="on" value="{{ p.logs_work|yesno:'0,1' }}"><button class="btn ghost sm">{% if p.logs_work %}Turn off{% else %}Turn on{% endif %}</button></form></li>
+  {% if not p.is_super_admin %}
+  <li><span><b>Admin</b><small>{% if p.is_admin %}Sees everyone's work, runs tasks and unlocks days.{% else %}Sees only their own work.{% endif %}</small></span>
+    <form method="post" action="/workspace/people/{{ p.pk }}/role/">{% csrf_token %}<input type="hidden" name="admin" value="{{ p.is_admin|yesno:'0,1' }}"><button class="btn ghost sm">{% if p.is_admin %}Remove admin{% else %}Make admin{% endif %}</button></form></li>
+  {% if p.is_admin and p.is_active %}
+  <li><span><b>Super admin</b><small>Hand Workspace to {{ p.first }}. You stay an admin.</small></span>
+    <form method="post" action="/workspace/people/{{ p.pk }}/hand-over/" data-confirm="Hand the super admin role to {{ p.first }}? You will no longer manage people or settings.">{% csrf_token %}<button class="btn ghost sm">Hand over</button></form></li>
+  {% endif %}{% endif %}
+</ul></section>
+
+{% if p != user %}
+<section class="fsec" aria-labelledby="s-h"><h2 class="sh" id="s-h">Sign-in</h2>
+<ul class="srows">
+  <li><span><b>Password</b><small>Gives {{ p.first }} a temporary password and signs them out everywhere.</small></span>
+    <form method="post" action="/workspace/people/{{ p.pk }}/reset-password/" data-confirm="Reset {{ p.first }}'s password?">{% csrf_token %}<button class="btn ghost sm">Reset password</button></form></li>
+  <li><span><b>{% if p.is_active %}Active{% else %}Deactivated{% endif %}</b><small>{% if p.is_active %}A deactivated person can't sign in. Their history stays.{% else %}Can't sign in. Their history stays.{% endif %}</small></span>
+    {% if p.is_active %}<form method="post" action="/workspace/people/{{ p.pk }}/deactivate/" data-confirm="Deactivate {{ p.first }}? They are signed out at once.">{% csrf_token %}<button class="btn ghost sm">Deactivate</button></form>
+    {% else %}<form method="post" action="/workspace/people/{{ p.pk }}/reactivate/">{% csrf_token %}<button class="btn ghost sm">Reactivate</button></form>{% endif %}</li>
+</ul></section>
+{% endif %}
+</div>{% endblock %}

@@ -1,0 +1,153 @@
+"""Workspace pages. Every rule lives in core/workspace.py; these only read the form and render."""
+from functools import wraps
+
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
+
+from . import rules, workspace
+
+
+def page(request, status=200, **extra):
+    me = request.user
+    ws = workspace.settings(me)
+    ctx = {
+        "nav": "workspace",
+        "people": (ppl := workspace.people(me)),
+        "active_count": sum(p.is_active for p in ppl),
+        "holidays": workspace.holidays(me),
+        "ws": ws,
+        "starts": [(m, rules.fmt_t(m)) for m in workspace.OFFICE_STARTS],
+        "graces": [(m, f"{m} minutes" if m else "No grace") for m in workspace.GRACES],
+        "locks": list(rules.LOCKS.items()),
+        **extra,
+    }
+    return render(request, "workspace.html", ctx, status=status)
+
+
+def index(request):
+    return page(request)
+
+
+def person_new(request):
+    workspace.require_super(request.user)
+    form = {"logs_work": True}
+    if request.method == "POST":
+        p = request.POST
+        form = {"name": p.get("name", ""), "email": p.get("email", ""), "designation": p.get("designation", ""),
+                "logs_work": bool(p.get("logs_work"))}
+        try:
+            person, pw = workspace.add_person(request.user, **form)
+        except ValidationError as e:
+            return render(request, "person_new.html", {"nav": "workspace", "f": form, "err": e.messages[0]},
+                          status=400)
+        return temp_password_page(request, person, pw, added=True)
+    return render(request, "person_new.html", {"nav": "workspace", "f": form})
+
+
+def temp_password_page(request, person, pw, added=False):
+    """Shown once, straight from the POST: the password is never stored or put in a URL."""
+    resp = render(request, "temp_password.html", {"nav": "workspace", "person": person, "pw": pw, "added": added})
+    resp["Cache-Control"] = "no-store"
+    return resp
+
+
+def person_page(request, pk, status=200, **extra):
+    p = workspace.person(request.user, pk)
+    return render(request, "person.html", {"nav": "workspace", "p": p, **extra}, status=status)
+
+
+def person_details(request, pk):
+    if request.method != "POST":
+        return person_page(request, pk)
+    p = workspace.person(request.user, pk)
+    email, designation = request.POST.get("email", ""), request.POST.get("designation", "")
+    try:
+        workspace.edit_details(request.user, p, email=email, designation=designation)
+    except ValidationError as e:
+        return person_page(request, pk, status=400, err=e.messages[0], f={"email": email, "designation": designation})
+    return done(request, p, "Details saved")
+
+
+def done(request, p, msg, to=None):
+    messages.success(request, msg)
+    return redirect(to or f"/workspace/people/{p.pk}/")
+
+
+def action(fn):
+    """A POST that changes one person; a refused change re-shows their page with the reason."""
+    @require_POST
+    @wraps(fn)
+    def inner(request, pk):
+        p = workspace.person(request.user, pk)
+        try:
+            return fn(request, p)
+        except ValidationError as e:
+            return person_page(request, pk, status=400, err=e.messages[0])
+    return inner
+
+
+@action
+def reset_password(request, p):
+    return temp_password_page(request, p, workspace.reset_password(request.user, p))
+
+
+@action
+def deactivate(request, p):
+    workspace.set_active(request.user, p, False)
+    return done(request, p, f"{p.first} is deactivated")
+
+
+@action
+def reactivate(request, p):
+    workspace.set_active(request.user, p, True)
+    return done(request, p, f"{p.first} is active again")
+
+
+@action
+def role(request, p):
+    admin = request.POST.get("admin") == "1"
+    workspace.set_admin(request.user, p, admin)
+    return done(request, p, f"{p.first} is now an admin" if admin else f"{p.first} is no longer an admin")
+
+
+@action
+def logs_work(request, p):
+    on = request.POST.get("on") == "1"
+    workspace.set_logs_work(request.user, p, on)
+    return done(request, p, f"{p.first} logs work" if on else f"{p.first} no longer logs work")
+
+
+@action
+def hand_over(request, p):
+    workspace.hand_over(request.user, p)
+    return done(request, p, f"{p.first} is now the super admin", to="/")
+
+
+@require_POST
+def settings(request):
+    try:
+        workspace.save_settings(request.user, request.POST)
+    except ValidationError as e:
+        return page(request, status=400, err=e.messages[0])
+    messages.success(request, "Settings saved")
+    return redirect("workspace")
+
+
+@require_POST
+def holiday_add(request):
+    day, name = request.POST.get("day", ""), request.POST.get("name", "")
+    try:
+        h = workspace.add_holiday(request.user, day, name)
+    except ValidationError as e:
+        return page(request, status=400, hol={"day": day, "name": name, "err": e.messages[0]})
+    messages.success(request, f"{h.name} added")
+    return redirect("workspace")
+
+
+@require_POST
+def holiday_delete(request, pk):
+    h = workspace.remove_holiday(request.user, pk)
+    messages.success(request, f"{h.name} removed")
+    return redirect("workspace")

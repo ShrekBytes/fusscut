@@ -30,6 +30,8 @@ def t(m):
 def th(m):
     """Big hanging time: 9:45<small>am</small>."""
     h, mm = divmod(m, 60)
+    if not rules.H12.get():
+        return rules.fmt_t(m)
     return format_html("{}:{}<small>{}</small>", (h + 11) % 12 + 1, f"{mm:02d}", "am" if h < 12 else "pm")
 
 
@@ -69,3 +71,9 @@ def form_vals(v, e=None):
     elif not e and f.get("focus"):
         out["field"] = f["focus"]
     return out
+
+
+@register.filter
+def longday(d):
+    """'Wed 16 Dec'."""
+    return f"{rules.WS[d.weekday()]} {rules.short(d)}"

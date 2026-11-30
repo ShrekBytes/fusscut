@@ -1,0 +1,7 @@
+{% load portal %}{% with s=tabs|yesno:"22,20" %}{% if user.logs_work %}
+<a href="/my-day/"{% if nav == 'my-day' %} aria-current="page"{% endif %}>{% ic 'clock' s %}<span>My day</span></a>
+<a href="/my-tasks/"{% if nav == 'my-tasks' %} aria-current="page"{% endif %}>{% ic 'tasks' s %}<span>My tasks</span>{% if open_tasks and not tabs %}<span class="bd">{{ open_tasks }}</span>{% endif %}</a>{% endif %}{% if user.is_admin %}
+<a href="/overview/"{% if nav == 'overview' %} aria-current="page"{% endif %}>{% ic 'chart' s %}<span>Overview</span></a>{% endif %}
+<a href="/attendance/"{% if nav == 'attendance' %} aria-current="page"{% endif %}>{% ic 'cal' s %}<span>Attendance</span></a>{% if user.is_super_admin %}
+<a href="/workspace/"{% if nav == 'workspace' %} aria-current="page"{% endif %}>{% ic 'sliders' s %}<span>Workspace</span></a>{% endif %}{% if tabs and not user.is_admin %}
+<a href="/updates/"{% if nav == 'updates' %} aria-current="page"{% endif %}>{% ic 'bell' s %}<span>Updates</span>{% if feed.unread %}<span class="dot" role="img" aria-label="{{ feed.unread }} unread"></span>{% endif %}</a>{% endif %}{% endwith %}
