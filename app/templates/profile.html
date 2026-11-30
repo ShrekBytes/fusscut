@@ -2,10 +2,7 @@
 {% block title %}{% if self %}Your profile{% else %}{{ p.name }}{% endif %} · Office Portal{% endblock %}
 {% block main %}<div class="wrap fpage pf">
 {% if user.is_super_admin %}<a class="lnk back" href="/workspace/">Back to Workspace</a>{% endif %}
-<header class="vh"><div class="pp-who pf-who">{% av p 'xl' %}<span><h1>{{ p.name }}</h1><small>{{ p.designation|default:"No designation" }}</small>
-{% if self %}<span class="pf-photo"><form method="post" action="/profile/photo/" enctype="multipart/form-data" class="pf-up">{% csrf_token %}<label class="btn ghost sm">{% if p.photo_v %}Change photo{% else %}Add photo{% endif %}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="pf-photo-h"></label><noscript><button class="btn ghost sm">Upload</button></noscript></form>
-{% if p.photo_v %}<form method="post" action="/profile/photo/remove/">{% csrf_token %}<button class="btn ghost sm">Remove</button></form>{% endif %}</span>
-{% if photo_err %}<p class="ferr" role="alert">{{ photo_err }}</p>{% else %}<span class="hint" id="pf-photo-h">JPG, PNG or WebP, up to 5 MB.</span>{% endif %}{% endif %}</span></div>{% if user.is_super_admin %}<a class="btn ghost sm" href="/workspace/people/{{ p.pk }}/">Access and password</a>{% endif %}</header>
+<header class="vh">{% include "partials/profile_head.html" %}{% if user.is_super_admin %}<a class="btn ghost sm" href="/workspace/people/{{ p.pk }}/">Access and password</a>{% endif %}</header>
 
 <section class="fsec" aria-labelledby="pd-h"><h2 class="sh" id="pd-h">Details</h2>
 <div class="props">{% for r in details %}{% include "partials/profile_row.html" %}{% endfor %}</div></section>

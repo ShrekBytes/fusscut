@@ -16,7 +16,7 @@
     <a class="brand" href="/"><i></i>Office Portal</a>
     <nav class="nav" aria-label="Main">{% include "partials/nav.html" with tabs=False %}</nav>
     {% if feed %}{% include "partials/feed.html" %}{% endif %}
-    <div class="me"><a class="me-p" href="/profile/" title="Your profile">{% av user %}<span><b>{{ user.name }}</b><span class="j">{{ user.designation }}</span></span></a></div>
+    {% include "partials/me.html" %}
     <a class="acct" href="/profile/" aria-label="Your profile">{% av user %}</a>
   </aside>
   <main id="main" tabindex="-1">{% block main %}{% endblock %}</main>

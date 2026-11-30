@@ -3,12 +3,14 @@ from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.exceptions import ValidationError
-from django.http import HttpResponse
+import json
+
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from . import profile, scope
-from .views import side_ctx
+from .views import is_htmx, side_ctx
 
 LABELS = {"name": "Name", "designation": "Designation", "email": "Email", "phone": "Phone",
           "emergency": "Contact"}
@@ -58,17 +60,46 @@ def person(request, pk):
     return page(request, scope.profile(request.user, pk), editing=request.GET.get("edit"))
 
 
-@require_POST
-def save(request, pk, field):
+def row(request, p, field, editing=False, typed=None, err=None, oob=False):
+    """One row swapped in place by htmx. After Save or Cancel the pencil takes focus again."""
+    ctx = {"r": rows(p, field if editing else None, typed)[field], "p": p, "self": p == request.user,
+           "can": scope.profile_fields(request.user, p), "err": err, "refocus": not editing, "oob": oob}
+    return render(request, "partials/profile_swap.html", ctx)
+
+
+def field(request, pk, field):
+    """GET: the row, or with ?edit=1 its field. POST: save it."""
     p = scope.profile(request.user, pk)
+    if field not in LABELS:
+        raise Http404
+    if request.method == "POST":
+        return save(request, p, field)
+    editing = bool(request.GET.get("edit"))
+    if editing:
+        scope.require_profile_field(request.user, p, field)
+    if not is_htmx(request):
+        return redirect(url(request, p) + (f"?edit={field}" if editing else ""))
+    return row(request, p, field, editing=editing)
+
+
+def save(request, p, field):
     v, v2 = request.POST.get("v", ""), request.POST.get("v2", "")
     try:
         profile.edit(request.user, p, field, v, v2)
     except ValidationError as e:
         p.refresh_from_db()
-        return page(request, p, status=400, editing=field, typed={"v": v, "v2": v2}, err=e.messages[0])
-    messages.success(request, "Saved")
-    return redirect(url(request, p))
+        typed, err = {"v": v, "v2": v2}, e.messages[0]
+        if is_htmx(request):  # 200: htmx swaps only 2xx answers
+            return row(request, p, field, editing=True, typed=typed, err=err)
+        return page(request, p, status=400, editing=field, typed=typed, err=err)
+    if not is_htmx(request):
+        messages.success(request, "Saved")
+        return redirect(url(request, p))
+    if p == request.user:
+        request.user.refresh_from_db()  # the sidebar shows the new name
+    resp = row(request, p, field, oob=field in ("name", "designation"))  # the heading shows both
+    resp["HX-Trigger"] = json.dumps({"toast": {"msg": "Saved"}})
+    return resp
 
 
 @require_POST

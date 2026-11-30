@@ -28,7 +28,7 @@ urlpatterns = [
     path("profile/photo/", pv.photo_upload),
     path("profile/photo/remove/", pv.photo_remove),
     path("profile/<int:pk>/photo/", pv.photo),
-    path("profile/<int:pk>/<str:field>/", pv.save),
+    path("profile/<int:pk>/<str:field>/", pv.field),
     path("workspace/", wv.index, name="workspace"),
     path("workspace/settings/", wv.settings),
     path("workspace/holidays/", wv.holiday_add),

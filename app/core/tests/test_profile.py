@@ -238,3 +238,49 @@ class ChangePassword(Base):
                 self.assertContains(self.change(**kw), reason, status_code=400)
         self.client.logout()
         self.assertTrue(self.client.login(username="emp@x.example", password=PW))
+
+
+class InPlaceEditing(Base):
+    """With htmx the pencil, Save and Cancel swap only the row; the page never reloads."""
+    HX = {"HTTP_HX_REQUEST": "true"}
+
+    def test_pencil_swaps_in_the_field_and_cancel_swaps_it_back(self):
+        r = self.client.get(f"/profile/{self.emp.pk}/phone/?edit=1", **self.HX)
+        self.assertContains(r, 'value="01711 000111"')
+        self.assertContains(r, "Cancel")
+        self.assertNotContains(r, "<html")
+        r = self.client.get(f"/profile/{self.emp.pk}/phone/", **self.HX)
+        self.assertContains(r, "01711 000111")
+        self.assertNotContains(r, "<input")
+
+    def test_save_returns_the_row_and_a_toast(self):
+        r = self.client.post(f"/profile/{self.emp.pk}/phone/", {"v": "01700 123456"}, **self.HX)
+        self.assertContains(r, "01700 123456")
+        self.assertNotContains(r, "<input")
+        self.assertIn("Saved", r["HX-Trigger"])
+
+    def test_a_refused_value_stays_in_the_row_with_the_reason(self):
+        r = self.client.post(f"/profile/{self.emp.pk}/phone/", {"v": "call me"}, **self.HX)
+        self.assertEqual(r.status_code, 200)  # htmx swaps only 2xx answers
+        self.assertContains(r, "read that phone number")
+        self.assertContains(r, 'value="call me"')
+        self.assertNotContains(r, "<html")
+
+    def test_a_new_name_also_updates_the_page_heading_and_sidebar(self):
+        r = self.client.post(f"/profile/{self.emp.pk}/name/", {"v": "Farhan Ahmed Ali"}, **self.HX)
+        self.assertContains(r, 'id="pf-who" hx-swap-oob="true"')
+        self.assertContains(r, 'id="me" hx-swap-oob="true"')
+        self.assertContains(r, "Farhan Ahmed Ali", count=3)
+
+    def test_without_htmx_the_row_links_still_work(self):
+        self.assertRedirects(self.client.get(f"/profile/{self.emp.pk}/phone/?edit=1"), "/profile/?edit=phone",
+                             fetch_redirect_response=False)
+
+    def test_an_employee_gets_not_found_for_another_persons_rows(self):
+        for url in (f"/profile/{self.other.pk}/phone/", f"/profile/{self.other.pk}/emergency/?edit=1"):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url, **self.HX).status_code, 404)
+
+    def test_a_field_you_may_not_change_has_no_edit_form(self):
+        self.assertEqual(self.client.get(f"/profile/{self.emp.pk}/email/?edit=1", **self.HX).status_code, 404)
+        self.assertEqual(self.client.get(f"/profile/{self.emp.pk}/nonsense/", **self.HX).status_code, 404)

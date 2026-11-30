@@ -114,7 +114,8 @@ document.addEventListener('htmx:beforeSwap', tpClose);
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { const f = ev.target.closest?.('.qa'); if (f) {
       const c = f.querySelector('[data-act=cancel]'); if (c) { c.click(); return }
-      f.elements.e.value = ''; f.elements.d.value = ''; f.querySelector('.qerr').textContent = ''; ev.target.blur(); return } }
+      f.elements.e.value = ''; f.elements.d.value = ''; f.querySelector('.qerr').textContent = ''; ev.target.blur(); return }
+    const pe = ev.target.closest?.('.prop.ed'); if (pe) { pe.querySelector('[data-act=cancel]').click(); return } }
   if (/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || ev.metaKey || ev.ctrlKey || ev.altKey) return;
   if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { const b = document.querySelectorAll('.strip .nav-a')[ev.key === 'ArrowLeft' ? 0 : 1]; if (b && !b.disabled) { ev.preventDefault(); b.click() } }
   else if (ev.key === 'n') { const f = document.querySelector('.qa:not(.ed)'); if (f) { ev.preventDefault(); (f.elements.s.value ? f.elements.e : f.elements.s).focus() } }
