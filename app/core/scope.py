@@ -39,6 +39,18 @@ def feed(viewer):
     return Activity.objects.filter(Q(actor=viewer) | Q(subject=viewer, actor__role__in=["admin", "super"]))
 
 
+def require_admin(viewer):
+    """Admin pages (Overview, Team log, Tasks, Attendance for everyone)."""
+    if not (viewer.is_authenticated and viewer.is_admin):
+        raise Http404
+
+
+def require_super_admin(viewer):
+    """Workspace: people, roles and office settings."""
+    if not (viewer.is_authenticated and viewer.is_super_admin):
+        raise Http404
+
+
 def holidays():
     return set(Holiday.objects.values_list("day", flat=True))
 

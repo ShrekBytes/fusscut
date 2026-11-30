@@ -37,7 +37,3 @@ class TimeFormat:
         finally:
             rules.H12.reset(token)
 
-
-def h12(request):
-    """Template context: the time format, for the client-side time picker."""
-    return {"h12": rules.H12.get()}

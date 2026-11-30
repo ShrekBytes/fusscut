@@ -58,10 +58,6 @@ def person_page(request, pk, status=200, **extra):
     return render(request, "person.html", {"nav": "workspace", "p": p, **extra}, status=status)
 
 
-def refused(request, pk, err):
-    return person_page(request, pk, status=400, err=err)
-
-
 def person_details(request, pk):
     if request.method != "POST":
         return person_page(request, pk)
@@ -88,7 +84,7 @@ def action(fn):
         try:
             return fn(request, p)
         except ValidationError as e:
-            return refused(request, pk, e.messages[0])
+            return person_page(request, pk, status=400, err=e.messages[0])
     return inner
 
 

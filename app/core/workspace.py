@@ -8,17 +8,13 @@ from datetime import date
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from . import rules
+from .scope import require_super_admin as require_super
 from .models import Holiday, User, Workspace
-
-
-def require_super(actor):
-    if not (actor.is_authenticated and actor.is_super_admin):
-        raise Http404
 
 
 def people(actor):
@@ -124,11 +120,16 @@ def set_logs_work(actor, person, on):
 def hand_over(actor, person):
     """The super admin role moves to an active admin; the giver stays an admin. Always exactly one."""
     require_super(actor)
-    if person == actor or not person.is_active or person.role != User.ADMIN:
+    if person == actor or not person.is_active or not person.is_admin:
         raise ValidationError("Hand the role to an active admin. Make them an admin first.")
-    with transaction.atomic():
-        User.objects.filter(pk=actor.pk).update(role=User.ADMIN, is_superuser=False)
-        User.objects.filter(pk=person.pk).update(role=User.SUPER, is_superuser=True)
+    try:
+        with transaction.atomic():
+            # the giver must still be the super admin: two handovers at once leave exactly one
+            if not User.objects.filter(pk=actor.pk, role=User.SUPER).update(role=User.ADMIN, is_superuser=False):
+                raise Http404
+            User.objects.filter(pk=person.pk).update(role=User.SUPER, is_superuser=True)
+    except IntegrityError:
+        raise ValidationError("The role changed hands meanwhile. Reload the page.")
     actor.refresh_from_db()
     person.refresh_from_db()
 

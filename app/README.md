@@ -13,8 +13,8 @@ New install (empty database): `manage.py migrate`, then `manage.py superadmin cr
 
 Open http://127.0.0.1:8765 and sign in with password `officeportal` as `farhan@company.example` (employee; also nadia@, tanvir@), `walid@company.example` (super admin, logs work) or `kamal@company.example` (admin, does not log work, so only a placeholder page).
 
-- `core/scope.py`: the only place that decides who sees or changes what. Views never query models directly.
-- `core/workspace.py`: every super admin action (people, roles, handover, settings, holidays). Each 404s for anyone else.
+- `core/scope.py`: the only place that decides who sees or changes what, including who may open admin pages and Workspace. Views never query models directly.
+- `core/workspace.py`: every super admin action (people, roles, handover, settings, holidays). Each checks `scope.require_super_admin` first, so anyone else gets 404.
 - `core/rules.py`: calendar, time parsing, lock rule, late and absent.
 - `core/middleware.py`: first sign-in with a temporary password goes to Choose your password before anything else; the Workspace 12/24-hour setting applies to every time shown.
 - `static/css/app.css`: the only stylesheet. `DESIGN.md` tokens as custom properties, then one rule set per component (phone variants inside each component's section). Every font size is a `--t-*` token. `core/tests/test_styles.py` checks that task colours from the server exist as tokens.

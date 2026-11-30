@@ -31,7 +31,7 @@ def th(m):
     """Big hanging time: 9:45<small>am</small>."""
     h, mm = divmod(m, 60)
     if not rules.H12.get():
-        return f"{h:02d}:{mm:02d}"
+        return rules.fmt_t(m)
     return format_html("{}:{}<small>{}</small>", (h + 11) % 12 + 1, f"{mm:02d}", "am" if h < 12 else "pm")
 
 

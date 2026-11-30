@@ -300,3 +300,15 @@ class TimeFormat(Base):
         self.assertIn("15:30", html)
         self.assertNotIn("3:30 pm", html)
         self.assertIn('data-h12="0"', html)  # the time picker formats the same way
+
+
+class FirstPasswordGate(Base):
+    def test_htmx_actions_are_held_too(self):
+        from core.models import Entry
+        from core.rules import today
+        User.objects.filter(pk=self.emp.pk).update(must_change_password=True)
+        self.client.force_login(self.emp)
+        r = self.client.post(f"/my-day/{today().isoformat()}/entries/", {"s": "9", "e": "10:00", "d": "x"},
+                             HTTP_HX_REQUEST="true")
+        self.assertEqual(r["HX-Redirect"], "/set-password/")
+        self.assertFalse(Entry.objects.exists())

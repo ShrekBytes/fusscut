@@ -3,6 +3,8 @@ from calendar import monthrange
 from datetime import date, timedelta
 from functools import cached_property, wraps
 
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.views import LoginView
 from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
@@ -235,8 +237,7 @@ def home(request):
 
 def overview(request):
     """Admins only. The real Overview is #7."""
-    if not request.user.is_admin:
-        raise Http404
+    scope.require_admin(request.user)
     return render(request, "admin_placeholder.html", {"nav": "overview"})
 
 
@@ -447,9 +448,6 @@ class SignIn(LoginView):
 
 def set_password(request):
     """First sign-in with a temporary password: choose your own before anything else."""
-    from django.contrib.auth import update_session_auth_hash
-    from django.contrib.auth.forms import SetPasswordForm
-
     if not request.user.must_change_password:
         return redirect("home")
     form = SetPasswordForm(request.user, request.POST or None)
