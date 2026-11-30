@@ -123,6 +123,7 @@ class EntryComment(models.Model):
     author = models.ForeignKey(User, on_delete=models.CASCADE)
     created = models.DateTimeField(default=timezone.now)
     text = models.TextField()
+    edited = models.DateTimeField(null=True, blank=True)  # shown as "edited"; only the author edits
     seen = models.BooleanField(default=False)  # seen by the person whose entry it is
 
     class Meta:
@@ -135,6 +136,7 @@ class DayNote(models.Model):
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
     created = models.DateTimeField(default=timezone.now)
     text = models.TextField()
+    edited = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["created"]

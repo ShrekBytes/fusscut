@@ -252,6 +252,11 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .apg .lnk+span{margin:0}
 .apg .ib.bd{width:30px;height:30px}
 
+/* the Updates page (employees, from the phone tab bar) */
+.upage{max-width:720px}
+.upage .sfeed{--feed-pad:0px;overflow:visible}
+.upage .ftabs{margin-bottom:var(--s-sm)}
+
 /* task ID with its swatch, inside running text */
 .tid{display:inline-flex;align-items:center;gap:6px;color:var(--muted-ink);font-size:var(--t-label);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tid::before{content:"";flex:none;width:9px;height:9px;border-radius:3px;background:var(--tc,var(--rule))}
@@ -311,6 +316,20 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
   .sd.we b::after{content:attr(data-short);font-size:var(--t-label)}
 }
 
+/* ============ Person picker (Team log) ============ */
+.ptabs{display:flex;flex-wrap:wrap;gap:var(--s-sm);margin-bottom:18px}
+.ptabs a{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px var(--s-lg) 6px var(--s-sm);border:1px solid var(--rule);border-radius:var(--r-control);background:var(--paper);color:var(--ink);line-height:1.2;text-decoration:none}
+.ptabs a small{display:block;color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
+.ptabs a:not([aria-current]):hover{border-color:var(--hover-edge);background:var(--hover-tint)}
+.ptabs a[aria-current=page]{background:var(--accent-wash);border-color:var(--accent-edge)}
+/* phones: one row that scrolls sideways, never wraps */
+@media(max-width:760px){
+  .ptabs{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(-1 * var(--page-side));padding:0 var(--page-side) 2px;scrollbar-width:none}
+  .ptabs::-webkit-scrollbar{display:none}
+  .ptabs a{flex:none;min-height:44px;padding:6px 14px 6px 6px}
+  .ptabs a small{font-size:var(--t-small)}
+}
+
 /* ============ Columns: work log and rail ============ */
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:40px;align-items:start}
 .rail{position:sticky;top:66px}
@@ -331,7 +350,11 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 /* locked-day notice */
 .lockbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-sm);margin:0 var(--s-lg) var(--s-md) var(--tl-indent);padding:var(--s-sm) var(--s-md);border-radius:var(--r-field);background:var(--soft-surface);color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
 .lockbar .lb2{font-weight:400}
-@media(max-width:760px){.lockbar{margin:0 10px 10px var(--tl-indent)}}
+.lockbar .lnk{padding:0 var(--s-xs);font-size:var(--t-label)}  /* Unlock, Lock again (Team log) */
+@media(max-width:760px){
+  .lockbar{margin:0 10px 10px var(--tl-indent)}
+  .lockbar .lnk{min-height:32px}
+}
 
 /* nothing logged */
 .empty-st{display:grid;justify-items:center;gap:var(--s-xs);margin:20px 20px 20px var(--tl-indent);padding:30px 20px;border:1.5px dashed var(--rule);border-radius:var(--r-control);color:var(--muted-ink);text-align:center}
@@ -442,6 +465,11 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .note time{margin-left:var(--s-sm);color:var(--ink-quiet);font-size:var(--t-small);white-space:nowrap}
 .note .nw{margin-left:var(--s-sm);color:var(--accent-deep);font-size:var(--t-small);font-weight:600}
 .note p{margin:1px 0 0;color:var(--ink);font-size:var(--t-body-s);line-height:1.5}
+.note .edm{margin-left:var(--s-sm);color:var(--ink-quiet);font-size:var(--t-small)}  /* "edited" */
+.nact{display:flex;gap:2px;flex:none}  /* your own comment: edit and delete */
+.nact .ib{width:32px;height:32px}
+.note.ed{width:100%;max-width:560px}
+.note.ed>div{flex:1;padding:0;background:none}
 .lnk.nrp{justify-self:start;margin-left:34px;padding:0;font-size:var(--t-label)}  /* Reply */
 @media(max-width:760px){.lnk.nrp{min-height:32px}}
 
@@ -500,6 +528,8 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .daynote p{margin:0;font-size:var(--t-body-s);line-height:1.55;overflow-wrap:anywhere}
 .dn-msg+.dn-msg{margin-top:14px;padding-top:14px;border-top:1px solid var(--hairline)}
 .dn-by{display:flex;align-items:center;gap:var(--s-sm);margin-top:10px;color:var(--ink-quiet);font-size:var(--t-small)}
+.dn-by .nact{margin-left:auto;gap:0}  /* your own day note: edit and delete */
+.dn-by .nact .ib{width:28px;height:28px}
 .dcb{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:2px 0;color:var(--accent);font-size:var(--t-label)}
 .daynote .dcb{margin-top:var(--s-md);padding:0}
 .daynote .nf{margin-top:var(--s-md)}

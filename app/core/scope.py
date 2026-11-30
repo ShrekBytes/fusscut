@@ -95,19 +95,27 @@ def holidays():
     return set(Holiday.objects.values_list("day", flat=True))
 
 
-def is_locked(user, day):
+def past_lock(user, day):
+    """The lock rule alone, ignoring any unlock."""
     ws = Workspace.get()
     if not ws.lock_days or ws.lock_days >= 9999:
         return False
     worked = set(Entry.objects.filter(user=user, day__gt=day).values_list("day", flat=True))
     worked |= set(Attendance.objects.filter(user=user, day__gt=day).values_list("day", flat=True))
-    if not rules.past_lock(day, ws.lock_days, worked, holidays(), rules.today()):
-        return False
-    return not is_unlocked(user, day)
+    return rules.past_lock(day, ws.lock_days, worked, holidays(), rules.today())
+
+
+def open_unlock(user, day):
+    """The unlock that keeps this day open, if any. It lasts until the end of its `until` day."""
+    return Unlock.objects.filter(user=user, day=day, until__gte=rules.today()).select_related("by").first()
+
+
+def is_locked(user, day):
+    return past_lock(user, day) and not is_unlocked(user, day)
 
 
 def is_unlocked(user, day):
-    return Unlock.objects.filter(user=user, day=day, until__gte=rules.today()).exists()
+    return open_unlock(user, day) is not None
 
 
 def own_open_day(viewer, day):
@@ -123,21 +131,63 @@ def editable_entry(viewer, pk):
     return e
 
 
+# ---------- Team log (admins) ----------
+
+def loggers():
+    """People shown in the Team log picker: active and logging work."""
+    return User.objects.filter(is_active=True, logs_work=True).order_by("name")
+
+
+def team_person(viewer, pk):
+    """Whose day an admin reads in Team log: anyone who logs work, deactivated people included (history stays)."""
+    require_admin(viewer)
+    return get_object_or_404(User, pk=pk, logs_work=True)
+
+
+def team_entry(viewer, pk):
+    """An entry an admin comments on from Team log."""
+    require_admin(viewer)
+    return get_object_or_404(Entry, pk=pk, user__logs_work=True)
+
+
+# ---------- comments: only the author changes them, at any time ----------
+
+def own_comment(viewer, pk):
+    return get_object_or_404(comments(viewer).select_related("entry", "author"), pk=pk, author=viewer)
+
+
+def own_day_note(viewer, pk):
+    return get_object_or_404(day_notes(viewer).select_related("user", "author"), pk=pk, author=viewer)
+
+
+# ---------- unlock ----------
+
+def _whose(admin, user):
+    return "their own day" if admin == user else f"{user.first}'s day"
+
 
 def unlock(admin, user, day):
     """Reopen a locked day until the end of the next working day. Recorded in Activity."""
-    if not admin.is_admin:
+    require_admin(admin)
+    if not user.logs_work or day > rules.today() or not past_lock(user, day):
         raise Http404
     from datetime import timedelta
-
-    from .models import Activity
 
     hol, until = holidays(), rules.today() + timedelta(days=1)
     while rules.is_off(until, hol):
         until += timedelta(days=1)
     Unlock.objects.update_or_create(user=user, day=day, defaults={"by": admin, "until": until})
-    whose = "their own day" if admin == user else f"{user.first}'s day"
-    Activity.objects.create(actor=admin, subject=user, day=day, text=f"unlocked {rules.short(day)}, {whose}")
+    Activity.objects.create(actor=admin, subject=user, day=day, text=f"unlocked {_whose(admin, user)}, {rules.short(day)}")
+    return until
+
+
+def relock(admin, user, day):
+    """Lock an unlocked day again before it relocks by itself."""
+    require_admin(admin)
+    if not Unlock.objects.filter(user=user, day=day).delete()[0]:
+        raise Http404
+    Activity.objects.create(actor=admin, subject=user, day=day,
+                            text=f"locked {_whose(admin, user)} again, {rules.short(day)}")
 
 
 def day_status(person, day):
