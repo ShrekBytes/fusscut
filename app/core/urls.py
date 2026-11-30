@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from . import views, workspace_views as wv
+from . import profile_views as pv, views, workspace_views as wv
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -22,7 +22,13 @@ urlpatterns = [
     path("my-tasks/", views.soon, {"nav": "my-tasks"}),
     path("attendance/", views.soon, {"nav": "attendance"}),
     path("updates/", views.soon, {"nav": "updates"}),
-    path("profile/", views.soon, {"nav": "profile"}),
+    path("profile/", pv.mine, name="profile"),
+    path("profile/<int:pk>/", pv.person, name="person_profile"),
+    path("profile/password/", pv.password),
+    path("profile/photo/", pv.photo_upload),
+    path("profile/photo/remove/", pv.photo_remove),
+    path("profile/<int:pk>/photo/", pv.photo),
+    path("profile/<int:pk>/<str:field>/", pv.field),
     path("workspace/", wv.index, name="workspace"),
     path("workspace/settings/", wv.settings),
     path("workspace/holidays/", wv.holiday_add),

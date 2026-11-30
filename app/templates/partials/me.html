@@ -1,0 +1,1 @@
+{% load portal %}<div class="me" id="me"{% if oob %} hx-swap-oob="true"{% endif %}><a class="me-p" href="/profile/" title="Your profile">{% av user %}<span><b>{{ user.name }}</b><span class="j">{{ user.designation }}</span></span></a></div>

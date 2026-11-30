@@ -214,17 +214,19 @@ def page(request, ctx, status=200):
     return render(request, tpl, ctx, status=status)
 
 
+def side_ctx(user):
+    """What the sidebar shows on every page: the feed and the open task count."""
+    return {"feed": feed_ctx(user), "open_tasks": scope.tasks(user).filter(assignee=user).exclude(status="done").count()}
+
+
 def day_ctx(request, day, **kw):
-    v = DayView(request.user, day, **kw)
-    return {"v": v, "feed": feed_ctx(request.user), "nav": "my-day",
-            "open_tasks": scope.tasks(request.user).filter(assignee=request.user).exclude(status="done").count()}
+    return {"v": DayView(request.user, day, **kw), "nav": "my-day", **side_ctx(request.user)}
 
 
 @logs_work_only
 def soon(request, nav):
     """Pages outside this spike."""
-    return render(request, "soon.html", {"nav": nav, "feed": feed_ctx(request.user),
-                                         "open_tasks": scope.tasks(request.user).filter(assignee=request.user).exclude(status="done").count()})
+    return render(request, "soon.html", {"nav": nav, **side_ctx(request.user)})
 
 
 def home(request):

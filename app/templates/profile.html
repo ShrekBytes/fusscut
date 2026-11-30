@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load portal %}
+{% block title %}{% if self %}Your profile{% else %}{{ p.name }}{% endif %} · Office Portal{% endblock %}
+{% block main %}<div class="wrap fpage pf">
+{% if user.is_super_admin %}<a class="lnk back" href="/workspace/">Back to Workspace</a>{% endif %}
+<header class="vh">{% include "partials/profile_head.html" %}{% if user.is_super_admin %}<a class="btn ghost sm" href="/workspace/people/{{ p.pk }}/">Access and password</a>{% endif %}</header>
+
+<section class="fsec" aria-labelledby="pd-h"><h2 class="sh" id="pd-h">Details</h2>
+<div class="props">{% for r in details %}{% include "partials/profile_row.html" %}{% endfor %}</div></section>
+
+<section class="fsec" aria-labelledby="pe-h"><h2 class="sh" id="pe-h">Emergency contact</h2>
+<div class="props">{% include "partials/profile_row.html" with r=emergency %}</div></section>
+
+{% if self %}<section class="fsec" aria-labelledby="pa-h"><h2 class="sh" id="pa-h">Account</h2>
+<div class="fbtns"><a class="btn ghost sm" href="/profile/password/">Change password</a>
+<form method="post" action="/sign-out/">{% csrf_token %}<button class="btn ghost sm">Sign out</button></form></div></section>{% endif %}
+</div>{% endblock %}

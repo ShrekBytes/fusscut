@@ -114,7 +114,8 @@ document.addEventListener('htmx:beforeSwap', tpClose);
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { const f = ev.target.closest?.('.qa'); if (f) {
       const c = f.querySelector('[data-act=cancel]'); if (c) { c.click(); return }
-      f.elements.e.value = ''; f.elements.d.value = ''; f.querySelector('.qerr').textContent = ''; ev.target.blur(); return } }
+      f.elements.e.value = ''; f.elements.d.value = ''; f.querySelector('.qerr').textContent = ''; ev.target.blur(); return }
+    const pe = ev.target.closest?.('.prop.ed'); if (pe) { pe.querySelector('[data-act=cancel]').click(); return } }
   if (/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || ev.metaKey || ev.ctrlKey || ev.altKey) return;
   if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { const b = document.querySelectorAll('.strip .nav-a')[ev.key === 'ArrowLeft' ? 0 : 1]; if (b && !b.disabled) { ev.preventDefault(); b.click() } }
   else if (ev.key === 'n') { const f = document.querySelector('.qa:not(.ed)'); if (f) { ev.preventDefault(); (f.elements.s.value ? f.elements.e : f.elements.s).focus() } }
@@ -124,5 +125,7 @@ document.addEventListener('keydown', ev => {
 htmx.onLoad(el => { const d = el.querySelector?.('.strip .days') || (el.matches?.('.strip .days') && el); const b = d && d.querySelector('[aria-pressed=true]');
   if (b && d.scrollWidth > d.clientWidth) d.scrollLeft = b.offsetLeft - d.offsetLeft - (d.clientWidth - b.offsetWidth) / 2 });
 /* autofocus puts the cursor at the end, never selects the text */
-htmx.onLoad(el => { const f = el.querySelector?.('[autofocus]'); if (f && f.setSelectionRange && f.value) f.setSelectionRange(f.value.length, f.value.length) });
+htmx.onLoad(el => { const f = el.querySelector?.('[autofocus]'); if (f && f.setSelectionRange && f.value) try { f.setSelectionRange(f.value.length, f.value.length) } catch { /* email fields have no caret API */ } });
+/* profile photo: picking a file uploads it */
+document.addEventListener('change', ev => { const i = ev.target; if (i.name === 'photo' && i.form?.classList.contains('pf-up') && i.files.length) i.form.submit() });
 })();

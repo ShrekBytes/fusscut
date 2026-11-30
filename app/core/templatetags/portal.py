@@ -2,7 +2,7 @@ from django import template
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
-from .. import rules
+from .. import rules, scope
 from ..icons import ICONS
 
 register = template.Library()
@@ -16,9 +16,14 @@ def ic(name, size=20):
     )
 
 
-@register.simple_tag
-def av(user, cls=""):
-    return format_html('<span class="av {} {}" aria-hidden="true">{}</span>', user.colour, cls, user.initials)
+@register.simple_tag(takes_context=True)
+def av(context, person, cls=""):
+    """Initials on the person's hue, or their photo when the viewer may see it."""
+    request = context.get("request")
+    if person.photo_v and request and scope.may_see_profile(request.user, person.pk):
+        return format_html('<span class="av {} {}" aria-hidden="true"><img src="/profile/{}/photo/?v={}" alt=""></span>',
+                           person.colour, cls, person.pk, person.photo_v)
+    return format_html('<span class="av {} {}" aria-hidden="true">{}</span>', person.colour, cls, person.initials)
 
 
 @register.filter
