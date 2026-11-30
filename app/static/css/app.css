@@ -77,12 +77,6 @@
   --hue-steel:oklch(.58 .055 235);
   --hue-rest:oklch(.75 .01 280);  /* Friday and Saturday */
 
-  /* avatar colours, by the person's colour class (p1 to p4) */
-  --person-1:oklch(.55 .075 195);
-  --person-2:oklch(.55 .085 60);
-  --person-3:oklch(.54 .095 300);
-  --person-4:#d99a00;
-
   /* type: the ten sizes, plus 11 for avatar initials only */
   --font:"IBM Plex Sans","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",sans-serif;
   --t-initials:11px;
@@ -174,11 +168,12 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box
 .ib.bd:disabled{opacity:.4;cursor:default}
 
 /* ============ Avatar ============ */
-.av{--c:var(--person-3);display:inline-grid;place-items:center;flex:none;width:34px;height:34px;overflow:hidden;border-radius:50%;background:var(--c);color:var(--paper);font:600 var(--t-label)/1 var(--font);letter-spacing:.02em}
-.av.p1{--c:var(--person-1)}
-.av.p2{--c:var(--person-2)}
-.av.p3{--c:var(--person-3)}
-.av.p4{--c:var(--person-4);color:#1b1b1f}
+.av{--c:var(--hue-violet);display:inline-grid;place-items:center;flex:none;width:34px;height:34px;overflow:hidden;border-radius:50%;background:var(--c);color:var(--paper);font:600 var(--t-label)/1 var(--font);letter-spacing:.02em}
+/* a person's colour class picks an identity hue; initials take whichever of white or ink reads better on it */
+.av.p1{--c:var(--hue-teal);color:var(--ink)}
+.av.p2{--c:var(--hue-clay);color:var(--ink)}
+.av.p3{--c:var(--hue-violet)}
+.av.p4{--c:var(--hue-ochre);color:var(--ink)}
 .av.own{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .av.s{width:26px;height:26px;font-size:var(--t-initials)}
 
@@ -493,9 +488,8 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .tpop .to.now small{color:var(--accent)}
 
 /* ============ Side cards ============ */
-/* Kept from the prototype (a known inconsistency in DESIGN.md): the day note above the entries on narrow screens is soft grey with no outline. */
-.card{margin-bottom:var(--s-lg);padding:18px 18px var(--s-lg);border-radius:var(--r-surface);background:var(--soft-surface)}
-.rail .card,.mini{margin:0 0 var(--s-lg);padding:var(--s-lg) 18px;border:1px solid var(--hairline);border-radius:var(--r-surface);background:var(--paper);box-shadow:var(--shadow-whisper)}
+/* one style for every side card, in the rail or (the day note on narrow screens) above the entries */
+.card,.mini{margin:0 0 var(--s-lg);padding:var(--s-lg) 18px;border:1px solid var(--hairline);border-radius:var(--r-surface);background:var(--paper);box-shadow:var(--shadow-whisper)}
 .card h3{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-md);margin:0 0 10px;font:600 var(--t-body-s)/1.25 var(--font);letter-spacing:-.01em}
 .card h3 span{color:var(--muted-ink);font-size:var(--t-label);font-weight:500;font-variant-numeric:tabular-nums}
 
