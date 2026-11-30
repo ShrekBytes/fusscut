@@ -1,6 +1,6 @@
 # Office Portal
 
-Django + htmx. Built so far: My day, Workspace (the super admin's people, roles and settings) and Profile (details, photo, change password). Other pages are placeholders.
+Django + htmx. Built so far: My day, Team log (admins read anyone's day, comment and unlock), Updates, Workspace (the super admin's people, roles and settings) and Profile (details, photo, change password). Other pages are placeholders.
 
 ```sh
 cd ~/Documents/company/projectx
@@ -17,6 +17,7 @@ Open http://127.0.0.1:8765 and sign in with password `officeportal` as `farhan@c
 - `core/workspace.py`: every super admin action (people, roles, handover, settings, holidays). Each checks `scope.require_super_admin` first, so anyone else gets 404.
 - `core/profile.py`: profile changes (own name, phone, emergency contact, photo; the super admin's email and designation). Photos are re-encoded with Pillow into a 256 px square JPEG with no camera or location data, stored in the database and served only by `/profile/<id>/photo/` to the person and admins.
 - `core/rules.py`: calendar, time parsing, lock rule, late and absent.
+- Day pages: `views.DayView` renders My day (your own day, editable until it locks) and Team log (an admin reading someone's day, read-only, with comments, Unlock and Lock again). Comments and day notes are changed only by their author, at any time.
 - `core/middleware.py`: first sign-in with a temporary password goes to Choose your password before anything else; the Workspace 12/24-hour setting applies to every time shown.
 - `static/css/app.css`: the only stylesheet. `DESIGN.md` tokens as custom properties, then one rule set per component (phone variants inside each component's section). Every font size is a `--t-*` token. `core/tests/test_styles.py` checks that task colours from the server exist as tokens.
 - Dependencies: Django, whitenoise, Pillow.

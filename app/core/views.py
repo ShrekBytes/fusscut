@@ -17,7 +17,8 @@ from django.views.decorators.http import require_POST
 from . import rules, scope
 from .models import Activity, Attendance, DayNote, Entry, EntryComment, Workspace
 
-FEED_PAGE = 4
+FEED_PAGE = 4  # sidebar
+UPDATES_PAGE = 10  # the Updates page
 
 
 # ---------- helpers ----------
@@ -60,6 +61,11 @@ def log(actor, subject, text, **ref):
     Activity.objects.create(actor=actor, subject=subject, text=text, **ref)
 
 
+def commented(actor, person, what):
+    """Feed text for a comment on `person`'s entry or day: 'commented on their entry' or "...on Farhan's day"."""
+    return f"commented on their {what}" if actor == person else f"commented on {person.first}'s {what}"
+
+
 def note_unlocked(user, day, what):
     """Changes made on an unlocked day are always visible in Activity."""
     if scope.is_unlocked(user, day):
@@ -69,20 +75,28 @@ def note_unlocked(user, day, what):
 # ---------- My day ----------
 
 class DayView:
-    """Everything the My day page shows for one person and one day."""
+    """Everything a day page shows: My day (the viewer's own day) or Team log (an admin reading `person`'s day)."""
 
-    def __init__(self, user, day, *, cal=None, open_entry=None, form=None, editing=None):
-        self.user, self.day, self.today = user, day, rules.today()
+    def __init__(self, viewer, day, *, person=None, cal=None, open_entry=None, form=None, editing=None):
+        self.viewer, self.user, self.day, self.today = viewer, person or viewer, day, rules.today()
+        self.team = person is not None  # Team log: read-only, with comments
+        self.own = self.user == viewer
+        self.base = f"/team-log/{self.user.pk}/" if self.team else "/my-day/"
         self.holidays = scope.holidays()
-        self.locked = scope.is_locked(user, day)
-        self.edit = not self.locked
+        self.past_lock = scope.past_lock(self.user, day)
+        self.unlock = scope.open_unlock(self.user, day) if self.past_lock else None
+        self.locked = self.past_lock and not self.unlock
+        self.edit = not self.team and not self.locked
         self.form = form or {}
         self.editing = editing
-        es = list(scope.entries(user).filter(user=user, day=day).select_related("task").prefetch_related("comments__author"))
+        es = list(scope.entries(viewer).filter(user=self.user, day=day).select_related("task")
+                  .prefetch_related("comments__author"))
         for e in es:
             cs = list(e.comments.all())
+            for c in cs:
+                c.new = self.own and not c.seen and c.author_id != viewer.id
             e.thread = cs
-            e.fresh = any(not c.seen and c.author_id != user.id for c in cs)
+            e.fresh = any(c.new for c in cs)
             e.open = e.id == open_entry
         self.entries = es
         self.total = rules.clock_sum(es)
@@ -113,6 +127,11 @@ class DayView:
         return rules.js_wd(self.day)
 
     @property
+    def until(self):
+        """The last day an unlocked day stays open."""
+        return rules.long(self.unlock.until) if self.unlock else None
+
+    @property
     def title(self):
         return "Today" if self.is_today else rules.WD[self.day.weekday()]
 
@@ -125,7 +144,7 @@ class DayView:
         return rules.MO[self.day.month - 1]
 
     def _mins_by_day(self, start, end):
-        rows = scope.entries(self.user).filter(user=self.user, day__gte=start, day__lte=end)
+        rows = scope.entries(self.viewer).filter(user=self.user, day__gte=start, day__lte=end)
         by = {}
         for e in rows:
             by.setdefault(e.day, []).append(e)
@@ -182,11 +201,11 @@ class DayView:
 
     @cached_property
     def notes(self):
-        return list(scope.day_notes(self.user).filter(user=self.user, day=self.day).select_related("author"))
+        return list(scope.day_notes(self.viewer).filter(user=self.user, day=self.day).select_related("author"))
 
     @cached_property
     def att(self):
-        return scope.attendance(self.user).filter(user=self.user, day=self.day).first()
+        return scope.attendance(self.viewer).filter(user=self.user, day=self.day).first()
 
     @property
     def att_fields(self):
@@ -200,7 +219,21 @@ class DayView:
 
     @property
     def tasks(self):
-        return scope.tasks(self.user).filter(assignee=self.user).exclude(status="done").order_by("-id")
+        return scope.tasks(self.viewer).filter(assignee=self.user).exclude(status="done").order_by("-id")
+
+    @property
+    def people(self):
+        """Team log picker: everyone who logs work, with what they have logged today."""
+        ppl = list(scope.loggers())
+        if self.user not in ppl:
+            ppl.append(self.user)  # a deactivated person's history opened by its address
+        by = {}
+        for e in scope.entries(self.viewer).filter(day=self.today, user__in=ppl):
+            by.setdefault(e.user_id, []).append(e)
+        for p in ppl:
+            p.today_mins = rules.clock_sum(by.get(p.pk, []))
+            p.sel = p == self.user
+        return ppl
 
     @property
     def form_start(self):
@@ -212,6 +245,24 @@ class DayView:
 def page(request, ctx, status=200):
     tpl = "partials/main.html" if is_htmx(request) else "my_day.html"
     return render(request, tpl, ctx, status=status)
+
+
+def team_ctx(request, person, day, **kw):
+    return {"v": DayView(request.user, day, person=person, **kw), "nav": "team", **side_ctx(request.user)}
+
+
+def day_page_for(request, person, team):
+    """Which day page a comment change re-renders: Team log, or the viewer's own My day. Check before changing."""
+    team = team or person != request.user
+    if team:
+        scope.require_admin(request.user)
+    return team
+
+
+def day_page(request, person, day, team, **kw):
+    if team:
+        return page(request, team_ctx(request, person, day, **kw))
+    return page(request, day_ctx(request, day, **kw))
 
 
 def side_ctx(user):
@@ -376,6 +427,128 @@ def daynote_add(request, day):
     return toast(page(request, day_ctx(request, d)), "Comment added")
 
 
+# ---------- Team log (admins) ----------
+
+def team_log(request, pk=None, day=None):
+    scope.require_admin(request.user)
+    if pk is None:
+        ppl = list(scope.loggers())
+        if not ppl:
+            return render(request, "soon.html", {"nav": "team", "empty": "Nobody logs work yet.", **side_ctx(request.user)})
+        pick = next((p for p in ppl if p != request.user), ppl[0])
+        return redirect("team_log", pk=pick.pk, day=rules.today().isoformat())
+    person = scope.team_person(request.user, pk)
+    d = parse_day(day)
+    if d > rules.today():
+        return redirect("team_log", pk=person.pk, day=rules.today().isoformat())
+    return page(request, team_ctx(request, person, d, cal=request.GET.get("cal")))
+
+
+@require_POST
+def team_comment(request, pk):
+    e = scope.team_entry(request.user, pk)
+    text = request.POST.get("t", "").strip()
+    if text:
+        own = e.user == request.user
+        EntryComment.objects.create(entry=e, author=request.user, text=text, seen=own)
+        log(request.user, e.user, commented(request.user, e.user, "entry"), entry=e, day=e.day)
+    return toast(page(request, team_ctx(request, e.user, e.day, open_entry=e.id)), "Comment added")
+
+
+@require_POST
+def team_daynote(request, pk, day):
+    person, d = scope.team_person(request.user, pk), parse_day(day)
+    if d > rules.today():
+        raise Http404
+    text = request.POST.get("t", "").strip()
+    if text:
+        DayNote.objects.create(user=person, day=d, author=request.user, text=text)
+        log(request.user, person, commented(request.user, person, "day"), day=d)
+    return toast(page(request, team_ctx(request, person, d)), "Comment added")
+
+
+@require_POST
+def team_unlock(request, pk, day):
+    person, d = scope.team_person(request.user, pk), parse_day(day)
+    scope.unlock(request.user, person, d)
+    whose = "You" if person == request.user else person.first
+    return toast(page(request, team_ctx(request, person, d)), f"{whose} can edit {rules.short(d)} again")
+
+
+@require_POST
+def team_relock(request, pk, day):
+    person, d = scope.team_person(request.user, pk), parse_day(day)
+    scope.relock(request.user, person, d)
+    return toast(page(request, team_ctx(request, person, d)), "Day locked again")
+
+
+# ---------- changing your own comment or day note (any time, never locked) ----------
+
+def _in_team(request):
+    return request.GET.get("in") == "team" or request.POST.get("in") == "team"
+
+
+def comment_view(request, pk):
+    """One comment bubble: Cancel from its edit form."""
+    c = scope.own_comment(request.user, pk)
+    return render(request, "partials/comment.html", {"c": c, "team": _in_team(request)})
+
+
+def comment_edit(request, pk):
+    c = scope.own_comment(request.user, pk)
+    if request.method == "POST":
+        text = request.POST.get("t", "").strip()
+        if not text:
+            return render(request, "partials/comment.html", {"c": c, "team": _in_team(request), "editing": True,
+                                                             "err": "Write something, or delete the comment."})
+        if text != c.text:
+            c.text, c.edited = text, timezone.now()
+            c.save(update_fields=["text", "edited"])
+        return toast(render(request, "partials/comment.html", {"c": c, "team": _in_team(request)}), "Comment saved")
+    return render(request, "partials/comment.html", {"c": c, "team": _in_team(request), "editing": True})
+
+
+@require_POST
+def comment_delete(request, pk):
+    c = scope.own_comment(request.user, pk)
+    e = c.entry
+    team = day_page_for(request, e.user, _in_team(request))
+    c.delete()
+    return toast(day_page(request, e.user, e.day, team, open_entry=e.id), "Comment deleted")
+
+
+def daynote_view(request, pk):
+    n = scope.own_day_note(request.user, pk)
+    return render(request, "partials/daynote_msg.html", {"c": n, "team": _in_team(request)})
+
+
+def daynote_edit(request, pk):
+    n = scope.own_day_note(request.user, pk)
+    if request.method == "POST":
+        text = request.POST.get("t", "").strip()
+        if not text:
+            return render(request, "partials/daynote_msg.html", {"c": n, "team": _in_team(request), "editing": True,
+                                                                 "err": "Write something, or delete the day note."})
+        team = day_page_for(request, n.user, _in_team(request))
+        if text != n.text:
+            n.text, n.edited = text, timezone.now()
+            n.save(update_fields=["text", "edited"])
+        # the day note shows twice (rail and above the entries), so refresh the whole day
+        resp = toast(day_page(request, n.user, n.day, team), "Day note saved")
+        resp["HX-Retarget"], resp["HX-Reswap"] = "#main", "innerHTML"
+        return resp
+    return render(request, "partials/daynote_msg.html", {"c": n, "team": _in_team(request), "editing": True})
+
+
+@require_POST
+def daynote_delete(request, pk):
+    n = scope.own_day_note(request.user, pk)
+    person, day = n.user, n.day
+    team = day_page_for(request, person, _in_team(request))
+    n.delete()
+    return toast(day_page(request, person, day, team), "Day note deleted")
+
+
 # ---------- office time ----------
 
 @logs_work_only
@@ -399,13 +572,24 @@ def attendance_set(request, day):
 
 # ---------- feed ----------
 
-def feed_ctx(user, tab="up", pg=1):
-    allq = scope.feed(user).select_related("actor", "task")
+def feed_target(user, a):
+    """Where a feed item leads: the day it is about, on My day for your own work, else on Team log."""
+    if not a.day:
+        return None
+    if a.subject_id == user.id and user.logs_work:
+        return f"/my-day/{a.day.isoformat()}/"
+    if user.is_admin and a.subject.logs_work:
+        return f"/team-log/{a.subject_id}/{a.day.isoformat()}/"
+    return None
+
+
+def feed_ctx(user, tab="up", pg=1, per=FEED_PAGE):
+    allq = scope.feed(user).select_related("actor", "subject", "task")
     up = allq.exclude(actor=user)
     unread = up.exclude(read_by=user)
     n_unread = unread.count()
     unread_ids = set(unread.values_list("id", flat=True))
-    pages = Paginator(up if tab == "up" else allq, FEED_PAGE)
+    pages = Paginator(up if tab == "up" else allq, per)
     p = pages.get_page(pg)
     items = []
     for a in p:
@@ -418,20 +602,45 @@ def feed_ctx(user, tab="up", pg=1):
         if a.task:
             html = html.replace(a.task.code, f'<span class="tid" style="--tc:{a.task.colour}">{a.task.code}</span>', 1)
         items.append({"a": a, "you": a.actor_id == user.id, "text": mark_safe(html), "new": a.id in unread_ids,
-                      "href": f"/my-day/{a.day.isoformat()}/" if a.day else None})
-    return {"tab": tab, "page": p, "items": items, "unread": n_unread}
+                      "href": f"/feed/{a.id}/" if feed_target(user, a) else None})
+    return {"tab": tab, "page": p, "items": items, "unread": n_unread, "full": per != FEED_PAGE}
+
+
+def feed_per(request):
+    return UPDATES_PAGE if request.GET.get("full") or request.POST.get("full") else FEED_PAGE
 
 
 def feed(request):
     tab = request.GET.get("tab", "up")
-    return render(request, "partials/feed.html", {"feed": feed_ctx(request.user, tab, request.GET.get("p", 1))})
+    return render(request, "partials/feed.html",
+                  {"feed": feed_ctx(request.user, tab, request.GET.get("p", 1), feed_per(request))})
+
+
+def feed_open(request, pk):
+    """Opening an update marks it read, then goes to the day it is about."""
+    a = get_object_or_404(scope.feed(request.user).select_related("subject"), pk=pk)
+    target = feed_target(request.user, a)
+    if not target:
+        raise Http404
+    if a.actor_id != request.user.id:
+        a.read_by.add(request.user)
+    return redirect(target)
 
 
 @require_POST
 def feed_read(request):
     for a in scope.feed(request.user).exclude(actor=request.user).exclude(read_by=request.user):
         a.read_by.add(request.user)
-    return render(request, "partials/feed.html", {"feed": feed_ctx(request.user)})
+    return render(request, "partials/feed.html", {"feed": feed_ctx(request.user, per=feed_per(request))})
+
+
+def updates(request):
+    """Employees' Updates as its own page (the phone tab bar). Admins have them on the Overview."""
+    if request.user.is_admin:
+        return redirect("overview")
+    ctx = {**side_ctx(request.user), "nav": "updates"}
+    ctx["feed"] = feed_ctx(request.user, request.GET.get("tab", "up"), request.GET.get("p", 1), UPDATES_PAGE)
+    return render(request, "updates.html", ctx)
 
 
 # ---------- sign in ----------
