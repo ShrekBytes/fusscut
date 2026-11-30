@@ -31,6 +31,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     logs_work = models.BooleanField(default=True)
     colour = models.CharField(max_length=8, default="p1")  # avatar colour class from the prototype
     phone = models.CharField(max_length=30, blank=True)
+    emergency_name = models.CharField(max_length=120, blank=True)  # optional emergency contact
+    emergency_phone = models.CharField(max_length=30, blank=True)
+    photo_v = models.PositiveIntegerField(default=0)  # 0: no photo; bumped on each upload so the URL changes
     is_active = models.BooleanField(default=True)
     must_change_password = models.BooleanField(default=False)  # set by a temporary password
 
@@ -60,6 +63,12 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.name
+
+
+class Photo(models.Model):
+    """A person's profile photo, re-encoded by the server. Kept apart so loading a User never loads the image."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, related_name="photo")
+    data = models.BinaryField()
 
 
 class Task(models.Model):

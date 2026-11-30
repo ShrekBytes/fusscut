@@ -124,5 +124,7 @@ document.addEventListener('keydown', ev => {
 htmx.onLoad(el => { const d = el.querySelector?.('.strip .days') || (el.matches?.('.strip .days') && el); const b = d && d.querySelector('[aria-pressed=true]');
   if (b && d.scrollWidth > d.clientWidth) d.scrollLeft = b.offsetLeft - d.offsetLeft - (d.clientWidth - b.offsetWidth) / 2 });
 /* autofocus puts the cursor at the end, never selects the text */
-htmx.onLoad(el => { const f = el.querySelector?.('[autofocus]'); if (f && f.setSelectionRange && f.value) f.setSelectionRange(f.value.length, f.value.length) });
+htmx.onLoad(el => { const f = el.querySelector?.('[autofocus]'); if (f && f.setSelectionRange && f.value) try { f.setSelectionRange(f.value.length, f.value.length) } catch { /* email fields have no caret API */ } });
+/* profile photo: picking a file uploads it */
+document.addEventListener('change', ev => { const i = ev.target; if (i.name === 'photo' && i.form?.classList.contains('pf-up') && i.files.length) i.form.submit() });
 })();

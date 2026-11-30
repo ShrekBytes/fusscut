@@ -10,7 +10,7 @@
     <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last signed in</th></tr></thead>
     <tbody>{% for p in people %}
     <tr{% if not p.is_active %} class="off"{% endif %}>
-      <td><a class="pp-who" href="/workspace/people/{{ p.pk }}/">{% av p %}<span><b>{{ p.name }}</b><small>{{ p.designation|default:"No designation" }}</small></span></a></td>
+      <td><a class="pp-who" href="/profile/{{ p.pk }}/">{% av p %}<span><b>{{ p.name }}</b><small>{{ p.designation|default:"No designation" }}</small></span></a></td>
       <td class="pm">{{ p.email }}</td>
       <td class="pm">{{ p.get_role_display }}{% if p.logs_work %}<small>Logs work</small>{% endif %}{% if not p.is_active %}<small class="tag">Deactivated</small>{% endif %}</td>
       <td class="pm n">{% if p.last_login %}{{ p.last_login|at }}{% else %}Never{% endif %}</td>

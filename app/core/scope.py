@@ -9,7 +9,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from . import rules
-from .models import Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Task, Unlock, Workspace
+from .models import Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Photo, Task, Unlock, User, Workspace
 
 
 def entries(viewer):
@@ -48,6 +48,46 @@ def require_admin(viewer):
 def require_super_admin(viewer):
     """Workspace: people, roles and office settings."""
     if not (viewer.is_authenticated and viewer.is_super_admin):
+        raise Http404
+
+
+def may_see_profile(viewer, person_pk):
+    """A profile, with its phone, emergency contact and photo: your own, or anyone's for admins."""
+    return viewer.is_authenticated and (viewer.is_admin or viewer.pk == person_pk)
+
+
+def profile(viewer, pk):
+    if not may_see_profile(viewer, pk):
+        raise Http404
+    return get_object_or_404(User, pk=pk)
+
+
+def photo(viewer, pk):
+    """The photo's JPEG bytes, only to those who may see the profile."""
+    ph = get_object_or_404(Photo, user=profile(viewer, pk))
+    return bytes(ph.data)
+
+
+PROFILE_OWN = ("name", "phone", "emergency")  # only the person themselves
+PROFILE_SUPER = ("email", "designation")  # only the super admin, anyone's including their own
+
+
+def profile_fields(viewer, person):
+    """The profile fields `viewer` may change on `person`'s profile."""
+    if not may_see_profile(viewer, person.pk):
+        return []
+    own = PROFILE_OWN if viewer.pk == person.pk else ()
+    return [*own, *(PROFILE_SUPER if viewer.is_super_admin else ())]
+
+
+def require_profile_field(viewer, person, field):
+    if field not in profile_fields(viewer, person):
+        raise Http404
+
+
+def require_own_profile(viewer, person):
+    """Photo and password: only ever your own."""
+    if not (viewer.is_authenticated and viewer.pk == person.pk):
         raise Http404
 
 

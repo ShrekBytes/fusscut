@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load portal %}
 {% block title %}{{ p.name }} · Workspace · Office Portal{% endblock %}
 {% block main %}<div class="wrap fpage">
-<a class="lnk back" href="/workspace/">Back to Workspace</a>
+<a class="lnk back" href="/profile/{{ p.pk }}/">Back to {{ p.first }}'s profile</a>
 <header class="vh"><div class="pp-who big-who">{% av p %}<span><h1>{{ p.name }}</h1><small>{{ p.get_role_display }}{% if p.logs_work %} · logs work{% endif %}{% if not p.is_active %} · <span class="tag">Deactivated</span>{% endif %}</small></span></div></header>
 {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
 
