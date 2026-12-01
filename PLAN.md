@@ -1,15 +1,14 @@
 # Office Portal plan
 
-Address: `portal.med-iglobal.com`
-
-Internal work log, task and attendance app for the office, replacing the Google Sheet.
-Self-hosted on the office Linux server next to ERPNext (separate container, port and data), reached through
-Cloudflare Tunnel. Design prototype: `prototype/index.html`. Terms are defined in `GLOSSARY.md`.
+Internal work log, task and attendance app for an office, replacing a shared spreadsheet. Self-hosted: each
+office runs its own install with its own database, and nothing about one office is in the code (see "Office
+settings" below). Free software under the AGPL-3.0 (`LICENSE`); it is first tried in one office, then
+published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSSARY.md`.
 
 ## Basics
 
-- People: one super admin (the IT person who sets the portal up), admins (the MD, possibly a manager later)
-  and about 3 employees. One employee is a manager; the designation gives no extra access.
+- People: one super admin (the IT person who sets the portal up), admins (say, the managing director and a
+  manager) and employees; built for a small office, readable at about ten people who log work. One employee is a manager; the designation gives no extra access.
 - Roles:
   - **Employee**: sees and changes only their own work.
   - **Admin**: sees everyone's work (other admins' and the super admin's included), comments, creates,
@@ -19,18 +18,20 @@ Cloudflare Tunnel. Design prototype: `prototype/index.html`. Terms are defined i
     sets holidays, office start and grace period, the lock rule and the time format. Can hand the role to an
     admin. A lost super admin password is reset with a command on the server.
 - Logs work: a separate per-person setting. Anyone may log work, admins included (the super admin and a
-  manager-admin do; the MD does not). Only people who log work have My day, My tasks and office time, and only
-  they appear on the Overview, Team log and Attendance. Turning it off keeps the person's history, as
+  manager-admin often do; an admin who only reads does not). Only people who log work have My day, My tasks
+  and office time, and only they appear on the Overview, Team log and Attendance. Turning it off keeps the person's history, as
   deactivating does: their past days stay in Team log, Attendance and past Overviews, and their record ends on
   the last day they did something.
-- Sign-in: email and password. The MD has no Google account.
+- Sign-in: email and password; no outside account (Google or other) is needed.
 - Passwords: the super admin adds people and can reset a password to a temporary one. The person chooses their
   own at first sign-in. Everyone can change their own (current password, then the new one twice, at least
   8 characters).
 - Deactivated people can't sign in. Their history stays and shows in past months, their old tasks and exports;
   they are hidden from today's Overview and from pickers. Nothing is ever deleted.
-- Time zone: Asia/Dhaka.
-- Week: starts Sunday. Friday and Saturday are the weekend and are shown as weekend everywhere (work log, calendars, attendance).
+- Office settings: the office's name, time zone, weekend days and the day weeks start on are set by the
+  super admin in Workspace (name and time zone can also be given at first setup). A new install assumes UTC, a
+  Saturday and Sunday weekend and weeks from Monday until they are set. The weekend is shown as weekend
+  everywhere (work log, calendars, attendance).
 - Privacy is the reason for the build: an employee never sees another person's log, tasks or attendance. This is enforced on the server and covered by tests, not only hidden on screen.
 
 ## v1 (launch)
@@ -106,7 +107,7 @@ Cloudflare Tunnel. Design prototype: `prototype/index.html`. Terms are defined i
   same person, month and filter. Employees can open only their own days (server-enforced, tested).
 - Employees see their own month of attendance.
 - The month has four tiles that filter the day list: In office, Late, Absent and All days (default).
-- The month lists every day: each Friday and Saturday as its own "Weekend" row, each holiday with no
+- The month lists every day: each weekend day as its own "Weekend" row, each holiday with no
   attendance or work as a "Holiday" row, and each working day
   with no attendance and no work as its own "Absent" row. No leave types in v1.
 
@@ -125,7 +126,8 @@ Cloudflare Tunnel. Design prototype: `prototype/index.html`. Terms are defined i
 ### Workspace (super admin only)
 - People: add, deactivate, reset password, grant or remove admin, turn "logs work" on or off, edit email and
   designation, hand over the super admin role.
-- Holidays, office start and grace period, lock rule, 12/24-hour time.
+- Office name, time zone, weekend days and first day of the week; holidays, office start and grace period,
+  lock rule, 12/24-hour time.
 
 ### Holidays
 - The super admin keeps a list of holidays in Workspace: a date and a name. No requests, types or balances.

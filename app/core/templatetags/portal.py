@@ -53,9 +53,7 @@ def gap(m):
 @register.filter
 def at(dt):
     """'Today 3:06 pm', 'Yesterday 8:12 pm', 'Tuesday 9:00 am', '12 Nov 4:20 pm'."""
-    from django.utils import timezone
-
-    lt = timezone.localtime(dt)
+    lt = rules.local(dt)
     n = (rules.today() - lt.date()).days
     d = "Today" if n == 0 else "Yesterday" if n == 1 else rules.WD[lt.weekday()] if 1 < n < 7 else rules.short(lt.date())
     return f"{d} {rules.fmt_t(lt.hour * 60 + lt.minute)}"

@@ -1,10 +1,9 @@
 """CSV export for admins: the work log and the tasks, deactivated people included. Files start with the UTF-8
-byte order mark so spreadsheets (Excel especially) read Bangla correctly, and dates and times are written as
+byte order mark so spreadsheets (Excel especially) read every script correctly, and dates and times are written as
 2026-12-01 and 14:30 so they sort and calculate."""
 import csv
 
 from django.http import HttpResponse
-from django.utils import timezone
 
 from . import rules, scope
 
@@ -26,7 +25,7 @@ def download(name, header, rows):
     w = csv.writer(resp)
     w.writerow(header)
     w.writerows([cell(v) for v in r] for r in rows)
-    resp["Content-Disposition"] = f'attachment; filename="{name}-{timezone.localdate().isoformat()}.csv"'
+    resp["Content-Disposition"] = f'attachment; filename="{name}-{rules.today().isoformat()}.csv"'
     return resp
 
 
@@ -47,7 +46,7 @@ def tasks(viewer):
         by.setdefault(e.task_id, []).append(e)
     rows = ([t.code, t.title, t.assignee.name, t.get_status_display(), t.progress, rules.logged(by.get(t.pk, [])),
              t.due.isoformat(), t.done_on.isoformat() if t.done_on else "",
-             timezone.localdate(t.created).isoformat(), t.created_by.name, "Yes" if t.self_added else "No", t.brief]
+             rules.local(t.created).date().isoformat(), t.created_by.name, "Yes" if t.self_added else "No", t.brief]
             for t in ts)
     return download("tasks", ["Task", "Title", "Assigned to", "Status", "Progress", "Logged minutes", "Due",
                               "Done on", "Created", "Created by", "Self-added", "Brief"], rows)

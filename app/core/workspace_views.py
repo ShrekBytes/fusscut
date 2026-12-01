@@ -21,6 +21,10 @@ def page(request, status=200, **extra):
         "starts": [(m, rules.fmt_t(m)) for m in workspace.OFFICE_STARTS],
         "graces": [(m, f"{m} minutes" if m else "No grace") for m in workspace.GRACES],
         "locks": list(rules.LOCKS.items()),
+        "zones": workspace.time_zones(),
+        "days": [((ws.week_start + i) % 7, rules.WS[(ws.week_start + i) % 7]) for i in range(7)],
+        "weekdays": list(enumerate(rules.WD)),
+        "weekend": ws.weekend_days,
         **extra,
     }
     return render(request, "workspace.html", ctx, status=status)

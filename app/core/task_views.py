@@ -93,7 +93,7 @@ class TaskPage:
         for e in es:
             days.setdefault(e.day, []).append(e)
         self.n_days = len(days)
-        self.days = [{"d": d, "wd": rules.js_wd(d), "mon": rules.MO[d.month - 1], "label": self._rel(d),
+        self.days = [{"d": d, "dcls": rules.day_cls(d), "mon": rules.MO[d.month - 1], "label": self._rel(d),
                       "mins": rules.logged(v), "entries": v, "href": self._day_href(v[0].user, d)}
                      for d, v in list(days.items())[:self.DAYS]]
         self.more_days = max(0, self.n_days - self.DAYS)

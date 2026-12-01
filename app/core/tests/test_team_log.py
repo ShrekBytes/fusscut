@@ -6,6 +6,7 @@ from django.test import TestCase
 
 from core import rules
 from core.models import Attendance, DayNote, Entry, EntryComment, User
+from core.tests.office import set_up_office
 
 PW = "pw123456"
 HX = {"HTTP_HX_REQUEST": "true"}
@@ -23,6 +24,7 @@ def working_days_back(n):
 class Base(TestCase):
     @classmethod
     def setUpTestData(cls):
+        set_up_office()
         cls.md = User.objects.create_user(email="md@x.example", password=PW, name="Kamal Uddin", role=User.ADMIN,
                                           logs_work=False)
         cls.it = User.objects.create_user(email="it@x.example", password=PW, name="Walid Hasan", role=User.SUPER)

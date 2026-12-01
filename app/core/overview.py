@@ -104,8 +104,8 @@ class RollCall:
         return self.day == self.today
 
     @property
-    def wd(self):
-        return rules.js_wd(self.day)
+    def dcls(self):
+        return rules.day_cls(self.day)
 
     @property
     def title(self):

@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load portal %}
-{% block title %}{% if self %}Your profile{% else %}{{ p.name }}{% endif %} · Office Portal{% endblock %}
+{% block title %}{% if self %}Your profile{% else %}{{ p.name }}{% endif %} · {{ brand }}{% endblock %}
 {% block main %}<div class="wrap fpage pf">
 {% if user.is_super_admin %}<a class="lnk back" href="/workspace/">Back to Workspace</a>{% endif %}
 <header class="vh">{% include "partials/profile_head.html" %}{% if user.is_super_admin %}<a class="btn ghost sm" href="/workspace/people/{{ p.pk }}/">Access and password</a>{% endif %}</header>

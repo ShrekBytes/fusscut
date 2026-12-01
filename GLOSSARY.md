@@ -69,7 +69,7 @@ A working day on which the person has no office time and no entries.
 _Avoid_: Day off, leave (leave will be a separate thing later)
 
 **Working day**:
-A day that is neither a weekend day (Friday, Saturday) nor a holiday.
+A day that is neither one of the office's weekend days (set in Workspace) nor a holiday.
 
 ## Tasks
 
