@@ -74,7 +74,7 @@ def new(request):
 
 class TaskPage:
     """Everything the task page shows. Time logged comes through `scope`, so an employee sees only their own
-    entries on it, even after a reassign, and only their own comments and the admins' (see scope.task_comments)."""
+    entries on it, even after a reassign. The conversation goes with the task: a new assignee reads it all."""
     DAYS = 8  # days of logged time listed before "and n earlier days"
 
     def __init__(self, viewer, t, *, editing=None, typed=None, err=None, back=None):

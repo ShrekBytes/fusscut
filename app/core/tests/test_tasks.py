@@ -356,22 +356,18 @@ class EdgeCases(Base):
 
 
 class ReassignedConversation(Base):
-    """A comment is written for the admins: after a reassign the new assignee reads the admins' comments and
-    their own, never the previous assignee's."""
+    """The conversation is the task's progress, so it moves with the task: a new assignee reads every comment
+    on it, the previous assignee's included. Their logged time stays private."""
 
-    def test_new_assignee_does_not_read_the_previous_assignees_comments(self):
+    def test_new_assignee_reads_the_whole_conversation_but_not_the_old_time(self):
         self.assign()
         t = Task.objects.get()
-        self.client.post(f"/tasks/{t.pk}/comments/", {"t": "Use the new price list"})
+        Entry.objects.create(user=self.emp, day=self.today, start=540, end=600, text="Called the supplier", task=t)
         self.client.force_login(self.emp)
-        self.client.post(f"/tasks/{t.pk}/comments/", {"t": "Stuck, my mother is in hospital"})
+        self.client.post(f"/tasks/{t.pk}/comments/", {"t": "Sizes are in the shared folder"})
         self.client.force_login(self.md)
         self.client.post(f"/tasks/{t.pk}/assignee/", {"v": self.other.pk})
         self.client.force_login(self.other)
-        self.client.post(f"/tasks/{t.pk}/comments/", {"t": "Picked this up"})
         html = self.client.get(f"/tasks/{t.pk}/").content.decode()
-        self.assertIn("Use the new price list", html)
-        self.assertIn("Picked this up", html)
-        self.assertNotIn("my mother is in hospital", html)
-        self.client.force_login(self.md)  # admins still read the whole conversation
-        self.assertContains(self.client.get(f"/tasks/{t.pk}/"), "my mother is in hospital")
+        self.assertIn("Sizes are in the shared folder", html)
+        self.assertNotIn("Called the supplier", html)
