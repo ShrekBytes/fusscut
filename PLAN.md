@@ -20,7 +20,9 @@ Cloudflare Tunnel. Design prototype: `prototype/index.html`. Terms are defined i
     admin. A lost super admin password is reset with a command on the server.
 - Logs work: a separate per-person setting. Anyone may log work, admins included (the super admin and a
   manager-admin do; the MD does not). Only people who log work have My day, My tasks and office time, and only
-  they appear on the Overview, Team log and Attendance.
+  they appear on the Overview, Team log and Attendance. Turning it off keeps the person's history, as
+  deactivating does: their past days stay in Team log, Attendance and past Overviews, and their record ends on
+  the last day they did something.
 - Sign-in: email and password. The MD has no Google account.
 - Passwords: the super admin adds people and can reset a password to a temporary one. The person chooses their
   own at first sign-in. Everyone can change their own (current password, then the new one twice, at least

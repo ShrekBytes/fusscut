@@ -18,7 +18,7 @@
 
 <section class="tp-sec" aria-labelledby="tc-h"><h2 class="sh" id="tc-h">Conversation{% if v.comments %}<span>{{ v.comments|length }}</span>{% endif %}</h2>
 <div class="thread">{% for c in v.comments %}{% include "partials/task_comment.html" %}{% empty %}<p class="hint">No comments yet.</p>{% endfor %}</div>
-<form class="reply nf" method="post" action="/tasks/{{ t.pk }}/comments/" hx-post="/tasks/{{ t.pk }}/comments/" hx-target="#main">{% csrf_token %}<textarea name="t" rows="2" aria-label="Write a comment" placeholder="{% if user.is_admin %}Ask for an update, or leave a note{% else %}Progress, a question, or what is blocking you{% endif %}" required></textarea><div><button class="btn sm">Comment</button></div></form></section>
+<form class="reply nf" method="post" action="/tasks/{{ t.pk }}/comments/" hx-post="/tasks/{{ t.pk }}/comments/" hx-target="#main">{% csrf_token %}<textarea name="t" rows="2" aria-label="Write a comment" placeholder="{% if user.is_admin %}Ask for an update, or leave a note{% else %}Progress, a question, or what is blocking you{% endif %}" maxlength="2000" required></textarea><div><button class="btn sm">Comment</button></div></form></section>
 </article>
 
 <aside class="rail"><section class="card tp-side" aria-label="Task details">

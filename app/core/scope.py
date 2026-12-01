@@ -74,6 +74,8 @@ def assignees(viewer):
 
 
 def task_assignee(viewer, pk):
+    if not str(pk).isdigit():
+        raise Http404
     return get_object_or_404(assignees(viewer), pk=pk)
 
 
@@ -178,9 +180,9 @@ def holiday_name(day):
 
 
 def days_with_entries(viewer, first, last):
-    """Days in [first, last] on which anyone who logs work, deactivated people included, logged work:
+    """Days in [first, last] on which anyone logged work, people who have left or stopped logging included:
     the Overview calendar's dots."""
-    return set(entries(viewer).filter(user__logs_work=True, day__gte=first, day__lte=last)
+    return set(entries(viewer).filter(day__gte=first, day__lte=last)
                .values_list("day", flat=True))
 
 
@@ -190,7 +192,8 @@ def past_lock(user, day):
     if not ws.lock_days or ws.lock_days >= 9999:
         return False
     worked = set(Entry.objects.filter(user=user, day__gt=day).values_list("day", flat=True))
-    worked |= set(Attendance.objects.filter(user=user, day__gt=day).values_list("day", flat=True))
+    worked |= set(Attendance.objects.filter(user=user, day__gt=day)
+                  .filter(Q(time_in__isnull=False) | Q(time_out__isnull=False)).values_list("day", flat=True))
     return rules.past_lock(day, ws.lock_days, worked, holidays(), rules.today())
 
 
@@ -227,14 +230,35 @@ def loggers():
     return User.objects.filter(is_active=True, logs_work=True).order_by("name")
 
 
+def is_current(person):
+    """Active and logging work: someone whose record runs to today. Anyone else (deactivated, or no longer
+    logging work) keeps their history, which ends on the last day they did something."""
+    return person.is_active and person.logs_work
+
+
+def has_history(person):
+    """Did this person ever log work or type an office time?"""
+    return User.objects.filter(pk=person.pk).filter(_worked_between(date.min, date.max)).exists()
+
+
+def on_team_log(person):
+    """Whose days an admin can read: anyone who logs work, and anyone who did before (their history stays)."""
+    return person.logs_work or has_history(person)
+
+
+def _gone_but_worked(first, last):
+    """People no longer current (deactivated, or no longer logging work) who did something in [first, last]."""
+    return User.objects.filter(_worked_between(first, last)).exclude(is_active=True, logs_work=True)
+
+
 def roll_call_people(day):
-    """Who the Overview lists for a day: everyone active who logs work, and on past days also deactivated
-    people who did something that day (their history stays). We don't know when someone left, so a
-    deactivated person with nothing that day is left out rather than counted absent."""
+    """Who the Overview lists for a day: everyone active who logs work, and on past days also people who
+    have since left or stopped logging work, if they did something that day (their history stays). We don't
+    know when someone left, so such a person with nothing that day is left out rather than counted absent."""
     people = loggers()
     if day >= rules.today():
         return people
-    left = User.objects.filter(_worked_between(day, day), is_active=False, logs_work=True)
+    left = _gone_but_worked(day, day)
     return User.objects.filter(Q(pk__in=people) | Q(pk__in=left)).order_by("name")
 
 
@@ -254,10 +278,10 @@ def require_attendance(viewer):
 
 
 def attendance_person(viewer, pk):
-    """Whose month: an employee only their own; admins anyone who logs work, deactivated people included."""
+    """Whose month: an employee only their own; admins anyone who logs work or did before (history stays)."""
     require_attendance(viewer)
     if viewer.is_admin:
-        return get_object_or_404(User, pk=pk, logs_work=True)
+        return _with_history(pk)
     if pk == viewer.pk and viewer.logs_work:
         return viewer
     raise Http404
@@ -265,17 +289,18 @@ def attendance_person(viewer, pk):
 
 def attendance_people(viewer, first, last):
     """Who the admins' Everyone view lists for a month: everyone active who logs work (for months that have
-    started), and deactivated people who did something that month. Nobody shows in months after they left."""
+    started), and people who have left or stopped logging work who did something that month. Nobody shows
+    in months after they left."""
     require_admin(viewer)
     people = loggers() if first <= rules.today() else User.objects.none()
-    left = User.objects.filter(_worked_between(first, last), is_active=False, logs_work=True)
+    left = _gone_but_worked(first, last)
     return User.objects.filter(Q(pk__in=people) | Q(pk__in=left)).order_by("name")
 
 
 def last_worked_day(viewer, person):
-    """A deactivated person's last day with an entry or office time: their record ends there, so the days
-    after they left never count as absent. None for active people, whose record runs to today."""
-    if person.is_active:
+    """The last day with an entry or office time of someone deactivated or no longer logging work: their
+    record ends there, so the days after never count as absent. None for current people (runs to today)."""
+    if is_current(person):
         return None
     days = [entries(viewer).filter(user=person).order_by("-day").values_list("day", flat=True).first(),
             attendance(viewer).filter(user=person).filter(Q(time_in__isnull=False) | Q(time_out__isnull=False))
@@ -294,15 +319,22 @@ def first_record_day(viewer):
 
 
 def team_person(viewer, pk):
-    """Whose day an admin reads in Team log: anyone who logs work, deactivated people included (history stays)."""
+    """Whose day an admin reads in Team log: anyone who logs work or did before (history stays)."""
     require_admin(viewer)
-    return get_object_or_404(User, pk=pk, logs_work=True)
+    return _with_history(pk)
+
+
+def _with_history(pk):
+    person = get_object_or_404(User, pk=pk)
+    if not on_team_log(person):
+        raise Http404
+    return person
 
 
 def team_entry(viewer, pk):
-    """An entry an admin comments on from Team log."""
+    """An entry an admin comments on from Team log: anyone's, since an entry is history."""
     require_admin(viewer)
-    return get_object_or_404(Entry, pk=pk, user__logs_work=True)
+    return get_object_or_404(Entry, pk=pk)
 
 
 # ---------- comments: only the author changes them, at any time ----------
@@ -317,10 +349,6 @@ def own_day_note(viewer, pk):
 
 # ---------- unlock ----------
 
-def _whose(admin, user):
-    return "their own day" if admin == user else f"{user.first}'s day"
-
-
 def unlock(admin, user, day):
     """Reopen a locked day until the end of the next working day. Recorded in Activity."""
     require_admin(admin)
@@ -332,7 +360,7 @@ def unlock(admin, user, day):
     while rules.is_off(until, hol):
         until += timedelta(days=1)
     Unlock.objects.update_or_create(user=user, day=day, defaults={"by": admin, "until": until})
-    Activity.objects.create(actor=admin, subject=user, day=day, kind=Activity.UNLOCK, text=f"unlocked {_whose(admin, user)}, {rules.short(day)}")
+    Activity.objects.create(actor=admin, subject=user, day=day, kind=Activity.UNLOCK, text=f"unlocked {{whose}} day, {rules.short(day)}")
     return until
 
 
@@ -342,7 +370,7 @@ def relock(admin, user, day):
     if not Unlock.objects.filter(user=user, day=day).delete()[0]:
         raise Http404
     Activity.objects.create(actor=admin, subject=user, day=day, kind=Activity.LOCK,
-                            text=f"locked {_whose(admin, user)} again, {rules.short(day)}")
+                            text=f"locked {{whose}} day again, {rules.short(day)}")
 
 
 def day_status(person, day):

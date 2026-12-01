@@ -39,7 +39,8 @@ class AdminRunsTasks(Base):
         self.assertEqual(r.status_code, 302)
         a = Activity.objects.get(task=t)
         self.assertEqual((a.actor, a.subject, a.kind), (self.md, self.emp, Activity.TASK))
-        self.assertEqual(a.text, f"assigned {t.code} Quote for Rahim Textiles to Farhan")
+        self.assertEqual(a.wording(self.md), f"assigned {t.code} Quote for Rahim Textiles to Farhan")
+        self.assertEqual(a.wording(self.emp), f"assigned {t.code} Quote for Rahim Textiles to you")
 
     def test_admin_edits_and_reassigns_any_task(self):
         self.assign()
@@ -54,7 +55,7 @@ class AdminRunsTasks(Base):
                                                                 "Use the new price list",
                                                                 self.today + timedelta(days=3), self.other))
         moved = Activity.objects.filter(task=t).first()  # newest first
-        self.assertEqual((moved.subject, moved.text), (self.other, f"reassigned {t.code} to Nadia"))
+        self.assertEqual((moved.subject, moved.wording(self.md)), (self.other, f"reassigned {t.code} to Nadia"))
 
     def test_cannot_reassign_to_someone_who_does_not_log_work(self):
         self.assign()

@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from . import rules, scope
 from . import attendance as att
-from .models import Activity, Attendance, DayNote, Entry, EntryComment
+from .models import COMMENT_MAX, TOO_LONG, Activity, Attendance, DayNote, Entry, EntryComment
 from .overview import RollCall, open_tasks
 
 FEED_PAGE = 4  # sidebar
@@ -61,11 +61,6 @@ def toast(resp, msg, undo=None):
 
 def log(actor, subject, kind, text, **ref):
     Activity.objects.create(actor=actor, subject=subject, kind=kind, text=text, **ref)
-
-
-def commented(actor, person, what):
-    """Feed text for a comment on `person`'s entry or day: 'commented on their entry' or "...on Farhan's day"."""
-    return f"commented on their {what}" if actor == person else f"commented on {person.first}'s {what}"
 
 
 def note_unlocked(user, day, what):
@@ -353,7 +348,7 @@ def pick_task(user, code, keep=None):
     task after the task is done or moved to someone else, so logged time stays where it was)."""
     if keep and code == str(keep.pk):
         return keep
-    return scope.tasks(user).filter(pk=code, assignee=user).first() if code else None
+    return scope.tasks(user).filter(pk=code, assignee=user).first() if str(code).isdigit() else None
 
 
 @logs_work_only
@@ -379,7 +374,7 @@ def entry_edit(request, pk):
 
 @logs_work_only
 def entry_row(request, pk):
-    e = get_object_or_404(scope.entries(request.user).select_related("task"), pk=pk)
+    e = get_object_or_404(scope.entries(request.user).select_related("task"), pk=pk, user=request.user)
     v = DayView(request.user, e.day)
     e = next(x for x in v.entries if x.id == e.id)
     return render(request, "partials/entry_row.html", {"v": v, "e": e, "only_row": True})
@@ -428,9 +423,11 @@ def comment_add(request, pk):
     # this endpoint serves My day, so only the person's own entries; admins comment from Team log
     e = get_object_or_404(scope.entries(request.user), pk=pk, user=request.user)
     text = request.POST.get("t", "").strip()
+    if len(text) > COMMENT_MAX:
+        return toast(page(request, day_ctx(request, e.day, open_entry=e.id)), TOO_LONG)
     if text:
         EntryComment.objects.create(entry=e, author=request.user, text=text, seen=True)
-        log(request.user, e.user, Activity.COMMENT, "commented on their entry", entry=e, day=e.day)
+        log(request.user, e.user, Activity.COMMENT, "commented on {whose} entry", entry=e, day=e.day)
     return toast(page(request, day_ctx(request, e.day, open_entry=e.id)), "Comment added")
 
 
@@ -449,9 +446,11 @@ def daynote_add(request, day):
     if d > rules.today():
         raise Http404
     text = request.POST.get("t", "").strip()
+    if len(text) > COMMENT_MAX:
+        return toast(page(request, day_ctx(request, d)), TOO_LONG)
     if text:
         DayNote.objects.create(user=request.user, day=d, author=request.user, text=text)
-        log(request.user, request.user, Activity.COMMENT, "commented on their day", day=d)
+        log(request.user, request.user, Activity.COMMENT, "commented on {whose} day", day=d)
     return toast(page(request, day_ctx(request, d)), "Comment added")
 
 
@@ -476,10 +475,12 @@ def team_log(request, pk=None, day=None):
 def team_comment(request, pk):
     e = scope.team_entry(request.user, pk)
     text = request.POST.get("t", "").strip()
+    if len(text) > COMMENT_MAX:
+        return toast(page(request, team_ctx(request, e.user, e.day, open_entry=e.id)), TOO_LONG)
     if text:
         own = e.user == request.user
         EntryComment.objects.create(entry=e, author=request.user, text=text, seen=own)
-        log(request.user, e.user, Activity.COMMENT, commented(request.user, e.user, "entry"), entry=e, day=e.day)
+        log(request.user, e.user, Activity.COMMENT, "commented on {whose} entry", entry=e, day=e.day)
     return toast(page(request, team_ctx(request, e.user, e.day, open_entry=e.id)), "Comment added")
 
 
@@ -489,9 +490,11 @@ def team_daynote(request, pk, day):
     if d > rules.today():
         raise Http404
     text = request.POST.get("t", "").strip()
+    if len(text) > COMMENT_MAX:
+        return toast(page(request, team_ctx(request, person, d)), TOO_LONG)
     if text:
         DayNote.objects.create(user=person, day=d, author=request.user, text=text)
-        log(request.user, person, Activity.COMMENT, commented(request.user, person, "day"), day=d)
+        log(request.user, person, Activity.COMMENT, "commented on {whose} day", day=d)
     return toast(page(request, team_ctx(request, person, d)), "Comment added")
 
 
@@ -526,9 +529,9 @@ def comment_edit(request, pk):
     c = scope.own_comment(request.user, pk)
     if request.method == "POST":
         text = request.POST.get("t", "").strip()
-        if not text:
+        if not text or len(text) > COMMENT_MAX:
             return render(request, "partials/comment.html", {"c": c, "team": _in_team(request), "editing": True,
-                                                             "err": "Write something, or delete the comment."})
+                                                             "err": TOO_LONG if text else "Write something, or delete the comment."})
         if text != c.text:
             c.text, c.edited = text, timezone.now()
             c.save(update_fields=["text", "edited"])
@@ -554,9 +557,9 @@ def daynote_edit(request, pk):
     n = scope.own_day_note(request.user, pk)
     if request.method == "POST":
         text = request.POST.get("t", "").strip()
-        if not text:
+        if not text or len(text) > COMMENT_MAX:
             return render(request, "partials/daynote_msg.html", {"c": n, "team": _in_team(request), "editing": True,
-                                                                 "err": "Write something, or delete the day note."})
+                                                                 "err": TOO_LONG if text else "Write something, or delete the day note."})
         team = day_page_for(request, n.user, _in_team(request))
         if text != n.text:
             n.text, n.edited = text, timezone.now()
@@ -587,11 +590,15 @@ def attendance_set(request, day):
     if which not in ("i", "o"):
         raise Http404
     raw = request.POST.get("v", "").strip()
+    if request.POST.get("now") and d != rules.today():
+        raise Http404  # Now is only for today
     m = rules.now_min() if request.POST.get("now") else (rules.parse_t(raw) if raw else None)
     if raw and m is None:
         return toast(page(request, day_ctx(request, d)), "Use a time like 9:05 or 6:30 pm")
-    a, _ = Attendance.objects.get_or_create(user=request.user, day=d)
+    a = Attendance.objects.filter(user=request.user, day=d).first() or Attendance(user=request.user, day=d)
     setattr(a, "time_in" if which == "i" else "time_out", m)
+    if a.time_in is not None and a.time_out is not None and a.time_out <= a.time_in:
+        return toast(page(request, day_ctx(request, d)), "Office out needs to be after office in")
     a.save()
     note_unlocked(request.user, d, "changed office time")
     msg = "Saved" if not request.POST.get("now") else ("Office in saved" if which == "i" else "Office out saved")
@@ -610,7 +617,7 @@ def feed_target(user, a, tasks=None):
         return None
     if a.subject_id == user.id and user.logs_work:
         return f"/my-day/{a.day.isoformat()}/"
-    if user.is_admin and a.subject.logs_work:
+    if user.is_admin and scope.on_team_log(a.subject):
         return f"/team-log/{a.subject_id}/{a.day.isoformat()}/"
     return None
 
@@ -626,12 +633,7 @@ def feed_ctx(user, tab="up", pg=1, per=FEED_PAGE):
     items = []
     tasks = set(scope.tasks(user).filter(pk__in=[a.task_id for a in p if a.task_id]).values_list("pk", flat=True))
     for a in p:
-        text = a.text
-        if not user.is_admin:
-            text = text.replace(f"{user.first}'s", "your").replace(f" to {user.first}", " to you")
-            if a.actor_id == user.id:
-                text = text.replace("on their ", "on your ")
-        html = escape(text)
+        html = escape(a.wording(user))
         if a.task:
             html = html.replace(a.task.code, f'<span class="tid" style="--tc:{a.task.colour}">{a.task.code}</span>', 1)
         items.append({"a": a, "you": a.actor_id == user.id, "text": mark_safe(html), "new": a.id in unread_ids,
