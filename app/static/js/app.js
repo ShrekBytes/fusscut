@@ -23,6 +23,10 @@ document.body.addEventListener('toast', ev => {
   t.classList.add('show'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('show'), undo ? 6000 : 3200);
 });
 
+/* htmx keeps no page copies (historyCacheSize 0); the sign-in page also drops any left from before, so
+   Back after signing out never shows the last person's pages */
+if (document.body.classList.contains('signin')) sessionStorage.removeItem('htmx-history-cache');
+
 /* a message from the last page (Workspace saves) shows as the same toast */
 if ($('#toast').dataset.msg) document.body.dispatchEvent(new CustomEvent('toast', { detail: { msg: $('#toast').dataset.msg } }));
 /* forms that change someone's access ask first */

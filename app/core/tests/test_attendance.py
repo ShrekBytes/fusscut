@@ -197,7 +197,7 @@ class RememberedPick(Base):
     def test_the_pick_is_never_in_the_address_or_the_browsers_history_cache(self):
         html = self.html({})
         self.assertNotIn("hx-push-url", html.split('id="att"')[1])
-        self.assertIn('id="att" hx-history="false"', html)  # so Back asks the server, which reads the session
+        self.assertIn('"historyCacheSize":0', html)  # so Back asks the server, which reads the session
 
     def test_a_remembered_person_who_stopped_logging_work_falls_back_to_everyone(self):
         self.pick_farhans_late_days_in_march()

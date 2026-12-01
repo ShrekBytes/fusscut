@@ -208,3 +208,27 @@ class Rules(TestCase):
         self.assertFalse(rules.past_lock(thu, 1, {sun}, set(), sun))
         self.assertTrue(rules.past_lock(thu, 1, {sun, mon}, set(), mon))
         self.assertFalse(rules.past_lock(thu, 7, set(), set(), mon))
+
+
+class AfterSignOut(TestCase):
+    """Back after signing out must never show the last person's pages from a cache: every signed-in page
+    is marked not to be stored, and htmx keeps no copies of pages in the browser tab."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.farhan = User.objects.create_user(email="f@x.example", password="pw123456", name="Farhan Ali")
+
+    def test_signed_in_pages_are_never_stored(self):
+        self.client.force_login(self.farhan)
+        for url in ("/my-day/", "/attendance/", "/profile/", "/feed/?tab=all"):
+            with self.subTest(url=url):
+                r = self.client.get(url, follow=True)
+                self.assertIn("no-store", r["Cache-Control"])
+                self.assertIn("private", r["Cache-Control"])
+
+    def test_htmx_keeps_no_page_copies_in_the_browser(self):
+        self.client.force_login(self.farhan)
+        html = self.client.get("/my-day/", follow=True).content.decode()
+        self.assertIn('"historyCacheSize":0', html)
+        self.client.logout()
+        self.assertIn('"historyCacheSize":0', self.client.get("/sign-in/").content.decode())
