@@ -391,9 +391,24 @@ a.rc-row:hover{background:var(--hover-tint)}
 .rc-row.open{border-bottom:0}
 .rc-x{padding:var(--s-xs) var(--s-md) var(--s-lg) calc(var(--s-md) + 34px + var(--s-md))}
 .rc-x .day{margin:0}
+/* An open Overview row: the prototype's flat day. Single entries are lines, not boxes; parallel work keeps its boxes. */
+.rc-x{padding-left:var(--s-md)}
+.ovday{position:relative;padding-left:44px}
+.ovday::before{content:"";position:absolute;left:16px;top:8px;bottom:24px;width:2px;background:var(--timeline)}
+.ovday :is(.row,.par,.notes)::before,.ovday .pcol>.row::after{display:none}
+.ovday>.row{margin:0;padding:12px 0;border:0;border-top:1px solid var(--hairline);border-radius:0;background:none;box-shadow:none}
+.ovday>.row:first-child{border-top:0}
+.ovday>.row::after,.ovday>.par::after{left:-33px;top:17px;width:10px;height:10px}
+.ovday .tm b{font-size:var(--t-body)}
+.ovday .tm b small{margin-left:.25em;color:inherit;font-size:inherit;font-weight:inherit}
+.ovday>.par{margin:0;padding:12px 0;border-top:1px solid var(--hairline)}
+.ovday>.notes{padding:0 0 var(--s-sm) calc(7.4em + 4.4em + 2 * var(--s-lg))}
+.ovday>.notes[hidden]{display:none}
+.px-brk{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--hairline);color:var(--muted-ink);font-size:var(--t-label)}
+.px-brk::before,.px-brk::after{content:"";flex:1;border-top:1px dashed var(--timeline-gap)}
 .rc-xl{margin:var(--s-sm) 0 0}
 .rc-xl .lnk{padding-inline:0}
-@media(max-width:1100px){.rc-x{padding:0 0 var(--s-lg)}}  /* the entries need the full width */
+@media(max-width:1100px){.rc-x{padding:0 0 var(--s-lg)}.ovday>.notes{padding-left:0}}  /* the entries need the full width */
 .rc-head{padding-block:var(--s-xs) 6px;border-top:0;color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
 .rc-head .ticks{position:relative;height:18px}
 .rc-head .ticks span{position:absolute;top:0;translate:-50% 0;font-size:var(--t-small);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -425,7 +440,16 @@ a.rc-row:hover{background:var(--hover-tint)}
   .rc-s .io{justify-content:end;text-align:right}
 }
 /* Updates and Activity, in the rail */
+/* Open tasks and Updates side by side under the roll call, as in the prototype */
+.ovtwo{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;margin-top:var(--s-lg);padding-top:var(--s-lg);border-top:1px solid var(--hairline)}
 .ovfeed .sfeed{--feed-pad:0px;margin:0;overflow:visible}
+.ovfeed .ftabs{gap:20px;margin-bottom:var(--s-sm)}
+.ovfeed .ftabs button{font-size:var(--t-lead)}
+.ovfeed .ftabs em{font-size:var(--t-ui)}
+.ovfeed .al{gap:10px;padding:10px 0;font-size:var(--t-body-s);line-height:1.45}
+.ovfeed .al .av{width:26px;height:26px}
+.ovfeed .act time{margin-top:0}
+@media(max-width:1100px){.ovtwo{grid-template-columns:minmax(0,1fr);gap:var(--s-xl)}}
 
 /* ============ Attendance ============ */
 /* the month between the arrows; tiles and person picker are the Overview's and Team log's */
