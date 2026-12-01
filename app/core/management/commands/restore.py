@@ -7,15 +7,15 @@ The backup is checked before anything is replaced. A backup from an older versio
 the migrations the portal runs when it starts.
 """
 import shutil
-import sqlite3
 import sys
 import tempfile
+from contextlib import closing
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
-from .backup import check
+from core.backups import check_backup_file, open_read_only
 
 
 class Command(BaseCommand):
@@ -34,11 +34,8 @@ class Command(BaseCommand):
                 source = Path(tmp) / "portal.sqlite3"
                 with open(source, "wb") as f:
                     shutil.copyfileobj(sys.stdin.buffer, f)
-            check(source)
+            check_backup_file(source)
             connection.ensure_connection()
-            src = sqlite3.connect(f"file:{source}?mode=ro", uri=True)
-            try:
+            with closing(open_read_only(source)) as src:
                 src.backup(connection.connection)
-            finally:
-                src.close()
         self.stdout.write("Restored. Start the portal again.")

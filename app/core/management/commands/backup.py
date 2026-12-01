@@ -10,22 +10,13 @@ import shutil
 import sqlite3
 import sys
 import tempfile
+from contextlib import closing
 from pathlib import Path
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand
 from django.db import connection
 
-
-def check(path):
-    """Raise CommandError unless path is a sound Office Portal database."""
-    try:
-        with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
-            ok = db.execute("pragma integrity_check").fetchone()[0] == "ok"
-            ok = ok and db.execute("select 1 from sqlite_master where name = 'core_user'").fetchone()
-    except sqlite3.DatabaseError:
-        ok = False
-    if not ok:
-        raise CommandError(f"{path} is not a sound Office Portal database.")
+from core.backups import check_backup_file
 
 
 class Command(BaseCommand):
@@ -38,10 +29,9 @@ class Command(BaseCommand):
         connection.ensure_connection()
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / "portal.sqlite3"
-            with sqlite3.connect(copy) as dest:
+            with closing(sqlite3.connect(copy)) as dest:
                 connection.connection.backup(dest)
-            dest.close()
-            check(copy)
+            check_backup_file(copy)
             if path == "-":
                 with open(copy, "rb") as f:
                     shutil.copyfileobj(f, sys.stdout.buffer)

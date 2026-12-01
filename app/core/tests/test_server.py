@@ -27,9 +27,13 @@ class ServerSettings(SimpleTestCase):
         self.assertEqual(s.origins, ["https://portal.example.com", "https://office.example.org:8443"])
 
     def test_production_refuses_to_start_without_its_address(self):
-        for bad in ("", "portal.example.com"):
+        for bad in ("", "portal.example.com", "http://portal.example.com", "https://"):
             with self.subTest(origin=bad), self.assertRaisesMessage(ImproperlyConfigured, "PORTAL_ORIGIN"):
                 env.read({"PORTAL_DEBUG": "0", "PORTAL_SECRET_KEY": KEY, "PORTAL_ORIGIN": bad})
+
+    def test_the_database_file_can_be_moved(self):
+        self.assertEqual(env.read({"PORTAL_DB": "/data/portal.sqlite3"}).db, "/data/portal.sqlite3")
+        self.assertIsNone(env.read({}).db)
 
     def test_development_runs_on_this_machine_with_no_settings(self):
         s = env.read({})

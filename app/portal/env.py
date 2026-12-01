@@ -12,8 +12,9 @@ from django.core.exceptions import ImproperlyConfigured
 class Server:
     debug: bool
     secret_key: str
-    hosts: list
-    origins: list
+    hosts: list[str]
+    origins: list[str]
+    db: str | None  # the SQLite file; None keeps app/data/portal.sqlite3
 
 
 def _list(value):
@@ -26,9 +27,11 @@ def read(environ) -> Server:
     if not debug and not key:
         raise ImproperlyConfigured("Set PORTAL_SECRET_KEY to a long random value (see .env.example).")
     origins = _list(environ.get("PORTAL_ORIGIN", ""))
-    if not debug and (not origins or any(urlsplit(o).scheme not in ("https", "http") for o in origins)):
+    if not debug and (not origins or any(urlsplit(o).scheme != "https" or not urlsplit(o).hostname
+                                         for o in origins)):
         raise ImproperlyConfigured("Set PORTAL_ORIGIN to the address people open, e.g. https://portal.example.com")
     hosts = _list(environ.get("PORTAL_HOSTS", "")) or [urlsplit(o).hostname for o in origins]
     if debug and not hosts:
         hosts = ["localhost", "127.0.0.1"]
-    return Server(debug=debug, secret_key=key or "dev-only-not-secret", hosts=hosts, origins=origins)
+    return Server(debug=debug, secret_key=key or "dev-only-not-secret", hosts=hosts, origins=origins,
+                  db=environ.get("PORTAL_DB") or None)

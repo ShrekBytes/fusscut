@@ -8,8 +8,10 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
+# A host name the portal answers to: the first of PORTAL_HOSTS, or else of PORTAL_ORIGIN (as portal/env.py decides).
+hosts = [h.strip() for h in os.environ.get("PORTAL_HOSTS", "").split(",") if h.strip()]
 origin = os.environ.get("PORTAL_ORIGIN", "").split(",")[0].strip()
-host = urlsplit(origin).netloc or "localhost"
+host = hosts[0].lstrip(".") if hosts and hosts[0] != "*" else urlsplit(origin).hostname or "localhost"
 port = os.environ.get("PORT", "8000")
 request = urllib.request.Request(f"http://127.0.0.1:{port}/sign-in/",
                                  headers={"Host": host, "X-Forwarded-Proto": "https"})

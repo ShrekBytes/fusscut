@@ -10,7 +10,7 @@ such as `portal.example.com`. Developing the app itself: see `app/README.md`.
 ## 1. First setup
 
 ```sh
-git clone <this repository> /opt/office-portal
+git clone https://github.com/ShrekBytes/office-portal.git /opt/office-portal
 cd /opt/office-portal
 cp .env.example .env
 ```
@@ -48,9 +48,10 @@ assumes a Saturday and Sunday weekend and weeks from Monday), and add your peopl
 The portal speaks plain HTTP on `127.0.0.1:8000`, reachable only from the server itself. Put any reverse
 proxy or tunnel that terminates HTTPS in front of it; it must pass the original `Host` and set
 `X-Forwarded-Proto: https` (both examples below do). The portal redirects plain HTTP to HTTPS and tells
-browsers to use HTTPS only (HSTS).
+browsers to use HTTPS only (HSTS). So `curl http://127.0.0.1:8000` on the server answers with a redirect to
+HTTPS (or 400 for a host name it doesn't know); check through the proxy instead, or with `docker compose ps`.
 
-`PORTAL_ORIGIN` must be exactly the address people type, scheme included (`https://portal.example.com`, or
+`PORTAL_ORIGIN` must be exactly the address people type, `https://` included (`https://portal.example.com`, or
 with its port if it is not 443). The portal answers only to the host names in it; to add other names, list
 them in `PORTAL_HOSTS` (comma-separated, no scheme). After changing `.env`, run `docker compose up -d`.
 
