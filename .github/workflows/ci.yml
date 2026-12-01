@@ -29,6 +29,10 @@ jobs:
           python-version-file: .python-version
           cache: pip
           cache-dependency-path: app/requirements.txt
+      - name: Tests run on the image's Python
+        run: |
+          grep -qx "FROM python:$(cat ../.python-version)-slim" ../Dockerfile || {
+            echo "::error::The Dockerfile's Python differs from .python-version; change both together"; exit 1; }
       - run: pip install -r requirements.txt
       - name: Django checks
         run: python manage.py check --fail-level WARNING

@@ -13,10 +13,10 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
-from core.backups import check_backup_file
+from core.backups import is_sound_backup
 
 
 class Command(BaseCommand):
@@ -31,7 +31,9 @@ class Command(BaseCommand):
             copy = Path(tmp) / "portal.sqlite3"
             with closing(sqlite3.connect(copy)) as dest:
                 connection.connection.backup(dest)
-            check_backup_file(copy)
+            if not is_sound_backup(copy):
+                raise CommandError("The copy failed its check, so nothing was written. Try again; if it fails "
+                                   "again, the database itself may be damaged.")
             if path == "-":
                 with open(copy, "rb") as f:
                     shutil.copyfileobj(f, sys.stdout.buffer)

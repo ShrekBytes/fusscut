@@ -65,6 +65,13 @@ class Backup(TransactionTestCase):
         with sqlite3.connect(self.dir / "piped.sqlite3") as db:
             self.assertEqual(db.execute("select name from core_user").fetchall(), [("Farhan Ali",)])
 
+    def test_a_copy_that_fails_its_check_is_not_written(self):
+        target = self.dir / "bad.sqlite3"
+        with mock.patch("core.management.commands.backup.is_sound_backup", return_value=False), \
+                self.assertRaisesMessage(CommandError, "nothing was written"):
+            call_command("backup", str(target))
+        self.assertEqual(list(self.dir.iterdir()), [])
+
 
 class Restore(TransactionTestCase):
     def setUp(self):
@@ -92,6 +99,22 @@ class Restore(TransactionTestCase):
         with sqlite3.connect(other) as db:
             db.execute("create table notes (x)")
         for bad in (junk, other):
-            with self.subTest(bad.name), self.assertRaisesMessage(CommandError, "not a sound"):
+            with self.subTest(bad.name), self.assertRaisesMessage(
+                    CommandError, f"{bad} is not an Office Portal backup, or it is damaged. Nothing was replaced."):
                 call_command("restore", str(bad), "--yes")
         self.assertEqual(list(User.objects.values_list("name", flat=True)), ["Farhan Ali"])
+
+    def test_a_refused_backup_from_standard_input_is_called_that(self):
+        stdin = io.TextIOWrapper(io.BytesIO(b"not a database" * 100))
+        with mock.patch("sys.stdin", stdin), self.assertRaises(CommandError) as refused:
+            call_command("restore", "--yes")
+        self.assertEqual(str(refused.exception),
+                         "The backup on standard input is not an Office Portal backup, or it is damaged. "
+                         "Nothing was replaced.")
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_a_mistyped_path_says_there_is_no_such_file(self):
+        missing = self.dir / "portal-1999-01-01.sqlite3"
+        with self.assertRaisesMessage(CommandError, f"There is no file {missing}. Nothing was replaced."):
+            call_command("restore", str(missing), "--yes")
+        self.assertEqual(User.objects.count(), 1)

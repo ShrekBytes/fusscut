@@ -15,7 +15,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
-from core.backups import check_backup_file, open_read_only
+from core.backups import is_sound_backup, open_read_only
 
 
 class Command(BaseCommand):
@@ -29,12 +29,16 @@ class Command(BaseCommand):
         if not yes:
             raise CommandError("Restoring replaces all current data with the backup. Run again with --yes.")
         with tempfile.TemporaryDirectory() as tmp:
-            source = Path(path)
+            source, name = Path(path), path
             if path == "-":
+                name = "The backup on standard input"
                 source = Path(tmp) / "portal.sqlite3"
                 with open(source, "wb") as f:
                     shutil.copyfileobj(sys.stdin.buffer, f)
-            check_backup_file(source)
+            elif not source.is_file():
+                raise CommandError(f"There is no file {path}. Nothing was replaced.")
+            if not is_sound_backup(source):
+                raise CommandError(f"{name} is not an Office Portal backup, or it is damaged. Nothing was replaced.")
             connection.ensure_connection()
             with closing(open_read_only(source)) as src:
                 src.backup(connection.connection)
