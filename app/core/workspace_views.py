@@ -11,11 +11,12 @@ from . import rules, workspace
 
 def page(request, status=200, **extra):
     me = request.user
+    ppl = workspace.people(me)  # admins: People only
+    ctx = {"nav": "workspace", "people": ppl, "active_count": sum(p.is_active for p in ppl), **extra}
+    if not me.is_super_admin:
+        return render(request, "workspace.html", ctx, status=status)
     ws = workspace.settings(me)
-    ctx = {
-        "nav": "workspace",
-        "people": (ppl := workspace.people(me)),
-        "active_count": sum(p.is_active for p in ppl),
+    ctx |= {
         "holidays": workspace.holidays(me),
         "ws": ws,
         "starts": [(m, rules.fmt_t(m)) for m in workspace.OFFICE_STARTS],
@@ -25,7 +26,6 @@ def page(request, status=200, **extra):
         "days": [((ws.week_start + i) % 7, rules.WS[(ws.week_start + i) % 7]) for i in range(7)],
         "weekdays": list(enumerate(rules.WD)),
         "weekend": ws.weekend_days,
-        **extra,
     }
     return render(request, "workspace.html", ctx, status=status)
 

@@ -161,17 +161,17 @@ class Photos(Base):
 
 
 class ProfileLinks(Base):
-    """Admins (the MD included, who has no Workspace) open a person's profile from their Team log and month."""
+    """Only the super admin's Workspace links to other people's profiles, as in the prototype."""
 
     def setUp(self):
         self.client.force_login(self.md)
 
-    def test_team_log_links_to_the_persons_profile(self):
-        self.assertContains(self.client.get(f"/team-log/{self.emp.pk}/{self.today.isoformat()}/"),
-                            f'href="/profile/{self.emp.pk}/"')
+    def test_team_log_has_no_profile_link(self):
+        self.assertNotContains(self.client.get(f"/team-log/{self.emp.pk}/{self.today.isoformat()}/"),
+                               f'href="/profile/{self.emp.pk}/"')
 
     def test_their_attendance_month_has_no_profile_link(self):
-        r = self.client.get("/attendance/", {"p": self.emp.pk}, **HX)  # it lives on Team log only
+        r = self.client.get("/attendance/", {"p": self.emp.pk}, **HX)
         self.assertNotContains(r, f'href="/profile/{self.emp.pk}/"')
 
     def test_employees_get_no_such_link(self):

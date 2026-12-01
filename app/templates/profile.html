@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load portal %}
 {% block title %}{% if self %}Your profile{% else %}{{ p.name }}{% endif %} · {{ brand }}{% endblock %}
 {% block main %}<div class="wrap fpage pf">
-{% if user.is_super_admin %}<a class="lnk back" href="/workspace/">Back to Workspace</a>{% endif %}
+{% if user.is_admin and not self %}<a class="lnk back" href="/workspace/">Back to Workspace</a>{% endif %}
 <header class="vh">{% include "partials/profile_head.html" %}{% if user.is_super_admin %}<a class="btn ghost sm" href="/workspace/people/{{ p.pk }}/">Access and password</a>{% endif %}</header>
 
 <section class="fsec" aria-labelledby="pd-h"><h2 class="sh" id="pd-h">Details</h2>

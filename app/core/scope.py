@@ -122,7 +122,7 @@ def require_admin(viewer):
 
 
 def require_super_admin(viewer):
-    """Workspace: people, roles and office settings."""
+    """Workspace's settings and every change to people. Admins only read its People list."""
     if not (viewer.is_authenticated and viewer.is_super_admin):
         raise Http404
 

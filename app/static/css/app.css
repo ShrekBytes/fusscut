@@ -164,7 +164,6 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box
 
 .lnk{padding:var(--s-sm) var(--s-xs);border:0;background:none;color:var(--accent);font-size:var(--t-ui);font-weight:500;text-decoration:none;text-underline-offset:3px;cursor:pointer}
 .lnk:hover{text-decoration:underline}
-.lnk.pfl{display:inline-block;padding-inline:0}
 
 /* icon button */
 .ib{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:var(--r-control);background:transparent;color:var(--muted-ink);cursor:pointer}
@@ -309,7 +308,7 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .dtile span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--d)}
 /* small: a day in the Attendance list */
 .dtile.s{width:40px;height:42px;border-radius:var(--r-field);box-shadow:none}
-.dtile.s b{font-size:var(--t-body-s)}
+.dtile.s b{font-size:var(--t-body)}
 .dtile.s span{margin-top:1px;font-size:var(--t-small);letter-spacing:.04em}
 .dtile.s span{gap:0}
 .dtile.s span::before{display:none}  /* the small list tiles (Attendance, a task's Time logged) carry no weekday dot */
@@ -379,6 +378,14 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .stk .av{margin-left:-4px;box-shadow:0 0 0 2px var(--paper)}
 .rc-t[aria-pressed=true] .stk .av{box-shadow:0 0 0 2px var(--accent-wash)}
 .stk .more{margin-left:var(--s-xs);color:var(--muted-ink);font-size:var(--t-label);font-weight:600}
+.av.dchip{font-variant-numeric:tabular-nums}
+.av.dchip.late{background:var(--warm-wash);color:var(--warm)}
+.av.dchip.absent{background:var(--absent-wash);color:var(--absent)}
+.rc-t .stk .av.dchip{margin-left:var(--s-xs)}
+.atf .stk .av.dchip:first-child{margin-left:0}
+/* Attendance tiles: when narrow, the day chips and "usual" go under the number, as on the prototype */
+.atf{container-type:inline-size}
+@container (max-width:1000px){.atf .rc-t:has(.stk){grid-template-areas:"n n" "b b" "s s";align-content:start}.atf .stk{padding-left:0}}
 .stk.none{color:var(--muted-ink);font-size:var(--t-label);white-space:nowrap}  /* "Nobody", or Attendance's "usual 9:05 am" */
 .rc-we{margin:0 0 28px;padding:14px 18px;border-radius:var(--r-control);background:var(--soft-surface);color:var(--muted-ink);font-size:var(--t-ui)}  /* weekend or holiday */
 /* one compact row per person: who, in and out, the day's timeline, time logged; it opens their day in Team log */
@@ -454,33 +461,36 @@ a.rc-row:hover{background:var(--hover-tint)}
 
 /* ============ Attendance ============ */
 /* the month between the arrows; tiles and person picker are the Overview's and Team log's */
-.amon{min-width:8.5em;font-size:var(--t-body-s);font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.amon{min-width:8.5em;font-size:var(--t-body);font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
 /* day list and Everyone: one compact row each, a hairline between; a row with something in it opens */
 .alist{margin-bottom:var(--s-xl)}
 .alist .calm{padding:var(--s-lg) 0}
 .alist .sh span{font-weight:400}
-.al-row,.al-head{display:grid;grid-template-columns:minmax(120px,1.3fr) minmax(110px,1.2fr) minmax(80px,1fr) 5.5em 5.5em;gap:var(--s-lg);align-items:center;padding:10px var(--s-md);border-top:1px solid var(--hairline);color:inherit;text-decoration:none;font-size:var(--t-body-s);font-variant-numeric:tabular-nums}
+.al-row,.al-head{display:grid;grid-template-columns:minmax(0,24fr) repeat(4,minmax(0,19fr));gap:var(--s-lg);align-items:center;padding:11px 12px;border-top:1px solid var(--hairline);color:inherit;text-decoration:none;font-size:var(--t-body-s);font-variant-numeric:tabular-nums}
 .al-row.sum,.al-head.sum{grid-template-columns:minmax(170px,1.6fr) repeat(5,minmax(70px,1fr))}
+.al-row.sum{padding-block:14px}
 .al-head{padding-block:var(--s-xs) 6px;border-top:0;color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
 button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);background:none;font:inherit;font-size:var(--t-body-s);text-align:left;cursor:pointer}
 :is(a,button).al-row:hover{background:var(--hover-tint)}
 .alist .n{text-align:right;white-space:nowrap}
-.alist .n small{color:var(--muted-ink);font-size:var(--t-label)}
-.alist .n.w{color:var(--warm);font-weight:600}
-.alist .n.r{color:var(--absent);font-weight:600}
+.alist .n small{color:var(--muted-ink);font-size:var(--t-body-s)}
+.alist .n .pill{font-weight:600}
 .al-d{display:flex;align-items:center;gap:var(--s-md);font-weight:500}
 .al-d small{display:block;color:var(--muted-ink);font-size:var(--t-label);font-weight:400}
-.al-v em{font-style:normal;font-weight:500;white-space:nowrap}
-.al-v em.lt{color:var(--warm)}
+.al-v em{font-style:normal;white-space:nowrap}
 .al-v em.mu{color:var(--muted-ink);font-weight:400}
 .al-v .pill{margin-left:var(--s-xs)}
-.al-rest{grid-column:2/-1;display:flex;align-items:center;gap:var(--s-sm)}
-.al-rest em{color:var(--muted-ink);font-style:normal}
-.al-row:is(.weekend,.holiday) .dtile{background:var(--weekend-paper)}  /* the row stays white; only the tile goes grey */
+/* a day with nothing in it: one wide pill centred across In and Out */
+.al-rest{grid-column:2/4;display:flex;justify-content:center}
+.al-rest .pill{min-width:140px;padding:5px 18px;text-align:center}
+.al-v.mu{color:var(--muted-ink)}
+.al-row:is(.weekend,.holiday) .dtile{background:var(--bubble)}  /* the row stays white; only the tile goes grey */
 
 .al-row:is(.weekend,.holiday,.absent) .al-d>span:last-child{color:var(--muted-ink);font-weight:400}
+.al-row.absent .dtile{background:var(--absent-wash);border-color:transparent}
+.al-row.absent .dtile :is(b,span){color:var(--absent)}
 .al-tot{border-top-color:var(--rule);font-weight:600}
-.al-tot .al-d{grid-column:1/4}
+.al-tot .al-d{grid-column:1/4;font-weight:600}
 @media(max-width:900px){.al-row.sum,.al-head.sum{grid-template-columns:minmax(150px,1.4fr) repeat(5,minmax(60px,1fr))}}
 /* phones: no header; each value carries its own small label */
 @media(max-width:760px){
@@ -492,7 +502,8 @@ button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);backgroun
   .al-v::before,.al-row.sum .n::before{content:attr(data-l);display:block;color:var(--muted-ink);font-size:var(--t-small);font-weight:400}
   .alist .n{text-align:left}
   .al-v .pill{display:table;margin:2px 0 0}
-  .al-rest{grid-column:2/-1;grid-row:1/3;align-self:center}
+  .al-rest{grid-column:2/-1;grid-row:1/3;align-self:center;justify-content:flex-start}
+  .al-row:not(.in)>.al-v.mu{display:none}
   .al-tot{grid-template-areas:"d m l"}
   .al-tot .al-d{grid-column:auto}
   .al-row.sum{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:none}
@@ -755,12 +766,12 @@ a.chip:hover{background:color-mix(in oklch,var(--tc0) 20%,#fff)}
 .ptab td{padding:var(--s-md);border-bottom:1px solid var(--hairline);font-size:var(--t-body-s);vertical-align:middle}
 .ptab td:first-child,.ptab th:first-child{padding-left:0}
 .ptab .pm{color:var(--muted-ink);overflow-wrap:anywhere}
-.ptab .pp-who b{font-size:var(--t-ui)}
+.ptab .pp-who b{font-size:var(--t-body-s)}
 .ptab .pm small{display:block;font-size:var(--t-label)}
 .ptab .n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ptab tr.off .pp-who{opacity:.62}
 .pp-who{display:flex;align-items:center;gap:var(--s-md);color:inherit;text-decoration:none}
-.pp-who>span:not(.av){display:grid;line-height:1.3}
+.pp-who>span:not(.av){display:grid;line-height:1.45}
 .pp-who small{color:var(--muted-ink);font-size:var(--t-label)}
 a.pp-who b{color:var(--ink)}
 a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
@@ -806,9 +817,9 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 .hol small{color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
 .hol .ib{width:34px;height:34px}
 .hol .calm{margin:0;border:0}
-.holf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-sm)}
-.holf input[type=date]{grid-column:1/-1}
+.holf{display:grid;grid-template-columns:minmax(0,10.5em) minmax(0,1fr) auto;gap:var(--s-sm);align-items:center}  /* date, name, Add on one line */
 .holf .ferr{grid-column:1/-1;margin:0}
+@media(max-width:760px){.holf{grid-template-columns:minmax(0,1fr) auto}.holf input[type=date]{grid-column:1/-1}}
 
 /* Workspace: People across the top, then settings panels in two columns, each setting a row
    with its label and hint on the left and the control on the right (the prototype's layout) */
@@ -876,7 +887,8 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 /* the profile page reads as a plain sheet, as on the prototype: no rules between rows or sections */
 .wrap.pf{max-width:680px}
 .pf .pf-who{align-items:center;gap:20px}
-.pf .av.xl{width:96px;height:96px;font-size:var(--t-subhead)}
+.pf .av.xl{width:96px;height:96px;font-size:var(--t-headline-s)}
+.pf>.vh{margin-bottom:var(--s-lg)}
 .pf .pf-who small{font-size:var(--t-body);color:var(--muted-ink)}
 .pf .fsec{padding:var(--s-lg) 0 var(--s-md);border-top:0}
 .pf .fsec .sh{margin-bottom:var(--s-xs)}
@@ -928,17 +940,18 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 /* one task row everywhere (Tasks, My tasks, the Overview): it opens the task page */
 .tk-list{margin-bottom:var(--s-xl)}
 .tk-list .calm{padding:var(--s-lg) 0}
-.tk-row{--cols:minmax(0,2.6fr) minmax(90px,1fr) 8.2em minmax(110px,1fr) 4.6em 9.6em;display:grid;grid-template-columns:var(--cols);gap:var(--s-lg);align-items:center;padding:10px var(--s-md);border-top:1px solid var(--hairline);color:inherit;text-decoration:none;font-size:var(--t-body-s)}
+.tk-row{--cols:minmax(0,3.2fr) minmax(90px,1fr) 8.2em minmax(110px,1fr) 4.6em 9.6em;display:grid;grid-template-columns:var(--cols);gap:var(--s-lg);align-items:center;padding:12px var(--s-sm);border-top:1px solid var(--hairline);color:inherit;text-decoration:none;font-size:var(--t-body-s)}
 a.tk-row:hover{background:var(--hover-tint)}
 .tk-head{padding-block:var(--s-xs) 6px;border-top:0;color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
 .tk-t{display:grid;gap:2px}
 .tk-t b{font-size:var(--t-body-s);font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.tk-tt{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-xs) var(--s-md)}  /* the title, then Self-added after it */
 .tk-id{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-sm)}
 .tk-who{display:flex;align-items:center;gap:var(--s-sm);white-space:nowrap}
 .tk-who span:not(.av){overflow:hidden;text-overflow:ellipsis}
 .tk-p{display:flex;align-items:center;gap:var(--s-sm);color:var(--muted-ink);font-size:var(--t-ui);font-variant-numeric:tabular-nums}
 .tk-p .pb{flex:1}
-.tk-p span:last-child{min-width:2.8em;text-align:right}
+.tk-p span:last-child{min-width:2.8em;color:var(--ink);font-size:var(--t-body-s);text-align:right}
 .tk-l{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tk-done{margin-bottom:var(--s-xl)}
 .tk-done summary{list-style:none;cursor:pointer;min-height:38px;align-items:center}
@@ -972,6 +985,7 @@ a.tk-row:hover{background:var(--hover-tint)}
 .tc-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:24px}
 .tc-top .due{margin-left:auto}
 .tc-t{font-size:var(--t-body);font-weight:600;line-height:1.3;letter-spacing:-.01em;overflow-wrap:anywhere}
+.tcard .pb{margin-top:var(--s-sm)}
 .tc-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
 .tc-c{margin-top:var(--s-xs);padding-top:var(--s-sm);border-top:1px solid var(--hairline);color:var(--muted-ink);font-size:var(--t-ui);line-height:1.45;overflow-wrap:anywhere}
 .tc-c b{color:var(--ink);font-weight:600}
@@ -985,8 +999,8 @@ a.tk-row:hover{background:var(--hover-tint)}
 
 /* filters: status and search under the person picker */
 .tbar{display:flex;flex-wrap:wrap;gap:var(--s-sm);margin:0 0 var(--s-lg)}
-.tbar select{width:auto;min-width:10em}
-.srch{position:relative;flex:1;max-width:340px;display:flex;align-items:center}
+.tbar select{width:auto;min-width:7.5em}
+.srch{position:relative;flex:1;max-width:380px;display:flex;align-items:center}
 .srch .i{position:absolute;left:12px;color:var(--muted-ink);pointer-events:none}
 .srch input{padding-left:38px}
 @media(max-width:760px){.srch{max-width:none}}
@@ -1034,31 +1048,33 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--rule);border-radiu
 }
 
 /* the task page: header, then the work column and the properties side card */
-.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-md);margin:0 0 var(--s-md)}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-md);margin:0 0 18px}
 .crumb .lnk{display:inline-flex;align-items:center;gap:var(--s-xs);margin-left:calc(-1 * var(--s-xs));color:var(--muted-ink)}
-.tp-head{margin-bottom:var(--s-xl)}
+.tp-head{margin-bottom:34px}
 .tp-ed{display:flex;align-items:flex-start;gap:var(--s-sm)}
 .tp-ed>:first-child{flex:0 1 auto}  /* the pencil follows the text */
-.tp-title{margin:0;font:600 var(--t-headline)/1.15 var(--font);letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance}
+.tp-title{margin:0;font:600 var(--t-headline)/1.25 var(--font);letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance}
 .tp-title-in{font-size:var(--t-subhead);font-weight:600}
-.tp-cr{margin:var(--s-sm) 0 0;color:var(--muted-ink);font-size:var(--t-label)}
+.tp-cr{margin:6px 0 0;color:var(--muted-ink);font-size:var(--t-label)}
 .tp-form{display:grid;gap:var(--s-sm);max-width:62ch}
 .tp-sec{margin-bottom:34px}
-.tp-sec .sh span{font-weight:400}
+.tp-sec .sh{justify-content:space-between;margin-bottom:10px}  /* the total or count on the right */
 .tp-brief{max-width:62ch;margin:0;font-size:var(--t-body);line-height:1.6;overflow-wrap:anywhere}
 .tp-brief.none{color:var(--muted-ink);font-size:var(--t-ui)}
-.tg{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding:var(--s-md) 0;border-top:1px solid var(--hairline)}
+.tg{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding:14px 0;border-top:1px solid var(--hairline)}
 .tg:first-of-type{border-top:0;padding-top:var(--s-xs)}
 .tg-d{display:flex;align-items:center;gap:var(--s-md);align-self:start}
 .tg-d b{display:block;font-size:var(--t-body-s)}
+.tg-d .dtile.s{width:46px;height:48px}
+.tg-d .dtile.s b{font-size:var(--t-lead)}
 .tg-d small{color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
 a.dtile{color:inherit;text-decoration:none}
 a.dtile:hover{border-color:var(--hover-edge);background:var(--hover-tint)}
 .tg-es{display:grid;gap:6px}
-.tg-e{display:grid;grid-template-columns:10.5em minmax(0,1fr) auto;gap:var(--s-md);align-items:baseline;font-size:var(--t-body-s)}
+.tg-e{display:grid;grid-template-columns:10.5em minmax(0,1fr) auto;gap:14px;align-items:baseline;font-size:var(--t-body-s)}
 .tg-e .t{color:var(--muted-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tg-e .x{display:flex;gap:var(--s-sm);align-items:flex-start;overflow-wrap:anywhere}
-.tg-e .x .av{width:20px;height:20px;margin-top:1px;font-size:var(--t-initials)}
+.tg-e .x .av{width:24px;height:24px;margin-top:-1px;font-size:var(--t-initials)}
 .tg-e .n{font-weight:500;font-variant-numeric:tabular-nums}
 .thread{display:grid;gap:10px;justify-items:start;margin-bottom:var(--s-md)}
 .thread .hint{margin:0}

@@ -15,13 +15,16 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from . import rules
-from .scope import require_super_admin as require_super
+from .scope import require_admin, require_super_admin as require_super
 from .models import Holiday, User, Workspace
 
 
 def people(actor):
-    require_super(actor)
-    return User.objects.order_by("-is_active", "name")
+    """The super admin: everyone, deactivated people last. Other admins: the active people, read only."""
+    require_admin(actor)
+    if actor.is_super_admin:
+        return User.objects.order_by("-is_active", "name")
+    return User.objects.filter(is_active=True).order_by("name")
 
 
 def holidays(actor):

@@ -25,11 +25,20 @@ class Access(Base):
     def test_super_admin_opens_workspace(self):
         self.assertContains(self.client.get("/workspace/"), "Farhan Ali")
 
-    def test_employees_and_admins_get_not_found(self):
-        for who in (self.emp, self.md):
-            self.client.force_login(who)
-            with self.subTest(who=who.name):
-                self.assertEqual(self.client.get("/workspace/").status_code, 404)
+    def test_employees_get_not_found(self):
+        self.client.force_login(self.emp)
+        self.assertEqual(self.client.get("/workspace/").status_code, 404)
+
+    def test_admins_read_the_people_only(self):
+        """An admin's Workspace lists the active people, each linked to their profile, and nothing else."""
+        User.objects.filter(pk=self.emp.pk).update(is_active=False)
+        self.client.force_login(self.md)
+        r = self.client.get("/workspace/")
+        self.assertContains(r, f'href="/profile/{self.boss.pk}/"')
+        self.assertNotContains(r, f'href="/profile/{self.emp.pk}/"')  # deactivated
+        for absent in ("Add person", "Reset password", "Deactivate", "Office hours", "Holidays", "/workspace/settings/"):
+            with self.subTest(absent):
+                self.assertNotContains(r, absent)
 
 
 def temp_password(resp):
@@ -138,7 +147,7 @@ class Roles(Base):
         self.assertEqual(list(User.objects.filter(role=User.SUPER)), [self.md])
         self.boss.refresh_from_db()
         self.assertEqual(self.boss.role, User.ADMIN)
-        self.assertEqual(self.client.get("/workspace/").status_code, 404)
+        self.assertNotContains(self.client.get("/workspace/"), "Add person")  # now an admin: People only
 
     def test_hand_over_only_to_an_active_admin(self):
         self.assertEqual(self.client.post(f"/workspace/people/{self.emp.pk}/hand-over/").status_code, 400)
@@ -225,7 +234,8 @@ class Holidays(Base):
 
 
 class EveryWorkspaceUrlIsNotFound(Base):
-    """Employees and admins get "not found" for every Workspace page and action, and nothing changes."""
+    """Employees and admins get "not found" for every Workspace action (admins may read the People list), and
+    nothing changes."""
 
     def test_every_page_and_action(self):
         from core.models import Holiday, Workspace
@@ -242,6 +252,8 @@ class EveryWorkspaceUrlIsNotFound(Base):
         for who in (self.emp, self.md):
             self.client.force_login(who)
             for method, url in urls:
+                if who == self.md and url == "/workspace/" and method == "get":
+                    continue  # admins read People; tested in Access
                 with self.subTest(who=who.name, url=url, method=method):
                     self.assertEqual(getattr(self.client, method)(url, data).status_code, 404)
         self.assertEqual(User.objects.count(), 3)
