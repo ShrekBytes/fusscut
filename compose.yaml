@@ -14,8 +14,8 @@ services:
       start_period: 30s
       retries: 3
     ports:
-      # Only this machine can reach the app; HTTPS comes from a reverse proxy or tunnel in front of it.
-      - "127.0.0.1:${PORTAL_PORT:-8000}:8000"
+      # Open to the office network. Behind a proxy on this machine, set PORTAL_PORT=127.0.0.1:8000 in .env.
+      - "${PORTAL_PORT:-8000}:8000"
 
 volumes:
   portal-data:

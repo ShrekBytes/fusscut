@@ -3,9 +3,9 @@
 A work log, task and attendance app for one office. Each office runs its own install on its own server, with
 its own data. Free software under the AGPL-3.0 (`LICENSE`).
 
-This guide takes you from nothing to a working portal served over HTTPS. You need a Linux server with
-[Docker](https://docs.docker.com/engine/install/) (with the Compose plugin) and a host name people will open,
-such as `portal.example.com`. Developing the app itself: see `app/README.md`.
+This guide takes you from nothing to a working portal on your office network. You need a server (any Linux
+machine in the office will do) with [Docker](https://docs.docker.com/engine/install/) and its Compose plugin.
+Developing the app itself: see `app/README.md`.
 
 ## 1. First setup
 
@@ -19,7 +19,8 @@ Edit `.env`:
 
 - `PORTAL_SECRET_KEY`: paste the output of `openssl rand -hex 32`. Keep it secret and keep it the same
   across upgrades (a new one signs everyone out).
-- `PORTAL_ORIGIN`: the address people will open, e.g. `https://portal.example.com`.
+- `PORTAL_ORIGIN`: the address people will open: the server's address on the network and the port, e.g.
+  `http://192.168.1.10:8000` (or a name your network knows, such as `http://portal.lan:8000`).
 
 Start it:
 
@@ -43,26 +44,24 @@ docker compose exec portal python manage.py superadmin create \
     --email it@example.com --name "Full Name" --office "Your Office" --time-zone Europe/London
 ```
 
-It prints a temporary password. Set up HTTPS (next section), open the portal, sign in and choose your own
+It prints a temporary password. Open the portal at your `PORTAL_ORIGIN`, sign in and choose your own
 password. Then in **Workspace**, set the office's weekend days and first day of the week (a new install
 assumes a Saturday and Sunday weekend and weeks from Monday), and add your people.
 
-## 2. HTTPS
+## 2. HTTPS (optional)
 
-The portal speaks plain HTTP on `127.0.0.1:8000`, reachable only from the server itself. Put any reverse
-proxy or tunnel that terminates HTTPS in front of it; it must pass the original `Host` and set
-`X-Forwarded-Proto: https` (both examples below do). The portal redirects plain HTTP to HTTPS and tells
-browsers to use HTTPS only (HSTS). So `curl http://127.0.0.1:8000` on the server answers with a redirect to
-HTTPS (or 400 for a host name it doesn't know); check through the proxy instead, or with `docker compose ps`.
+On a trusted office network, plain HTTP is enough. If the portal will be reachable beyond it, serve it over
+HTTPS: put any reverse proxy or tunnel that terminates HTTPS in front of it. The proxy must pass the original
+`Host` and set `X-Forwarded-Proto: https` (Caddy, nginx, Traefik and Cloudflare Tunnel all can). Then, in
+`.env`:
 
-`PORTAL_ORIGIN` must be exactly the address people type, `https://` included (`https://portal.example.com`, or
-with its port if it is not 443). The portal answers only to the host names in it; to add other names, list
-them in `PORTAL_HOSTS` (comma-separated, no scheme). After changing `.env`, run `docker compose up -d`.
+- `PORTAL_ORIGIN=https://portal.example.com`: an `https://` address turns on the HTTPS protections
+  (redirect to HTTPS, secure cookies, HSTS).
+- `PORTAL_PORT=127.0.0.1:8000` if the proxy runs on the same server, so only the proxy can reach the portal.
 
-### Caddy
-
-[Caddy](https://caddyserver.com/docs/install) on the same server gets and renews the certificate itself. With
-the host name's DNS pointing at the server and ports 80 and 443 open, `/etc/caddy/Caddyfile`:
+and run `docker compose up -d`. For example, [Caddy](https://caddyserver.com/docs/install) on the same
+server gets and renews the certificate itself; with the host name's DNS pointing at the server and ports 80
+and 443 open, `/etc/caddy/Caddyfile` is:
 
 ```
 portal.example.com {
@@ -70,25 +69,8 @@ portal.example.com {
 }
 ```
 
-then `sudo systemctl reload caddy`.
-
-### Cloudflare Tunnel
-
-No open ports needed. In the Cloudflare dashboard (Zero Trust → Networks → Tunnels), create a tunnel, copy
-its token, and add a public host name `portal.example.com` with service `http://portal:8000`. Put the token
-in `.env` as `CLOUDFLARE_TUNNEL_TOKEN=…` and add `compose.override.yaml` next to `compose.yaml`:
-
-```yaml
-services:
-  tunnel:
-    image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
-    restart: unless-stopped
-```
-
-then `docker compose up -d`.
+The portal answers only to the host names in `PORTAL_ORIGIN`; to add others, list them in `PORTAL_HOSTS`
+(comma-separated, no scheme).
 
 ## 3. Upgrading
 
@@ -152,7 +134,7 @@ weekend, first day of the week and holidays are set by the super admin in Worksp
 | Variable | |
 | --- | --- |
 | `PORTAL_SECRET_KEY` | Required. At least 50 random characters. |
-| `PORTAL_ORIGIN` | Required. The address people open, e.g. `https://portal.example.com`. Several: comma-separated. |
+| `PORTAL_ORIGIN` | Required. The address people open: `http://192.168.1.10:8000` on the office network, or `https://…` behind an HTTPS proxy. Several: comma-separated. |
 | `PORTAL_HOSTS` | Host names the portal answers to. Default: those in `PORTAL_ORIGIN`. |
-| `PORTAL_PORT` | The port on `127.0.0.1` the proxy forwards to. Default `8000`. |
+| `PORTAL_PORT` | The port people (or the proxy) connect to. Default `8000`, open to the network; `127.0.0.1:8000` for a proxy on the same server. |
 | `PORTAL_WORKERS` | Gunicorn worker processes. Default `3`. |

@@ -25,9 +25,15 @@ class ServerSettings(SimpleTestCase):
                       "PORTAL_ORIGIN": "https://portal.example.com, https://office.example.org:8443"})
         self.assertEqual(s.hosts, ["portal.example.com", "office.example.org"])
         self.assertEqual(s.origins, ["https://portal.example.com", "https://office.example.org:8443"])
+        self.assertTrue(s.https)
+
+    def test_an_office_network_install_runs_on_plain_http(self):
+        s = env.read({"PORTAL_DEBUG": "0", "PORTAL_SECRET_KEY": KEY, "PORTAL_ORIGIN": "http://192.168.1.10:8000"})
+        self.assertEqual(s.hosts, ["192.168.1.10"])
+        self.assertFalse(s.https)
 
     def test_production_refuses_to_start_without_its_address(self):
-        for bad in ("", "portal.example.com", "http://portal.example.com", "https://"):
+        for bad in ("", "portal.example.com", "ftp://portal.example.com", "https://"):
             with self.subTest(origin=bad), self.assertRaisesMessage(ImproperlyConfigured, "PORTAL_ORIGIN"):
                 env.read({"PORTAL_DEBUG": "0", "PORTAL_SECRET_KEY": KEY, "PORTAL_ORIGIN": bad})
 
