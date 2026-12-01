@@ -13,13 +13,13 @@ from PIL import Image, ImageOps
 from . import scope, workspace
 from .models import Photo
 
-PHONE = re.compile(r"^\+?[\d\s()-]{6,20}$")
+PHONE = re.compile(r"^\+?[\d\s().-]{4,30}$")  # any country: digits, spaces, ( ) . - and a leading +
 
 
 def clean_phone(v):
     v = (v or "").strip()
-    if v and (not PHONE.match(v) or len(re.sub(r"\D", "", v)) < 6):
-        raise ValidationError("Couldn't read that phone number. Try 01711 000111 or +880 1711 000111.")
+    if v and (not PHONE.match(v) or not 4 <= len(re.sub(r"\D", "", v)) <= 20):
+        raise ValidationError("Couldn't read that phone number. Use digits, with + and the country code if needed.")
     return v
 
 

@@ -46,8 +46,8 @@ class Day:
         return {"holiday": "Holiday", "weekend": "Weekend", "absent": "Absent"}.get(self.status)
 
     @property
-    def wd(self):
-        return rules.js_wd(self.d)
+    def dcls(self):
+        return rules.day_cls(self.d)
 
     @property
     def weekday(self):

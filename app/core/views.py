@@ -120,8 +120,8 @@ class DayView:
         return self.day == self.today
 
     @property
-    def wd(self):
-        return rules.js_wd(self.day)
+    def dcls(self):
+        return rules.day_cls(self.day)
 
     @property
     def until(self):
@@ -156,7 +156,7 @@ class DayView:
         for d in days:
             m = mins.get(d, 0)
             off = rules.is_off(d, self.holidays)
-            out.append({"d": d, "label": f"{rules.WS[d.weekday()]} {d.day}", "wd": rules.js_wd(d), "mins": m,
+            out.append({"d": d, "label": f"{rules.WS[d.weekday()]} {d.day}", "dcls": rules.day_cls(d), "mins": m,
                         "fut": d > self.today, "we": off and not m, "sel": d == self.day, "td": d == self.today,
                         "tag": "Holiday" if d in self.holidays else "Weekend"})
         return out

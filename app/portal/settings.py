@@ -1,4 +1,4 @@
-"""Office Portal settings (My day spike)."""
+"""Office Portal settings. Everything about one office lives in its Workspace; only the server is set here."""
 import os
 from pathlib import Path
 
@@ -25,9 +25,9 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    "core.middleware.OfficeSettings",
     "core.middleware.NoStore",
     "core.middleware.FirstPassword",
-    "core.middleware.TimeFormat",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -67,7 +67,7 @@ LOGOUT_REDIRECT_URL = "login"
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
 
 LANGUAGE_CODE = "en"
-TIME_ZONE = "Asia/Dhaka"
+TIME_ZONE = "UTC"  # storage; pages use the office's time zone from the Workspace
 USE_I18N = False
 USE_TZ = True
 
@@ -75,9 +75,9 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Behind Cloudflare Tunnel: cloudflared terminates HTTPS and forwards to Gunicorn on localhost.
-PUBLIC_ORIGIN = os.environ.get("PORTAL_ORIGIN", "https://portal.med-iglobal.com")
-CSRF_TRUSTED_ORIGINS = [PUBLIC_ORIGIN]
+# Behind a reverse proxy or tunnel that terminates HTTPS: PORTAL_ORIGIN is the address people open,
+# e.g. https://portal.example.com (several separated by commas).
+CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("PORTAL_ORIGIN", "").split(",") if o]
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True

@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from core import rules
 from core.models import Activity, Entry, Task, User
+from core.tests.office import set_up_office
 
 PW = "pw123456"
 HX = {"HTTP_HX_REQUEST": "true"}
@@ -14,6 +15,7 @@ HX = {"HTTP_HX_REQUEST": "true"}
 class Base(TestCase):
     @classmethod
     def setUpTestData(cls):
+        set_up_office()
         cls.md = User.objects.create_user(email="md@x.example", password=PW, name="Kamal Uddin", role=User.ADMIN,
                                           logs_work=False)
         cls.emp = User.objects.create_user(email="emp@x.example", password=PW, name="Farhan Ali")

@@ -1,5 +1,6 @@
 from django.http import HttpResponse
 from django.shortcuts import redirect
+from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 
 from . import rules
@@ -25,18 +26,25 @@ class FirstPassword:
         return self.get_response(request)
 
 
-class TimeFormat:
-    """Every time on the page follows the Workspace 12/24-hour setting as it is now."""
+class OfficeSettings:
+    """Every page follows the office's Workspace settings as they are now: its time zone, weekend, first day
+    of the week and 12/24-hour time."""
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        token = rules.H12.set(Workspace.get().h12)
+        ws = Workspace.get()
+        office = ws.office()
+        h12, cal = rules.H12.set(ws.h12), rules.OFFICE.set(office)
+        request.office_name = ws.office_name
+        timezone.activate(office.tz)
         try:
             return self.get_response(request)
         finally:
-            rules.H12.reset(token)
+            timezone.deactivate()
+            rules.OFFICE.reset(cal)
+            rules.H12.reset(h12)
 
 
 

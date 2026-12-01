@@ -191,7 +191,7 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 - **Muted Brick** (blocked, blocked-wash): the Blocked task status, errors and overdue. It is a muted red, never a bright one.
 
 ### Tertiary
-- **Identity hues** (hue-teal, hue-plum, hue-ochre, hue-violet, hue-clay, hue-sage, hue-steel): one per task swatch, assigned in order, and one per person avatar (a person's colour class p1 to p4 picks teal, clay, violet and ochre). Avatar initials are ink or white, whichever reads better on the hue: ink on teal, clay and ochre, white on violet. Weekday dots use the same family, with hue-rest for Friday and Saturday.
+- **Identity hues** (hue-teal, hue-plum, hue-ochre, hue-violet, hue-clay, hue-sage, hue-steel): one per task swatch, assigned in order, and one per person avatar (a person's colour class p1 to p4 picks teal, clay, violet and ochre). Avatar initials are ink or white, whichever reads better on the hue: ink on teal, clay and ochre, white on violet. Weekday dots use the same family (d0 Sunday to d6 Saturday), with hue-rest on the office's weekend days, whichever they are.
 - **Status inks** (status-todo, status-doing, status-done): the shaped status icons for To do, In progress and Done.
 
 ### Neutral
@@ -236,7 +236,7 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 
 - The app is a left sidebar (272 px, 236 px in narrow windows, resizable) and a main column. On phones the sidebar becomes a slim top bar and navigation moves to a bottom tab bar.
 - Main content: top padding clamp(24px, 3.2vw, 44px), side padding clamp(16px, 3.2vw, 48px), max width 1240 px. Every page uses these exact values.
-- Day pages share one navigation pattern: a date tile beside the page title, a seven-day week strip (Sunday to Saturday, Friday and Saturday marked Weekend), and a month calendar in the right rail.
+- Day pages share one navigation pattern: a date tile beside the page title, a seven-day week strip (starting on the office's first day of the week, its weekend days marked Weekend), and a month calendar in the right rail.
 - Two columns on desktop: the work column and a right rail of side cards. Below 1100 px the rail drops beneath; below 760 px it is the phone layout.
 - The week strip always fits the full week, on phones too, with no sideways scrolling. Person chips on phones scroll sideways in one row and never wrap.
 - On phones, lists use the compact Overview-style row instead of label and value tables.

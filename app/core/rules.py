@@ -1,12 +1,36 @@
-"""Calendar, time and lock rules. Pure functions so they are easy to test."""
+"""Calendar, time and lock rules. Pure functions so they are easy to test.
+
+The office's own calendar (time zone, weekend days, first day of the week) comes from `office()`: set per
+request by core.middleware.OfficeSettings, else read from the Workspace."""
 import re
 from calendar import monthrange
 from contextvars import ContextVar
+from dataclasses import dataclass
 from datetime import date, timedelta
+from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
-WEEKEND = {4, 5}  # Python weekday(): Friday=4, Saturday=5
+
+@dataclass(frozen=True)
+class Office:
+    """How this office keeps time. Weekdays are Python's: Monday=0 ... Sunday=6."""
+    tz: ZoneInfo
+    weekend: frozenset
+    first: int  # the day weeks start on
+
+
+OFFICE = ContextVar("office", default=None)
+
+
+def office() -> Office:
+    o = OFFICE.get()
+    if o is None:
+        from .models import Workspace
+        o = Workspace.get().office()
+    return o
+
+
 WD = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 WS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -16,12 +40,17 @@ LOCKS = {1: "1 working day", 2: "2 working days", 3: "3 working days", 7: "1 wee
 
 
 def today():
-    return timezone.localdate()
+    return timezone.localdate(timezone=office().tz)
 
 
 def now_min():
-    t = timezone.localtime()
+    t = timezone.localtime(timezone=office().tz)
     return t.hour * 60 + t.minute
+
+
+def local(dt):
+    """A stored moment as the office's local time."""
+    return timezone.localtime(dt, timezone=office().tz)
 
 
 def js_wd(d: date) -> int:
@@ -29,12 +58,22 @@ def js_wd(d: date) -> int:
     return (d.weekday() + 1) % 7
 
 
+def day_cls(d: date) -> str:
+    """A date tile's colour classes: its weekday's hue, and `dr` (the resting hue) on a weekend."""
+    return f"d{js_wd(d)}" + (" dr" if is_weekend(d) else "")
+
+
 def week_start(d: date) -> date:
-    return d - timedelta(days=js_wd(d))
+    return d - timedelta(days=(d.weekday() - office().first) % 7)
+
+
+def week_letters():
+    """The month calendar's column heads, from the office's first day of the week."""
+    return ["MTWTFSS"[(office().first + i) % 7] for i in range(7)]
 
 
 def is_weekend(d: date) -> bool:
-    return d.weekday() in WEEKEND
+    return d.weekday() in office().weekend
 
 
 def short(d: date) -> str:
@@ -179,13 +218,13 @@ def month(ym: str, picked: date, now: date, holidays: set, has: set) -> dict:
     y, m = map(int, ym.split("-"))
     first = date(y, m, 1)
     last = date(y, m, monthrange(y, m)[1])
-    cells = [None] * js_wd(first)
+    cells = [None] * ((first.weekday() - office().first) % 7)
     for n in range(1, last.day + 1):
         d = date(y, m, n)
         cells.append({"d": d, "n": n, "we": is_off(d, holidays), "sel": d == picked, "td": d == now,
                       "fut": d > now, "has": d in has, "label": long(d)})
     nxt = (last + timedelta(days=1)).strftime("%Y-%m")
-    return {"title": f"{ML[m - 1]} {y}", "cells": cells,
+    return {"title": f"{ML[m - 1]} {y}", "cells": cells, "heads": week_letters(),
             "prev": (first - timedelta(days=1)).strftime("%Y-%m"), "next": nxt if nxt <= now.strftime("%Y-%m") else None}
 
 

@@ -6,11 +6,13 @@ from django.test import TestCase
 
 from core import rules, scope
 from core.models import Attendance, DayNote, Entry, EntryComment, User
+from core.tests.office import set_up_office
 
 
 class Privacy(TestCase):
     @classmethod
     def setUpTestData(cls):
+        set_up_office()
         call_command("seed", stdout=open("/dev/null", "w"))
         cls.farhan = User.objects.get(email="farhan@company.example")
         cls.nadia = User.objects.get(email="nadia@company.example")
@@ -117,6 +119,7 @@ class Flow(TestCase):
 
     @classmethod
     def setUpTestData(cls):
+        set_up_office()
         cls.u = User.objects.create_user(email="a@x.example", password="pw123456", name="Ana Das")
         cls.admin = User.objects.create_user(email="b@x.example", password="pw123456", name="Boss Man",
                                              role=User.ADMIN, logs_work=False)
@@ -162,6 +165,7 @@ class Unlocking(TestCase):
 
     @classmethod
     def setUpTestData(cls):
+        set_up_office()
         cls.admin = User.objects.create_user(email="m@x.example", password="pw123456", name="Mina Akter",
                                              role=User.ADMIN)
         cls.old = rules.today() - timedelta(days=20)
@@ -197,6 +201,10 @@ class Unlocking(TestCase):
 
 
 class Rules(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        set_up_office()
+
     def test_parse_t(self):
         for s, m in [("9:30", 570), ("930", 570), ("2:15 pm", 855), ("5p", 1020), ("3", 900), ("14:00", 840),
                      ("12am", 0), ("25:00", None), ("9:75", None), ("x", None)]:
@@ -209,6 +217,12 @@ class Rules(TestCase):
         self.assertTrue(rules.past_lock(thu, 1, {sun, mon}, set(), mon))
         self.assertFalse(rules.past_lock(thu, 7, set(), set(), mon))
 
+    def test_the_weekend_is_the_offices(self):
+        from datetime import date
+        thu, sun, mon = date(2026, 11, 26), date(2026, 11, 29), date(2026, 11, 30)
+        set_up_office(weekend="5,6")  # Saturday and Sunday: Sunday no longer counts as a working day
+        self.assertFalse(rules.past_lock(thu, 1, {sun, mon}, set(), mon))
+
 
 class AfterSignOut(TestCase):
     """Back after signing out must never show the last person's pages from a cache: every signed-in page
@@ -216,6 +230,7 @@ class AfterSignOut(TestCase):
 
     @classmethod
     def setUpTestData(cls):
+        set_up_office()
         cls.farhan = User.objects.create_user(email="f@x.example", password="pw123456", name="Farhan Ali")
 
     def test_signed_in_pages_are_never_stored(self):

@@ -1,4 +1,7 @@
-"""Sample data shaped like the prototype, dated around the real today. Dev only: wipes everything."""
+"""Sample data shaped like the prototype, dated around the real today. Dev only: wipes everything.
+
+The sample office keeps a Friday and Saturday weekend, weeks from Sunday and Dhaka time, so the sample
+also shows that none of this is the default."""
 from datetime import datetime, time, timedelta
 
 from django.core.management.base import BaseCommand
@@ -9,6 +12,7 @@ from core.models import (Activity, Attendance, DayNote, Entry, EntryComment, Hol
                          Workspace)
 
 PASSWORD = "officeportal"
+SAMPLE_OFFICE = {"office_name": "Sample Office", "time_zone": "Asia/Dhaka", "weekend": "4,5", "week_start": 6}
 
 
 def hm(s):
@@ -22,12 +26,12 @@ class Command(BaseCommand):
     def handle(self, *args, **opts):
         for M in (Activity, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday, User, Workspace):
             M.objects.all().delete()
+        Workspace.objects.create(pk=1, **SAMPLE_OFFICE)
         today = rules.today()
         holidays = {}
         y0 = today.year
         for d, n in [(f"{y0}-12-16", "Victory Day"), (f"{y0 + 1}-02-21", "Language Martyrs' Day")]:
             Holiday.objects.create(day=d, name=n)
-        Workspace.get()
 
         def back(n):  # n working days before today
             d = today
@@ -38,7 +42,7 @@ class Command(BaseCommand):
             return d
 
         def at(d, m):
-            return timezone.make_aware(datetime.combine(d, time(m // 60, m % 60)))
+            return timezone.make_aware(datetime.combine(d, time(m // 60, m % 60)), rules.office().tz)
 
         mk = lambda **k: User.objects.create_user(password=PASSWORD, **k)
         walid = mk(email="walid@company.example", name="Walid Hasan", designation="IT", role=User.SUPER,

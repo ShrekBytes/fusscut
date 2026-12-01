@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load portal %}
-{% block title %}Workspace · Office Portal{% endblock %}
+{% block title %}Workspace · {{ brand }}{% endblock %}
 {% block main %}<div class="wrap">
 <header class="vh"><div><h1>Workspace</h1></div><a class="btn" href="/workspace/people/new/">{% ic 'plus' 18 %}Add person</a></header>
 {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
@@ -18,13 +18,28 @@
   </table>
 </section>
 <aside class="rail flow">
+  <section class="card"><h3>Office</h3>
+    <form class="sform" method="post" action="/workspace/settings/">{% csrf_token %}<input type="hidden" name="weekend_set" value="1">
+      <label for="w-name">Office name</label>
+      <input id="w-name" name="office_name" value="{{ ws.office_name }}" maxlength="120" placeholder="Office Portal" aria-describedby="w-name-h">
+      <p class="hint" id="w-name-h">Shown in the sidebar, on the sign-in page and in page titles.</p>
+      <label for="w-tz">Time zone</label>
+      <select id="w-tz" name="time_zone">{% for z in zones %}<option{% if z == ws.time_zone %} selected{% endif %}>{{ z }}</option>{% endfor %}</select>
+      <fieldset class="seg days"><legend>Weekend</legend>
+        {% for n, l in days %}<label><input type="checkbox" name="weekend" value="{{ n }}"{% if n in weekend %} checked{% endif %}>{{ l }}</label>{% endfor %}
+      </fieldset>
+      <label for="w-week">Weeks start on</label>
+      <select id="w-week" name="week_start">{% for n, l in weekdays %}<option value="{{ n }}"{% if n == ws.week_start %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      <button class="btn ghost sm">Save office</button>
+    </form>
+  </section>
   <section class="card"><h3>Office hours</h3>
     <form class="sform" method="post" action="/workspace/settings/">{% csrf_token %}
       <label for="w-start">Office starts at</label>
       <select id="w-start" name="office_start">{% for v, l in starts %}<option value="{{ v }}"{% if v == ws.office_start %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
       <label for="w-grace">Grace period</label>
       <select id="w-grace" name="grace" aria-describedby="w-grace-h">{% for v, l in graces %}<option value="{{ v }}"{% if v == ws.grace %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-      <p class="hint" id="w-grace-h">Arriving later than this is marked late. Friday and Saturday are the weekend.</p>
+      <p class="hint" id="w-grace-h">Arriving later than this is marked late. Nobody is expected on weekends and holidays.</p>
       <button class="btn ghost sm">Save office hours</button>
     </form>
   </section>

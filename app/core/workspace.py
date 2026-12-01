@@ -5,6 +5,8 @@ Workspace is indistinguishable from a page that does not exist. Views call these
 """
 import secrets
 from datetime import date
+from functools import cache
+from zoneinfo import available_timezones
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -136,14 +138,44 @@ def hand_over(actor, person):
 
 # ---------- settings ----------
 
-OFFICE_STARTS = list(range(7 * 60, 11 * 60 + 1, 15))  # 7:00 am to 11:00 am
+OFFICE_STARTS = list(range(0, 24 * 60, 15))  # any quarter hour: offices and shifts start at all times
 GRACES = [0, 5, 10, 15, 20, 30]
+
+
+@cache
+def time_zones():
+    """Every named time zone, as people know them ('Asia/Dhaka', 'Europe/Berlin'), and UTC."""
+    return sorted(z for z in available_timezones() if "/" in z and not z.startswith(("Etc/", "SystemV/"))) + ["UTC"]
+
+
+def _office(ws, data):
+    """The office's name, time zone, weekend days and first day of the week, where present in `data`."""
+    if "office_name" in data:
+        ws.office_name = (data["office_name"] or "").strip()[:120]
+    if "time_zone" in data:
+        if data["time_zone"] not in time_zones():
+            raise ValidationError("Pick a time zone from the list.")
+        ws.time_zone = data["time_zone"]
+    if "week_start" in data:
+        v = str(data["week_start"])
+        if not (v.isdigit() and int(v) < 7):
+            raise ValidationError("Pick the day weeks start on.")
+        ws.week_start = int(v)
+    if "weekend_set" in data:  # checkboxes: none ticked sends nothing, so the form says it was there
+        days = data.getlist("weekend") if hasattr(data, "getlist") else data.get("weekend", [])
+        if not all(str(d).isdigit() and int(d) < 7 for d in days):
+            raise ValidationError("Pick the weekend days.")
+        days = sorted({int(d) for d in days})
+        if len(days) == 7:
+            raise ValidationError("Leave at least one working day.")
+        ws.weekend = ",".join(map(str, days))
 
 
 def save_settings(actor, data):
     """Changes only the settings present in `data`. They apply at once: lock, late and absent read them live."""
     require_super(actor)
     ws = Workspace.get()
+    _office(ws, data)
     pick = {"office_start": OFFICE_STARTS, "grace": GRACES, "lock_days": list(rules.LOCKS), "h12": [0, 1]}
     for field, allowed in pick.items():
         if field not in data:

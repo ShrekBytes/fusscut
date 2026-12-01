@@ -1,7 +1,10 @@
 """Server-side setup: create the first super admin, or reset a lost super admin password.
 
-    manage.py superadmin create --email it@company.example --name "Walid Hasan"
+    manage.py superadmin create --email it@company.example --name "Full Name" --office "Acme Ltd" --time-zone Europe/London
     manage.py superadmin reset
+
+--office and --time-zone are optional at first setup; the super admin can set them, the weekend and the first
+day of the week in Workspace.
 
 Both print a temporary password; the super admin chooses their own at first sign-in.
 """
@@ -10,7 +13,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from core import workspace
-from core.models import User
+from core.models import User, Workspace
 
 
 class Command(BaseCommand):
@@ -21,6 +24,8 @@ class Command(BaseCommand):
         c = sub.add_parser("create", help="Create the first super admin")
         c.add_argument("--email", required=True)
         c.add_argument("--name", required=True)
+        c.add_argument("--office", help="The office's name, shown in the sidebar and page titles")
+        c.add_argument("--time-zone", help="e.g. Asia/Dhaka or Europe/London (default UTC)")
         sub.add_parser("reset", help="Reset the super admin's password")
 
     @transaction.atomic
@@ -38,6 +43,14 @@ class Command(BaseCommand):
             if not name:
                 raise CommandError("Give a name.")
             su = User(email=email, name=name, role=User.SUPER, is_superuser=True)
+            ws = Workspace.get()
+            if opts["office"]:
+                ws.office_name = opts["office"].strip()[:120]
+            if opts["time_zone"]:
+                if opts["time_zone"] not in workspace.time_zones():
+                    raise CommandError(f"Unknown time zone {opts['time_zone']!r}. Use a name like Asia/Dhaka.")
+                ws.time_zone = opts["time_zone"]
+            ws.save()
         elif not su:
             raise CommandError("There is no super admin yet. Run `superadmin create`.")
         su.is_active = True

@@ -2,6 +2,7 @@
 from django.test import TestCase
 
 from core.models import User
+from core.tests.office import set_up_office
 
 PW = "pw123456"
 
@@ -9,6 +10,7 @@ PW = "pw123456"
 class Base(TestCase):
     @classmethod
     def setUpTestData(cls):
+        set_up_office()
         cls.boss = User.objects.create_user(email="it@x.example", password=PW, name="Walid Hasan", role=User.SUPER)
         cls.md = User.objects.create_user(email="md@x.example", password=PW, name="Kamal Uddin", role=User.ADMIN,
                                           logs_work=False)

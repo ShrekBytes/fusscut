@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s);
 const H12 = document.body.dataset.h12 !== '0';  /* Workspace time format */
 const fmtT = m => { const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'); return H12 ? `${(h + 11) % 12 + 1}:${mm} ${h < 12 ? 'am' : 'pm'}` : `${String(h).padStart(2, '0')}:${mm}` };
 const fmtD = m => { const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m` };
-const nowMin = () => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Dhaka' })); return d.getHours() * 60 + d.getMinutes() };
+const nowMin = () => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: document.body.dataset.tz || undefined })); return d.getHours() * 60 + d.getMinutes() };
 /* same rules as core/rules.py parse_t */
 const parseT = str => { str = String(str || '').trim().toLowerCase().replace(/\s+/g, ''); if (!str) return null;
   const m = str.match(/^(\d{1,2})[:.]?(\d{2})?(am|pm|a|p)?$/); if (!m) return null;

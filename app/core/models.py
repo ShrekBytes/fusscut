@@ -1,4 +1,4 @@
-"""Office Portal data. Times of day are stored as minutes after midnight (Asia/Dhaka)."""
+"""Office Portal data. Times of day are stored as minutes after midnight, in the office's time zone."""
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 import re
@@ -193,7 +193,11 @@ class Holiday(models.Model):
 
 
 class Workspace(models.Model):
-    """Single row of boss-set options."""
+    """Single row of the office's settings, set by the super admin. Nothing about one office is in the code."""
+    office_name = models.CharField(max_length=120, blank=True)  # shown in the sidebar and page titles
+    time_zone = models.CharField(max_length=64, default="UTC")
+    weekend = models.CharField(max_length=20, default="5,6")  # Python weekdays, Monday=0: Saturday and Sunday
+    week_start = models.PositiveSmallIntegerField(default=0)  # Monday
     lock_days = models.PositiveSmallIntegerField(default=7)  # 1, 2, 3 working days; 7 or 31 calendar days; 9999 never
     office_start = models.PositiveSmallIntegerField(default=540)
     grace = models.PositiveSmallIntegerField(default=15)
@@ -202,6 +206,17 @@ class Workspace(models.Model):
     @classmethod
     def get(cls):
         return cls.objects.get_or_create(pk=1)[0]
+
+    @property
+    def weekend_days(self):
+        return frozenset(int(d) for d in self.weekend.split(",") if d.strip().isdigit())
+
+    def office(self):
+        """The office's calendar, for core.rules."""
+        from zoneinfo import ZoneInfo
+
+        from .rules import Office
+        return Office(tz=ZoneInfo(self.time_zone), weekend=self.weekend_days, first=self.week_start)
 
 
 def lit(s):
