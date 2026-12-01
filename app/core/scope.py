@@ -169,10 +169,7 @@ def roll_call_people(day):
     people = loggers()
     if day >= rules.today():
         return people
-    worked = (Q(entries__day=day, entries__deleted_at__isnull=True)
-              | Q(attendance__day=day, attendance__time_in__isnull=False)
-              | Q(attendance__day=day, attendance__time_out__isnull=False))
-    left = User.objects.filter(worked, is_active=False, logs_work=True)
+    left = User.objects.filter(_worked_between(day, day), is_active=False, logs_work=True)
     return User.objects.filter(Q(pk__in=people) | Q(pk__in=left)).order_by("name")
 
 
@@ -225,7 +222,8 @@ def last_worked_day(viewer, person):
 def first_record_day(viewer):
     """The earliest day with an entry or office time the viewer may see: how far back the months go."""
     days = [entries(viewer).order_by("day").values_list("day", flat=True).first(),
-            attendance(viewer).order_by("day").values_list("day", flat=True).first()]
+            attendance(viewer).filter(Q(time_in__isnull=False) | Q(time_out__isnull=False))
+            .order_by("day").values_list("day", flat=True).first()]
     days = [d for d in days if d]
     return min(days) if days else rules.today()
 

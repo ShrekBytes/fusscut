@@ -294,6 +294,11 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .dtile b{font-size:var(--t-headline-s);font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .dtile span{display:inline-flex;align-items:center;gap:5px;margin-top:3px;color:var(--ink-quiet);font-size:var(--t-small);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .dtile span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--d)}
+/* small: a day in the Attendance list */
+.dtile.s{width:40px;height:42px;border-radius:var(--r-field);box-shadow:none}
+.dtile.s b{font-size:var(--t-body-s)}
+.dtile.s span{margin-top:1px;font-size:var(--t-small);letter-spacing:.04em}
+.dtile.s span::before{width:5px;height:5px}
 @media(max-width:760px){
   .dtile{width:52px;height:56px}
   .dtile b{font-size:var(--t-subhead)}
@@ -360,7 +365,7 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .stk .av{margin-left:-4px;box-shadow:0 0 0 2px var(--paper)}
 .rc-t[aria-pressed=true] .stk .av{box-shadow:0 0 0 2px var(--accent-wash)}
 .stk .more{margin-left:var(--s-xs);color:var(--muted-ink);font-size:var(--t-label);font-weight:600}
-.stk.none{color:var(--muted-ink);font-size:var(--t-label)}
+.stk.none{color:var(--muted-ink);font-size:var(--t-label);white-space:nowrap}  /* "Nobody", or Attendance's "usual 9:05 am" */
 .rc-we{margin:0 0 28px;padding:14px 18px;border-radius:var(--r-control);background:var(--soft-surface);color:var(--muted-ink);font-size:var(--t-ui)}  /* weekend or holiday */
 /* one compact row per person: who, in and out, the day's timeline, time logged; it opens their day in Team log */
 .rc{margin-bottom:var(--s-xl)}
@@ -403,7 +408,6 @@ a.rc-row:hover{background:var(--hover-tint)}
 /* ============ Attendance ============ */
 /* the month between the arrows; tiles and person picker are the Overview's and Team log's */
 .amon{min-width:8.5em;font-size:var(--t-body-s);font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
-.rc-t .stk.none{white-space:nowrap}  /* "usual 9:05 am" */
 /* day list and Everyone: one compact row each, a hairline between; a row with something in it opens */
 .alist{margin-bottom:var(--s-xl)}
 .alist .calm{padding:var(--s-lg) 0}
@@ -419,10 +423,6 @@ button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);backgroun
 .alist .n.r{color:var(--absent);font-weight:600}
 .al-d{display:flex;align-items:center;gap:var(--s-md);font-weight:500}
 .al-d small{display:block;color:var(--muted-ink);font-size:var(--t-label);font-weight:400}
-.dtile.s{width:40px;height:42px;border-radius:var(--r-field);box-shadow:none}
-.dtile.s b{font-size:var(--t-body-s)}
-.dtile.s span{margin-top:1px;font-size:var(--t-small);letter-spacing:.04em}
-.dtile.s span::before{width:5px;height:5px}
 .al-v em{font-style:normal;font-weight:500;white-space:nowrap}
 .al-v em.lt{color:var(--warm)}
 .al-v em.mu{color:var(--muted-ink);font-weight:400}
