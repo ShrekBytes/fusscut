@@ -3,18 +3,18 @@
 <div class="rc-nav"><button type="button" class="ib bd" {% if v.prev_url %}hx-get="{{ v.prev_url }}" hx-target="#main"{% else %}disabled{% endif %} aria-label="Previous month" title="Previous month">{% ic 'l' 18 %}</button><b class="amon" aria-live="polite">{{ v.title }}</b><button type="button" class="ib bd" {% if v.next_url %}hx-get="{{ v.next_url }}" hx-target="#main"{% else %}disabled{% endif %} aria-label="Next month" title="Next month">{% ic 'r' 18 %}</button></div></header>
 {% if v.admin %}<div class="ptabs" role="group" aria-label="Person">{% for o in v.picker %}<button type="button" hx-get="{{ o.url }}" hx-target="#main" aria-pressed="{{ o.sel|yesno:'true,false' }}">{% if o.person %}{% av o.person %}<span><b>{{ o.person.name }}</b>{% if o.person.designation %}<small>{{ o.person.designation }}</small>{% endif %}</span>{% else %}<span class="av all" aria-hidden="true">{% ic 'users' 18 %}</span><span><b>Everyone</b><small>{{ v.people|length }} {% if v.people|length == 1 %}person{% else %}people{% endif %}</small></span>{% endif %}</button>{% endfor %}</div>{% endif %}
 {% if v.person is None %}
-<section class="alist" aria-labelledby="al-h"><h2 class="sh" id="al-h">Everyone</h2>
-{% if v.everyone %}<div class="al-head sum" aria-hidden="true"><span>Person</span><span class="n">In office</span><span class="n">Late</span><span class="n">Absent</span><span class="n">Usual arrival</span><span class="n">Usual leaving</span></div>
+<section class="alist" aria-labelledby="al-h"><h2 class="sh" id="al-h">Month summary</h2>
+{% if v.everyone %}<div class="al-head sum" aria-hidden="true"><span>Person</span><span class="n">Days in office</span><span class="n">Late</span><span class="n">Absent</span><span class="n">Usual arrival</span><span class="n">Usual leaving</span></div>
 {% for r in v.everyone %}<button type="button" class="al-row sum" hx-get="{{ r.url }}" hx-target="#main">
 <span class="rc-p">{% av r.person %}<span><b>{{ r.person.name }}</b>{% if r.person.designation %}<small>{{ r.person.designation }}</small>{% endif %}</span></span>
-<span class="n" data-l="In office">{{ r.groups.in|length }}<small> of {{ r.of }}</small></span>
+<span class="n" data-l="Days in office">{{ r.groups.in|length }}<small> of {{ r.of }}</small></span>
 <span class="n{% if r.groups.late %} w{% endif %}" data-l="Late">{{ r.groups.late|length }}</span>
 <span class="n{% if r.groups.absent %} r{% endif %}" data-l="Absent">{{ r.groups.absent|length }}</span>
 <span class="n" data-l="Usual arrival">{% if r.usual_in is not None %}{{ r.usual_in|t }}{% else %}–{% endif %}</span>
 <span class="n" data-l="Usual leaving">{% if r.usual_out is not None %}{{ r.usual_out|t }}{% else %}–{% endif %}</span></button>
 {% endfor %}{% else %}<p class="calm">Nobody logged work in {{ v.title }}.</p>{% endif %}</section>
 {% else %}{% with r=v.record %}
-<div class="rc-tabs" role="group" aria-label="Show days">{% for c in v.tiles %}<button type="button" class="rc-t{% if c.tone %} {{ c.tone }}{% endif %}" hx-get="{{ c.url }}" hx-target="#main" aria-pressed="{{ c.sel|yesno:'true,false' }}"><span class="rc-tn">{{ c.label }}</span><b>{{ c.n }}{% if c.of is not None %}<small> of {{ c.of }}</small>{% endif %}</b>{% if c.usual is not None %}<span class="stk none">usual {{ c.usual|t }}</span>{% endif %}</button>{% endfor %}</div>
+<div class="rc-tabs" role="group" aria-label="Show days">{% for c in v.tiles %}<button type="button" class="rc-t{% if c.tone %} {{ c.tone }}{% endif %}" hx-get="{{ c.url }}" hx-target="#main" aria-pressed="{{ c.sel|yesno:'true,false' }}"><span class="rc-tn">{{ c.label }}</span><b>{{ c.n }}{% if c.of is not None %}<small> of {{ c.of }} day{{ c.of|pluralize }}</small>{% endif %}</b>{% if c.usual is not None %}<span class="stk none">usual {{ c.usual|t }}</span>{% endif %}</button>{% endfor %}</div>
 <section class="alist" aria-labelledby="al-h"><h2 class="sh" id="al-h">{{ v.heading }}{% if v.admin %}<span>{{ v.person.name }}</span>{% endif %}</h2>
 {% if v.rows %}<div class="al-head" aria-hidden="true"><span>Day</span><span>In</span><span>Out</span><span class="n">In office</span><span class="n">Logged</span></div>
 <div hx-boost="true">{% for d in v.rows %}{% if d.href %}<a class="al-row in" href="{{ d.href }}" title="Open this day's log">{% else %}<div class="al-row {{ d.kind }}">{% endif %}
