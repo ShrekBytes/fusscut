@@ -2,12 +2,15 @@
 import os
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+from portal import env
 
-SECRET_KEY = os.environ.get("PORTAL_SECRET_KEY", "dev-only-not-secret")
-DEBUG = os.environ.get("PORTAL_DEBUG", "1") == "1"
+BASE_DIR = Path(__file__).resolve().parent.parent
+SERVER = env.read(os.environ)
+
+SECRET_KEY = SERVER.secret_key
+DEBUG = SERVER.debug
 INTERNAL_IPS = ["127.0.0.1"]
-ALLOWED_HOSTS = os.environ.get("PORTAL_HOSTS", "localhost,127.0.0.1").split(",")
+ALLOWED_HOSTS = SERVER.hosts
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -77,10 +80,22 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Behind a reverse proxy or tunnel that terminates HTTPS: PORTAL_ORIGIN is the address people open,
 # e.g. https://portal.example.com (several separated by commas).
-CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("PORTAL_ORIGIN", "").split(",") if o]
+CSRF_TRUSTED_ORIGINS = SERVER.origins
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True  # subdomains of the portal's own host name only
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
     STORAGES = {"staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"}}
     STATIC_ROOT = BASE_DIR / "staticfiles"
     MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    # HSTS preload is a promise for a whole domain on browsers' built-in lists: each office decides that itself.
+    SILENCED_SYSTEM_CHECKS = ["security.W021"]
+    # Errors go to the container's log (docker compose logs), never by email.
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "handlers": {"console": {"class": "logging.StreamHandler"}},
+        "root": {"handlers": ["console"], "level": "WARNING"},
+    }
