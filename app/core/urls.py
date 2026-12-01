@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from . import profile_views as pv, views, workspace_views as wv
+from . import profile_views as pv, task_views as tv, views, workspace_views as wv
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -19,7 +19,17 @@ urlpatterns = [
     path("entries/<int:pk>/restore/", views.entry_restore, name="entry_restore"),
     path("entries/<int:pk>/comments/", views.comment_add, name="comment_add"),
     path("entries/<int:pk>/seen/", views.comments_seen, name="comments_seen"),
-    path("my-tasks/", views.soon, {"nav": "my-tasks"}),
+    path("tasks/", tv.task_list, name="tasks"),
+    path("my-tasks/", tv.my_tasks, name="my_tasks"),
+    path("export/work-log.csv", tv.export_work_log),
+    path("export/tasks.csv", tv.export_tasks),
+    path("tasks/new/", tv.new, name="task_new"),
+    path("tasks/<int:pk>/", tv.detail, name="task"),
+    path("tasks/<int:pk>/delete/", tv.delete),
+    path("tasks/<int:pk>/comments/", tv.comment_add),
+    path("task-comments/<int:pk>/edit/", tv.comment_edit),
+    path("task-comments/<int:pk>/delete/", tv.comment_delete),
+    path("tasks/<int:pk>/<str:field>/", tv.change),
     path("attendance/", views.attendance, name="attendance"),
     path("updates/", views.updates, name="updates"),
     path("team-log/", views.team_log, name="team_log_start"),

@@ -125,6 +125,28 @@ document.addEventListener('keydown', ev => {
   else if (ev.key === 'n') { const f = document.querySelector('.qa:not(.ed)'); if (f) { ev.preventDefault(); (f.elements.s.value ? f.elements.e : f.elements.s).focus() } }
 });
 
+/* ---------- tasks ---------- */
+/* New task opens the composer dialog; without script the link opens it as a page */
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('[data-act]');
+  if (a && a.dataset.act === 'newtask') { const d = $('#composer'); if (!d || !d.showModal) return;
+    ev.preventDefault(); d.showModal(); d.querySelector('#nt-title')?.focus() }
+  else if (a && a.dataset.act === 'close') a.closest('dialog')?.close();
+  /* a pill menu closes when you click elsewhere */
+  document.querySelectorAll('details.pm[open]').forEach(d => { if (!d.contains(ev.target)) d.open = false });
+});
+/* picking who or when updates the pill and closes its menu */
+document.addEventListener('change', ev => { const t = ev.target, pm = t.closest('details.pm'); if (!pm) return;
+  if (t.type === 'date') { const x = pm.querySelector('input[value=x]'); if (x) x.checked = true }
+  const r = pm.querySelector('input[type=radio]:checked'); if (!r) return; const sm = pm.querySelector('summary');
+  if (r.name === 'to') { sm.querySelector('.av')?.replaceWith(Object.assign(r.parentNode.querySelector('.av').cloneNode(true), { className: r.parentNode.querySelector('.av').className.replace(/\bs\b/, 'xs') })); sm.querySelector('.pv').textContent = r.dataset.l }
+  else { const v = r.value === 'x' ? pm.querySelector('input[type=date]').value : null;
+    sm.querySelector('.pv').textContent = v ? `Due ${new Date(v + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')}` : r.dataset.l }
+  if (t.type === 'radio' && t.value !== 'x') pm.open = false });
+document.addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; const d = document.querySelector('details.pm[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); ev.stopPropagation() } }, true);
+/* the progress value follows the slider; the change is saved when you let go */
+document.addEventListener('input', ev => { const r = ev.target; if (r.id !== 'tp-p') return; r.style.setProperty('--v', r.value + '%'); const b = $('#tp-pv'); if (b) b.textContent = r.value + '%' });
+
 /* keep the picked day centred in the week strip on phones */
 htmx.onLoad(el => { const d = el.querySelector?.('.strip .days') || (el.matches?.('.strip .days') && el); const b = d && d.querySelector('[aria-pressed=true]');
   if (b && d.scrollWidth > d.clientWidth) d.scrollLeft = b.offsetLeft - d.offsetLeft - (d.clientWidth - b.offsetWidth) / 2 });

@@ -101,6 +101,14 @@ def clock_sum(entries) -> int:
     return total
 
 
+def logged(entries) -> int:
+    """Time logged on a task: clock time per person and day, so one person's overlapping entries count once."""
+    by = {}
+    for e in entries:
+        by.setdefault((e.user_id, e.day), []).append(e)
+    return sum(clock_sum(v) for v in by.values())
+
+
 def multitask(entries) -> int:
     return sum(e.minutes for e in entries) - clock_sum(entries)
 

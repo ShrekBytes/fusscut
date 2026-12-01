@@ -133,3 +133,14 @@ class RollCall:
         first, last = rules.month_bounds(self.cal_month)
         has = scope.days_with_entries(self.viewer, first, last)
         return rules.month(self.cal_month, self.day, self.today, self.holidays, has)
+
+
+OPEN_TASKS = 6  # rows in the Overview's Open tasks before "All tasks"
+
+
+def open_tasks(viewer):
+    """The Overview's Open tasks: the soonest due first, with how many are open and how many overdue."""
+    scope.require_admin(viewer)
+    ts = list(scope.tasks(viewer).exclude(status="done").select_related("assignee", "created_by").order_by("due", "-pk"))
+    today = rules.today()
+    return {"tasks": ts[:OPEN_TASKS], "n": len(ts), "overdue": sum(1 for t in ts if t.due < today)}

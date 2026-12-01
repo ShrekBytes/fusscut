@@ -1,0 +1,7 @@
+{% load portal %}<a class="tk-row" href="/tasks/{{ t.pk }}/?from={{ next }}" style="--tc:{{ t.colour }}">
+<span class="tk-t"><span class="tk-id"><span class="tid">{{ t.code }}</span>{% if t.self_added and user.is_admin %}<span class="selft">Self-added</span>{% endif %}</span><b>{{ t.title }}</b></span>
+{% if who %}<span class="tk-who">{% av t.assignee 's' %}<span>{{ t.assignee.first }}</span></span>{% endif %}
+<span class="tk-st"><span class="st {{ t.status }}">{{ t.get_status_display }}</span></span>
+<span class="tk-p"><span class="pb {{ t.status }}"><i style="width:{{ t.progress }}%"></i></span><span>{{ t.progress }}%</span></span>
+{% if logged %}<span class="tk-l" data-l="Logged">{% if t.mins %}{{ t.mins|dur }}{% else %}–{% endif %}</span>{% endif %}
+<span class="tk-d">{% due t %}</span></a>

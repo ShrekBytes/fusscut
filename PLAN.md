@@ -68,6 +68,8 @@ Cloudflare Tunnel. Design prototype: `prototype/index.html`. Terms are defined i
   assignee), and cannot delete it. Employees can't attach themselves to tasks they weren't assigned.
 - Status, progress, due date, comments. No time estimates.
 - Deleting a task never deletes time logged against it.
+- The task's conversation is its progress and moves with it: after a reassign the new assignee reads every
+  comment on it. The previous assignee's logged time stays visible to admins only.
 
 ### Comments
 - Admins and the person can comment: on a single entry, as a day note on a whole day, and on a task.

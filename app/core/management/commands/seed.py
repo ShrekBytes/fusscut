@@ -5,7 +5,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from core import rules
-from core.models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Task, User,
+from core.models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Task, TaskComment, User,
                          Workspace)
 
 PASSWORD = "officeportal"
@@ -20,7 +20,7 @@ class Command(BaseCommand):
     help = "Reset the database to sample data (development only)."
 
     def handle(self, *args, **opts):
-        for M in (Activity, EntryComment, DayNote, Attendance, Entry, Task, Holiday, User, Workspace):
+        for M in (Activity, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday, User, Workspace):
             M.objects.all().delete()
         today = rules.today()
         holidays = {}
@@ -61,9 +61,11 @@ class Command(BaseCommand):
             ("T-15", "Clean up customer contacts in ERPNext", farhan, "doing", 50, 5),
             ("T-20", "Reply to Chattogram distributor enquiry", farhan, "done", 100, -8),
         ]:
-            T[code] = Task.objects.create(code=code, title=title, assignee=who, status=st, progress=p,
+            T[code] = Task.objects.create(pk=int(code[2:]), title=title, assignee=who, status=st, progress=p,
                                           due=today + timedelta(days=due), hue=next(hues),
-                                          self_added=code == "T-15")
+                                          created_by=who if code == "T-15" else kamal,
+                                          created=at(back(12 if code < "T-20" else 2), hm("10:00")),
+                                          done_on=today + timedelta(days=due) if st == "done" else None)
 
         pools = {
             nadia: ["Morning check-in with Farhan and Tanvir", "Reviewed warehouse stock report",
@@ -144,6 +146,13 @@ class Command(BaseCommand):
         EntryComment.objects.create(entry=tl, author=kamal, created=at(y, hm("21:02")), text="Thanks for staying late on this.")
         DayNote.objects.create(user=farhan, day=y, author=kamal, created=at(y, hm("20:20")),
                                text="Busy day, well handled. Let's talk about the Rahim Textiles pricing tomorrow.")
+
+        TaskComment.objects.create(task=T["T-22"], author=kamal, created=at(back(2), hm("11:10")),
+                                   text="They want 400 units. Use the new price list and keep the margin above 18%.")
+        TaskComment.objects.create(task=T["T-22"], author=farhan, created=at(y, hm("15:02")),
+                                   text="Got the sizes at the showroom. Quote goes out tomorrow morning.")
+        TaskComment.objects.create(task=T["T-18"], author=nadia, created=at(y, hm("16:31")),
+                                   text="Waiting for their signed contract. They say next week.")
 
         def A(actor, subject, d, m, text, kind=Activity.TASK, **ref):
             a = Activity.objects.create(actor=actor, subject=subject, created=at(d, m), kind=kind, text=text, **ref)

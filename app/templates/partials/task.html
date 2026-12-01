@@ -1,0 +1,40 @@
+{% load portal %}{% with r=v.rights %}<div class="wrap tpage" id="task" style="--tc:{{ t.colour }}">
+<header class="tp-head"><nav class="crumb"><a class="lnk" href="{{ v.back }}">{% ic 'l' 16 %}{{ v.back_label }}</a><span class="tid">{{ t.code }}</span>{% if t.self_added and user.is_admin %}<span class="selft">Self-added</span>{% endif %}</nav>
+{% if v.editing == 'title' %}<form class="tp-form" method="post" action="/tasks/{{ t.pk }}/title/" hx-post="/tasks/{{ t.pk }}/title/" hx-target="#main">{% csrf_token %}<input class="tp-title-in" name="v" value="{% if v.typed is not None %}{{ v.typed }}{% else %}{{ t.title }}{% endif %}" maxlength="200" required aria-label="Task title" autofocus{% if v.err %} aria-invalid="true" aria-describedby="tp-err"{% endif %}>{% if v.err %}<p class="ferr" id="tp-err" role="alert">{{ v.err }}</p>{% endif %}<div class="fbtns"><button class="btn sm">Save</button><a class="btn ghost sm" href="/tasks/{{ t.pk }}/" hx-get="/tasks/{{ t.pk }}/" hx-target="#main" data-act="cancel">Cancel</a></div></form>
+{% else %}<div class="tp-ed"><h1 class="tp-title">{{ t.title }}</h1>{% if 'title' in r %}<a class="ib" href="?edit=title" hx-get="/tasks/{{ t.pk }}/?edit=title" hx-target="#main" aria-label="Edit title" title="Edit">{% ic 'pen' 18 %}</a>{% endif %}</div>{% endif %}
+<p class="tp-cr">Created {{ t.created|date:'j M' }} by {% if t.created_by_id == user.id %}you{% else %}{{ t.created_by.first }}{% endif %}</p></header>
+
+<div class="cols">
+<article class="tp-main">
+<section class="tp-sec" aria-labelledby="tb-h"><h2 class="sh" id="tb-h">Brief</h2>
+{% if v.editing == 'brief' %}<form class="tp-form" method="post" action="/tasks/{{ t.pk }}/brief/" hx-post="/tasks/{{ t.pk }}/brief/" hx-target="#main">{% csrf_token %}<textarea name="v" rows="4" aria-label="Brief" autofocus>{% if v.typed is not None %}{{ v.typed }}{% else %}{{ t.brief }}{% endif %}</textarea><div class="fbtns"><button class="btn sm">Save</button><a class="btn ghost sm" href="/tasks/{{ t.pk }}/" hx-get="/tasks/{{ t.pk }}/" hx-target="#main" data-act="cancel">Cancel</a></div></form>
+{% else %}<div class="tp-ed">{% if t.brief %}<p class="tp-brief">{{ t.brief|linebreaksbr }}</p>{% else %}<p class="tp-brief none">No brief.</p>{% endif %}{% if 'brief' in r %}<a class="ib" href="?edit=brief" hx-get="/tasks/{{ t.pk }}/?edit=brief" hx-target="#main" aria-label="Edit brief" title="Edit">{% ic 'pen' 18 %}</a>{% endif %}</div>{% endif %}</section>
+
+<section class="tp-sec" aria-labelledby="tl-h"><h2 class="sh" id="tl-h">Time logged{% if v.total %}<span>{{ v.total|dur }} · {{ v.n_days }} day{{ v.n_days|pluralize }}</span>{% endif %}</h2>
+{% for g in v.days %}<div class="tg"><div class="tg-d">{% if g.href %}<a class="dtile s d{{ g.wd }}" href="{{ g.href }}" aria-label="Open {{ g.d|longday }}"><b>{{ g.d.day }}</b><span>{{ g.mon }}</span></a>{% else %}<span class="dtile s d{{ g.wd }}"><b>{{ g.d.day }}</b><span>{{ g.mon }}</span></span>{% endif %}<span><b>{{ g.label }}</b><small>{{ g.mins|dur }}</small></span></div>
+<div class="tg-es">{% for e in g.entries %}<div class="tg-e"><span class="t">{{ e.start|t }} – {{ e.end|t }}</span><span class="x">{% if user.is_admin %}{% av e.user 's' %}{% endif %}<span>{{ e.text }}</span></span><span class="n">{{ e.minutes|dur }}</span></div>{% endfor %}</div></div>
+{% empty %}<p class="hint">No time logged yet.{% if t.assignee_id == user.id %} Pick this task when adding an entry on My day.{% endif %}</p>{% endfor %}
+{% if v.more_days %}<p class="hint">and {{ v.more_days }} earlier day{{ v.more_days|pluralize }}</p>{% endif %}</section>
+
+<section class="tp-sec" aria-labelledby="tc-h"><h2 class="sh" id="tc-h">Conversation{% if v.comments %}<span>{{ v.comments|length }}</span>{% endif %}</h2>
+<div class="thread">{% for c in v.comments %}{% include "partials/task_comment.html" %}{% empty %}<p class="hint">No comments yet.</p>{% endfor %}</div>
+<form class="reply nf" method="post" action="/tasks/{{ t.pk }}/comments/" hx-post="/tasks/{{ t.pk }}/comments/" hx-target="#main">{% csrf_token %}<textarea name="t" rows="2" aria-label="Write a comment" placeholder="{% if user.is_admin %}Ask for an update, or leave a note{% else %}Progress, a question, or what is blocking you{% endif %}" required></textarea><div><button class="btn sm">Comment</button></div></form></section>
+</article>
+
+<aside class="rail"><section class="card tp-side" aria-label="Task details">
+<h3>Status</h3>
+{% if 'status' in r %}<form class="tseg" method="post" action="/tasks/{{ t.pk }}/status/" hx-post="/tasks/{{ t.pk }}/status/" hx-target="#main" role="group" aria-label="Status">{% csrf_token %}{% for s in v.statuses %}<button name="v" value="{{ s.k }}" class="st {{ s.k }}" aria-pressed="{{ s.sel|yesno:'true,false' }}">{{ s.label }}</button>{% endfor %}</form>
+{% else %}<p><span class="st {{ t.status }}">{{ t.get_status_display }}</span></p>{% endif %}
+<div class="props">
+{% if v.editing == 'assignee' %}<form class="prop ed" method="post" action="/tasks/{{ t.pk }}/assignee/" hx-post="/tasks/{{ t.pk }}/assignee/" hx-target="#main">{% csrf_token %}<span class="pf-l">Assigned to</span><div class="pf-in"><select name="v" aria-label="Assigned to" autofocus>{% for p in v.people %}<option value="{{ p.pk }}"{% if p == t.assignee %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% if v.err %}<p class="ferr" role="alert">{{ v.err }}</p>{% endif %}<div class="fbtns"><button class="btn sm">Save</button><a class="btn ghost sm" href="/tasks/{{ t.pk }}/" hx-get="/tasks/{{ t.pk }}/" hx-target="#main" data-act="cancel">Cancel</a></div></div></form>
+{% else %}<div class="prop"><span class="pf-l">Assigned to</span><span class="pf-v who">{% av t.assignee 's' %}{{ t.assignee.name }}</span>{% if 'assignee' in r %}<a class="ib" href="?edit=assignee" hx-get="/tasks/{{ t.pk }}/?edit=assignee" hx-target="#main" aria-label="Reassign" title="Reassign">{% ic 'pen' 18 %}</a>{% endif %}</div>{% endif %}
+{% if v.editing == 'due' %}<form class="prop ed" method="post" action="/tasks/{{ t.pk }}/due/" hx-post="/tasks/{{ t.pk }}/due/" hx-target="#main">{% csrf_token %}<span class="pf-l">Due</span><div class="pf-in"><input type="date" name="v" value="{% if v.typed %}{{ v.typed }}{% else %}{{ t.due|date:'Y-m-d' }}{% endif %}" aria-label="Due date" required autofocus>{% if v.err %}<p class="ferr" role="alert">{{ v.err }}</p>{% endif %}<div class="fbtns"><button class="btn sm">Save</button><a class="btn ghost sm" href="/tasks/{{ t.pk }}/" hx-get="/tasks/{{ t.pk }}/" hx-target="#main" data-act="cancel">Cancel</a></div></div></form>
+{% else %}<div class="prop"><span class="pf-l">Due</span><span class="pf-v vcol">{{ t.due|longday }}{% if t.status != 'done' %}{% due t %}{% endif %}</span>{% if 'due' in r %}<a class="ib" href="?edit=due" hx-get="/tasks/{{ t.pk }}/?edit=due" hx-target="#main" aria-label="Edit due date" title="Edit">{% ic 'pen' 18 %}</a>{% endif %}</div>{% endif %}
+</div>
+<div class="tprog"><label for="tp-p">Progress</label><b id="tp-pv">{{ t.progress }}%</b></div>
+{% if 'progress' in r %}<form method="post" action="/tasks/{{ t.pk }}/progress/" hx-post="/tasks/{{ t.pk }}/progress/" hx-trigger="change" hx-target="#main">{% csrf_token %}<input id="tp-p" name="v" type="range" min="0" max="100" step="5" value="{{ t.progress }}" style="--v:{{ t.progress }}%" class="{{ t.status }}"></form>
+{% else %}<span class="pb {{ t.status }}"><i style="width:{{ t.progress }}%"></i></span>{% endif %}
+{% if v.err and not v.editing %}<p class="ferr" role="alert">{{ v.err }}</p>{% endif %}
+{% if v.locked_fields %}<p class="lockline">{% ic 'lock' 16 %}Only an admin can change the title, brief, due date and assignee.</p>{% endif %}
+{% if 'delete' in r %}<form class="tp-del" method="post" action="/tasks/{{ t.pk }}/delete/" hx-post="/tasks/{{ t.pk }}/delete/" hx-confirm="Delete {{ t.code }}? Time logged on it stays on the entries." data-confirm="Delete {{ t.code }}? Time logged on it stays on the entries.">{% csrf_token %}<button class="btn ghost sm danger">{% ic 'bin' 16 %}Delete task</button></form>{% endif %}
+</section></aside></div></div>{% endwith %}
