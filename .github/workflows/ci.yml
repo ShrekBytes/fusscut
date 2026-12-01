@@ -1,0 +1,109 @@
+# Tests every push and pull request; builds the image and checks that it starts. Pushes to main publish
+# ghcr.io/<owner>/<repo>:latest, and a version tag (v1.2.3) publishes :1.2.3 and :1.2 as well.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Django checks
+        run: python manage.py check --fail-level WARNING
+      - name: No model change without its migration
+        run: python manage.py makemigrations --check --dry-run
+      - name: Tests
+        run: python manage.py test core
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUBLISH: ${{ github.event_name != 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build for this runner
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: office-portal:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # The way the install guide runs it: production settings, its own checks, migrations and health check.
+      - name: The image starts and answers
+        run: |
+          docker run -d --name portal -p 8000:8000 \
+            -e PORTAL_SECRET_KEY="$(openssl rand -hex 32)" -e PORTAL_ORIGIN=http://127.0.0.1:8000 \
+            office-portal:ci
+          for _ in $(seq 45); do  # the first health check runs 30 s after the start
+            status=$(docker inspect -f '{{.State.Health.Status}}' portal)
+            [ "$status" = healthy ] && break
+            [ "$(docker inspect -f '{{.State.Running}}' portal)" = true ] || break
+            sleep 2
+          done
+          docker logs portal
+          [ "$status" = healthy ] || { echo "::error::The container did not become healthy ($status)"; exit 1; }
+          curl -fsS -o /dev/null http://127.0.0.1:8000/sign-in/
+          docker exec portal python manage.py superadmin create --email it@example.com --name "CI Check"
+          docker exec portal python manage.py backup > /dev/null
+
+      - name: Image name and tags
+        if: env.PUBLISH == 'true'
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+
+      - if: env.PUBLISH == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish (amd64 and arm64)
+        if: env.PUBLISH == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
