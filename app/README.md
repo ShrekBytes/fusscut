@@ -1,6 +1,6 @@
 # Office Portal
 
-Django + htmx. Built so far: My day, Overview (the admins' roll call for a day, with Updates and Activity), Team log (admins read anyone's day, comment and unlock), Updates, Workspace (the super admin's people, roles and settings) and Profile (details, photo, change password). Other pages are placeholders.
+Django + htmx. Built so far: My day, Overview (the admins' roll call for a day, with Updates and Activity), Team log (admins read anyone's day, comment and unlock), Attendance (your own month; admins Everyone and anyone's month), Updates, Workspace (the super admin's people, roles and settings) and Profile (details, photo, change password). Other pages are placeholders.
 
 ```sh
 cd ~/Documents/company/projectx
@@ -18,6 +18,7 @@ Open http://127.0.0.1:8765 and sign in with password `officeportal` as `farhan@c
 - `core/profile.py`: profile changes (own name, phone, emergency contact, photo; the super admin's email and designation). Photos are re-encoded with Pillow into a 256 px square JPEG with no camera or location data, stored in the database and served only by `/profile/<id>/photo/` to the person and admins.
 - `core/rules.py`: calendar, time parsing, lock rule, late and absent.
 - `core/overview.py`: the Overview roll call: In, Late, Absent and Everyone for a day, one row per active person who logs work (on past days also deactivated people who did something that day), all timelines on one shared time axis.
+- `core/attendance.py`: Attendance. A person's month (tiles In office, Late, Absent, All days; one row per day) and the admins' Everyone view, both judged by `rules.day_status` like the Overview. A deactivated person's record ends on their last worked day. The picked person, month and filter live in the session: the nav link and day rows are boosted and Back restores through htmx, while a plain page load (a refresh) starts again at Everyone, so the pick is never in the address.
 - Feed: every `Activity` has a `kind`. Admins get other people's comments, blocked and self-added tasks and unlocks as Updates (`scope.updates`); everything else, their own actions included, is only in Activity. Admins read the feed on the Overview; employees in the sidebar.
 - Day pages: `views.DayView` renders My day (your own day, editable until it locks) and Team log (an admin reading someone's day, read-only, with comments, Unlock and Lock again). Comments and day notes are changed only by their author, at any time.
 - `core/middleware.py`: first sign-in with a temporary password goes to Choose your password before anything else; the Workspace 12/24-hour setting applies to every time shown.

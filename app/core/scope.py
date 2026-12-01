@@ -4,6 +4,8 @@ Every view gets its rows through these helpers, never through Model.objects dire
 someone may not see raises Http404, so another person's data is indistinguishable from data that
 does not exist.
 """
+from datetime import date
+
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -102,6 +104,10 @@ def holidays():
     return set(Holiday.objects.values_list("day", flat=True))
 
 
+def holiday_names():
+    return dict(Holiday.objects.values_list("day", "name"))
+
+
 def holiday_name(day):
     return Holiday.objects.filter(day=day).values_list("name", flat=True).first()
 
@@ -168,6 +174,60 @@ def roll_call_people(day):
               | Q(attendance__day=day, attendance__time_out__isnull=False))
     left = User.objects.filter(worked, is_active=False, logs_work=True)
     return User.objects.filter(Q(pk__in=people) | Q(pk__in=left)).order_by("name")
+
+
+def _worked_between(first, last):
+    """People who did something in [first, last]: a live entry or a typed office time."""
+    return (Q(entries__day__range=(first, last), entries__deleted_at__isnull=True)
+            | Q(attendance__day__range=(first, last), attendance__time_in__isnull=False)
+            | Q(attendance__day__range=(first, last), attendance__time_out__isnull=False))
+
+
+# ---------- Attendance ----------
+
+def require_attendance(viewer):
+    """Attendance is for people who log work (their own month) and admins (everyone's)."""
+    if not (viewer.is_authenticated and (viewer.logs_work or viewer.is_admin)):
+        raise Http404
+
+
+def attendance_person(viewer, pk):
+    """Whose month: an employee only their own; admins anyone who logs work, deactivated people included."""
+    require_attendance(viewer)
+    if viewer.is_admin:
+        return get_object_or_404(User, pk=pk, logs_work=True)
+    if pk == viewer.pk and viewer.logs_work:
+        return viewer
+    raise Http404
+
+
+def attendance_people(viewer, first, last):
+    """Who the admins' Everyone view lists for a month: everyone active who logs work (for months that have
+    started), and deactivated people who did something that month. Nobody shows in months after they left."""
+    require_admin(viewer)
+    people = loggers() if first <= rules.today() else User.objects.none()
+    left = User.objects.filter(_worked_between(first, last), is_active=False, logs_work=True)
+    return User.objects.filter(Q(pk__in=people) | Q(pk__in=left)).order_by("name")
+
+
+def last_worked_day(viewer, person):
+    """A deactivated person's last day with an entry or office time: their record ends there, so the days
+    after they left never count as absent. None for active people, whose record runs to today."""
+    if person.is_active:
+        return None
+    days = [entries(viewer).filter(user=person).order_by("-day").values_list("day", flat=True).first(),
+            attendance(viewer).filter(user=person).filter(Q(time_in__isnull=False) | Q(time_out__isnull=False))
+            .order_by("-day").values_list("day", flat=True).first()]
+    days = [d for d in days if d]
+    return max(days) if days else date.min
+
+
+def first_record_day(viewer):
+    """The earliest day with an entry or office time the viewer may see: how far back the months go."""
+    days = [entries(viewer).order_by("day").values_list("day", flat=True).first(),
+            attendance(viewer).order_by("day").values_list("day", flat=True).first()]
+    days = [d for d in days if d]
+    return min(days) if days else rules.today()
 
 
 def team_person(viewer, pk):

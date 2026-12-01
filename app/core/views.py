@@ -14,6 +14,7 @@ from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
 from . import rules, scope
+from . import attendance as att
 from .models import Activity, Attendance, DayNote, Entry, EntryComment
 from .overview import RollCall
 
@@ -302,6 +303,26 @@ def my_day(request, day=None):
     if d > rules.today():
         return redirect("my_day", day=rules.today().isoformat())
     return page(request, day_ctx(request, d, cal=request.GET.get("cal")))
+
+
+# ---------- Attendance ----------
+
+def attendance(request):
+    """A person's month, or for admins Everyone. The pick (person, month, filter) is kept in the session while
+    moving around the app: the nav link and the day rows are boosted, and Back restores through htmx. A plain
+    page load (a refresh, a typed address) starts again at Everyone, so the pick is never in the address."""
+    scope.require_attendance(request.user)
+    h = request.headers
+    back = h.get("HX-Boosted") or h.get("HX-History-Restore-Request")
+    partial = h.get("HX-Request") and not back
+    saved = request.session.get("att", {}) if back or partial else {}
+    if partial:
+        pick = att.Pick(request.user, **{k: request.GET.get(k, saved.get(k)) for k in ("p", "m", "f")})
+    else:
+        pick = att.Pick(request.user, **saved, strict=False)
+    request.session["att"] = pick.state()
+    ctx = {"v": att.Page(pick), "nav": "attendance", **side_ctx(request.user)}
+    return render(request, "partials/att.html" if partial else "attendance.html", ctx)
 
 
 # ---------- entries ----------

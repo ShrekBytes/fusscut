@@ -171,7 +171,9 @@ a.ib{text-decoration:none}  /* a link that looks like an icon button (Overview p
 /* ============ Pill ============ */
 /* Absent; never a border */
 .pill{display:inline-block;padding:1px 9px;border-radius:var(--r-pill);font-size:var(--t-label);font-weight:500;white-space:nowrap}
-.pill.abs{background:var(--absent-wash);color:var(--absent)}
+.pill:is(.abs,.absent){background:var(--absent-wash);color:var(--absent)}
+.pill.late{background:var(--warm-wash);color:var(--warm)}
+.pill:is(.weekend,.holiday){background:var(--bubble);color:var(--muted-ink)}
 
 /* ============ Screen readers only ============ */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -183,6 +185,7 @@ a.ib{text-decoration:none}  /* a link that looks like an icon button (Overview p
 .av.p2{--c:var(--hue-clay);color:var(--ink)}
 .av.p3{--c:var(--hue-violet)}
 .av.p4{--c:var(--hue-ochre);color:var(--ink)}
+.av.all{background:var(--soft-surface);color:var(--muted-ink)}  /* Everyone */
 .av.own{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .av.s{width:26px;height:26px;font-size:var(--t-initials)}
 .av.xl{width:72px;height:72px;font-size:var(--t-lead)}
@@ -327,16 +330,16 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 
 /* ============ Person picker (Team log) ============ */
 .ptabs{display:flex;flex-wrap:wrap;gap:var(--s-sm);margin-bottom:18px}
-.ptabs a{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px var(--s-lg) 6px var(--s-sm);border:1px solid var(--rule);border-radius:var(--r-control);background:var(--paper);color:var(--ink);line-height:1.2;text-decoration:none}
-.ptabs a small{display:block;color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
-.ptabs a:not([aria-current]):hover{border-color:var(--hover-edge);background:var(--hover-tint)}
-.ptabs a[aria-current=page]{background:var(--accent-wash);border-color:var(--accent-edge)}
+.ptabs :is(a,button){display:flex;align-items:center;gap:10px;min-height:46px;padding:6px var(--s-lg) 6px var(--s-sm);border:1px solid var(--rule);border-radius:var(--r-control);background:var(--paper);color:var(--ink);line-height:1.2;text-decoration:none}
+.ptabs :is(a,button) small{display:block;color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
+.ptabs :is(a:not([aria-current]),button:not([aria-pressed=true])):hover{border-color:var(--hover-edge);background:var(--hover-tint)}
+.ptabs :is(a[aria-current=page],button[aria-pressed=true]){background:var(--accent-wash);border-color:var(--accent-edge)}
 /* phones: one row that scrolls sideways, never wraps */
 @media(max-width:760px){
   .ptabs{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(-1 * var(--page-side));padding:0 var(--page-side) 2px;scrollbar-width:none}
   .ptabs::-webkit-scrollbar{display:none}
-  .ptabs a{flex:none;min-height:44px;padding:6px 14px 6px 6px}
-  .ptabs a small{font-size:var(--t-small)}
+  .ptabs :is(a,button){flex:none;min-height:44px;padding:6px 14px 6px 6px}
+  .ptabs :is(a,button) small{font-size:var(--t-small)}
 }
 
 /* ============ Overview (admins): the roll call ============ */
@@ -396,6 +399,58 @@ a.rc-row:hover{background:var(--hover-tint)}
 }
 /* Updates and Activity, in the rail */
 .ovfeed .sfeed{--feed-pad:0px;margin:0;overflow:visible}
+
+/* ============ Attendance ============ */
+/* the month between the arrows; tiles and person picker are the Overview's and Team log's */
+.amon{min-width:8.5em;font-size:var(--t-body-s);font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.rc-t .stk.none{white-space:nowrap}  /* "usual 9:05 am" */
+/* day list and Everyone: one compact row each, a hairline between; a row with something in it opens */
+.alist{margin-bottom:var(--s-xl)}
+.alist .calm{padding:var(--s-lg) 0}
+.alist .sh span{font-weight:400}
+.al-row,.al-head{display:grid;grid-template-columns:minmax(120px,1.3fr) minmax(110px,1.2fr) minmax(80px,1fr) 5.5em 5.5em;gap:var(--s-lg);align-items:center;padding:10px var(--s-md);border-top:1px solid var(--hairline);color:inherit;text-decoration:none;font-size:var(--t-ui);font-variant-numeric:tabular-nums}
+.al-row.sum,.al-head.sum{grid-template-columns:minmax(170px,1.6fr) repeat(5,minmax(70px,1fr))}
+.al-head{padding-block:var(--s-xs) 6px;border-top:0;color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
+button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);background:none;font:inherit;font-size:var(--t-ui);text-align:left;cursor:pointer}
+:is(a,button).al-row:hover{background:var(--hover-tint)}
+.alist .n{text-align:right;white-space:nowrap}
+.alist .n small{color:var(--muted-ink);font-size:var(--t-label)}
+.alist .n.w{color:var(--warm);font-weight:600}
+.alist .n.r{color:var(--absent);font-weight:600}
+.al-d{display:flex;align-items:center;gap:var(--s-md);font-weight:500}
+.al-d small{display:block;color:var(--muted-ink);font-size:var(--t-label);font-weight:400}
+.dtile.s{width:40px;height:42px;border-radius:var(--r-field);box-shadow:none}
+.dtile.s b{font-size:var(--t-body-s)}
+.dtile.s span{margin-top:1px;font-size:var(--t-small);letter-spacing:.04em}
+.dtile.s span::before{width:5px;height:5px}
+.al-v em{font-style:normal;font-weight:500;white-space:nowrap}
+.al-v em.lt{color:var(--warm)}
+.al-v em.mu{color:var(--muted-ink);font-weight:400}
+.al-v .pill{margin-left:var(--s-xs)}
+.al-rest{grid-column:2/-1;display:flex;align-items:center;gap:var(--s-sm)}
+.al-rest em{color:var(--muted-ink);font-style:normal}
+.al-row:is(.weekend,.holiday){background:var(--weekend-paper)}
+.al-row:is(.weekend,.holiday) .dtile{background:transparent}
+.al-row:is(.weekend,.holiday,.absent) .al-d>span:last-child{color:var(--muted-ink);font-weight:400}
+.al-tot{border-top-color:var(--rule);font-weight:600}
+.al-tot .al-d{grid-column:1/4}
+@media(max-width:900px){.al-row.sum,.al-head.sum{grid-template-columns:minmax(150px,1.4fr) repeat(5,minmax(60px,1fr))}}
+/* phones: no header; each value carries its own small label */
+@media(max-width:760px){
+  .al-head{display:none}
+  .al-row{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);grid-template-areas:"d i o" "d m l";align-items:start;gap:6px var(--s-md);padding:var(--s-md) var(--s-xs)}
+  .al-d{grid-area:d;align-self:start}
+  .al-d>span:last-child{display:none}  /* the weekday: the tile's dot and the day number are enough */
+  .al-v[data-l=In]{grid-area:i}.al-v[data-l=Out]{grid-area:o}.al-v[data-l="In office"]{grid-area:m}.al-v[data-l=Logged]{grid-area:l}
+  .al-v::before,.al-row.sum .n::before{content:attr(data-l);display:block;color:var(--muted-ink);font-size:var(--t-small);font-weight:400}
+  .alist .n{text-align:left}
+  .al-v .pill{display:table;margin:2px 0 0}
+  .al-rest{grid-column:2/-1;grid-row:1/3;align-self:center}
+  .al-tot{grid-template-areas:"d m l"}
+  .al-tot .al-d{grid-column:auto}
+  .al-row.sum{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:none}
+  .al-row.sum .rc-p{grid-area:auto;grid-column:1/-1}
+}
 
 /* ============ Columns: work log and rail ============ */
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:40px;align-items:start}

@@ -20,7 +20,7 @@ urlpatterns = [
     path("entries/<int:pk>/comments/", views.comment_add, name="comment_add"),
     path("entries/<int:pk>/seen/", views.comments_seen, name="comments_seen"),
     path("my-tasks/", views.soon, {"nav": "my-tasks"}),
-    path("attendance/", views.soon, {"nav": "attendance"}),
+    path("attendance/", views.attendance, name="attendance"),
     path("updates/", views.updates, name="updates"),
     path("team-log/", views.team_log, name="team_log_start"),
     path("team-log/<int:pk>/<str:day>/", views.team_log, name="team_log"),
