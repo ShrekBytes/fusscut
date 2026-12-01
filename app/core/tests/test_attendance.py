@@ -120,7 +120,7 @@ class PersonsMonth(Base):
         self.assertEqual([said[n] for n in (1, 2, 3, 4, 5)], ["in", "in", "in", "in", "Absent"])
         self.assertEqual(said[6], "in")  # came in on a Friday: its own day, not Weekend
         self.assertEqual([said[n] for n in (7, 13, 14, 27, 28)], ["Weekend"] * 5)
-        self.assertEqual(said[26], "Holiday")
+        self.assertEqual(said[26], "Independence Day")  # a holiday's pill says its name
         self.assertEqual(list(said.values()).count("Absent"), 18)
 
     def test_holidays_and_weekends_are_never_absent_or_late(self):

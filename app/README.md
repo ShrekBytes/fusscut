@@ -1,6 +1,6 @@
 # Office Portal
 
-Django + htmx. Built so far: My day, Overview (the admins' roll call for a day, with Updates and Activity), Team log (admins read anyone's day, comment and unlock), Attendance (your own month; admins Everyone and anyone's month), Tasks and My tasks (with each task's own page, the New task composer and CSV export in Workspace), Updates, Workspace (the super admin's people, roles and settings) and Profile (details, photo, change password).
+Django + htmx. Built so far: My day, Overview (the admins' roll call for a day, with Updates and Activity), Team log (admins read anyone's day, comment and unlock), Attendance (your own month; admins Everyone and anyone's month), Tasks and My tasks (with each task's own page, the New task composer and CSV export in Workspace), Updates, Workspace (the super admin's people, roles and settings; other admins see only its People list) and Profile (details, photo, change password).
 
 Free software under the AGPL-3.0 (`LICENSE` at the repo root). Each office runs its own install; its name, time zone, weekend days and first day of the week are Workspace settings, never code.
 
@@ -19,8 +19,8 @@ New install (empty database): `manage.py migrate`, then `manage.py superadmin cr
 Open http://127.0.0.1:8765 and sign in with password `officeportal` as `farhan@company.example` (employee; also nadia@, tanvir@), `walid@company.example` (super admin, logs work) or `kamal@company.example` (admin, does not log work, so lands on the Overview).
 
 - `core/scope.py`: the only place that decides who sees or changes what, including who may open admin pages and Workspace. Views never query models directly.
-- `core/workspace.py`: every super admin action (people, roles, handover, settings, holidays). Each checks `scope.require_super_admin` first, so anyone else gets 404.
-- `core/profile.py`: profile changes (own name, phone, emergency contact, photo; the super admin's email and designation). Photos are re-encoded with Pillow into a 256 px square JPEG with no camera or location data, stored in the database and served only by `/profile/<id>/photo/` to the person and admins, never cached. Admins open a person's profile from their Team log.
+- `core/workspace.py`: every super admin action (people, roles, handover, settings, holidays). Each checks `scope.require_super_admin` first, so anyone else gets 404. Other admins may read the active people (`workspace.people`), with no actions or settings.
+- `core/profile.py`: profile changes (own name, phone, emergency contact, photo; the super admin's email and designation). Photos are re-encoded with Pillow into a 256 px square JPEG with no camera or location data, stored in the database and served only by `/profile/<id>/photo/` to the person and admins, never cached. Admins open a person's profile from Workspace's People list.
 - `core/tasks.py`: every change to a task (create, edit, reassign, status, progress, delete) and its conversation, each checked against `scope.task_rights` first. Admins may change anything; the assignee changes status and progress, and everything but the assignee on a task they added themselves. Deleting a task keeps the entries logged against it (they lose the link). A task's ID is `T-<pk>`, never reused.
 - `core/task_views.py`: Tasks (admins), My tasks, the task page (pencil edits through `?edit=`) and the composer (a dialog, or `/tasks/new/` without script).
 - `core/export.py`: the admins' CSV files (`/export/work-log.csv`, `/export/tasks.csv`), deactivated people included, UTF-8 with a byte order mark so spreadsheets read every script, and formula-like text kept as text.

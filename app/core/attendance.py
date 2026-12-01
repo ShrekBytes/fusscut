@@ -205,7 +205,15 @@ class Page:
         r = self.record
         return [{"key": k, "label": FILTERS[k], "n": r.count(k), "of": r.of if k == "in" else None,
                  "usual": r.usual_in if k == "in" else None, "url": self.pick.url(f=k), "sel": k == self.f,
-                 "tone": {"late": "w", "absent": "r"}.get(k, "") if r.count(k) else ""} for k in FILTERS]
+                 "tone": {"late": "w", "absent": "r"}.get(k, "") if r.count(k) else "",
+                 "chips": self.chips(k)} for k in FILTERS]
+
+    def chips(self, k):
+        """Late and Absent tiles name their days, newest first: up to four, then "+n"."""
+        if k not in ("late", "absent"):
+            return None
+        days = [d.d for d in reversed(self.record.groups[k])]
+        return {"days": days[:4], "more": max(len(days) - 4, 0)}
 
     @property
     def rows(self):
