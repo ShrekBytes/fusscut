@@ -141,7 +141,7 @@ document.addEventListener('change', ev => { const t = ev.target, pm = t.closest(
   const r = pm.querySelector('input[type=radio]:checked'); if (!r) return; const sm = pm.querySelector('summary');
   if (r.name === 'to') { sm.querySelector('.av')?.replaceWith(Object.assign(r.parentNode.querySelector('.av').cloneNode(true), { className: r.parentNode.querySelector('.av').className.replace(/\bs\b/, 'xs') })); sm.querySelector('.pv').textContent = r.dataset.l }
   else { const v = r.value === 'x' ? pm.querySelector('input[type=date]').value : null;
-    sm.querySelector('.pv').textContent = v ? `Due ${new Date(v + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')}` : r.dataset.l }
+    sm.querySelector('.pv').textContent = v ? `Due ${new Date(v + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' }).replace(',', '')}` : r.dataset.l }
   if (t.type === 'radio' && t.value !== 'x') pm.open = false });
 document.addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; const d = document.querySelector('details.pm[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); ev.stopPropagation() } }, true);
 /* the progress value follows the slider; the change is saved when you let go */

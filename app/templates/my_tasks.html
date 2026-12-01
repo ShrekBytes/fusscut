@@ -2,8 +2,8 @@
 {% block title %}My tasks · {{ brand }}{% endblock %}
 {% block main %}<div class="wrap" id="mytasks">
 <header class="vh"><div><h1>My tasks</h1></div><a class="btn" href="/tasks/new/?next=/my-tasks/" data-act="newtask">{% ic 'plus' 18 %}New task</a></header>
-{% for g in groups %}<section class="tk-list mine" aria-labelledby="g{{ forloop.counter }}"><h2 class="sh" id="g{{ forloop.counter }}">{{ g.label }}<span>{{ g.tasks|length }}</span></h2>
-{% if forloop.first %}{% include "partials/task_head.html" with logged=True %}{% endif %}{% for t in g.tasks %}{% include "partials/task_row.html" with logged=True %}{% endfor %}</section>
+{% for g in groups %}<section class="tgroup" aria-labelledby="g{{ forloop.counter }}"><h2 class="sh" id="g{{ forloop.counter }}">{{ g.label }}<span>{{ g.tasks|length }}</span></h2>
+<div class="tgrid">{% for t in g.tasks %}{% include "partials/task_card.html" %}{% endfor %}</div></section>
 {% empty %}<p class="calm">Nothing open. Add a task for yourself with New task.</p>{% endfor %}
-{% if done %}<details class="tk-done"><summary class="sh">{% ic 'down' 16 %}Done<span>{{ done|length }}</span></summary><section class="tk-list mine" aria-label="Done">{% for t in done %}{% include "partials/task_row.html" with logged=True %}{% endfor %}</section></details>{% endif %}
+{% if done %}<details class="tk-done"><summary class="sh">{% ic 'down' 16 %}Done<span>{{ done|length }}</span></summary><div class="tgrid" aria-label="Done">{% for t in done %}{% include "partials/task_card.html" %}{% endfor %}</div></details>{% endif %}
 {% include "partials/composer.html" with dialog=True %}</div>{% endblock %}

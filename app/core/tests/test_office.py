@@ -84,7 +84,7 @@ class Pages(TestCase):
         strip = html.split('class="days"')[1].split("</div>")[0]
         labels = re.findall(r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+", strip)
         self.assertEqual(labels[0], "Mon")
-        self.assertIn("Sat 5, weekend", strip)  # Saturday is off here
+        self.assertIn("Sat 05, weekend", strip)  # Saturday is off here
         self.assertNotIn("Fri 4, weekend", strip)  # Friday is a working day here
         self.assertIn('<span class="mw">M</span>', html.split('class="mg"')[1][:40])
 

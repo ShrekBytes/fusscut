@@ -32,6 +32,10 @@ colors:
   hue-sage: "oklch(.64 .07 150)"
   hue-steel: "oklch(.58 .055 235)"
   hue-rest: "oklch(.75 .01 280)"
+  av-teal: "oklch(.55 .075 195)"
+  av-clay: "oklch(.55 .085 60)"
+  av-violet: "oklch(.54 .095 300)"
+  av-ochre: "oklch(.55 .085 80)"
   bubble: "#f3f3f6"
   track: "#ebebf0"
   timeline: "#dfe1ee"
@@ -191,7 +195,7 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 - **Muted Brick** (blocked, blocked-wash): the Blocked task status, errors and overdue. It is a muted red, never a bright one.
 
 ### Tertiary
-- **Identity hues** (hue-teal, hue-plum, hue-ochre, hue-violet, hue-clay, hue-sage, hue-steel): one per task swatch, assigned in order, and one per person avatar (a person's colour class p1 to p4 picks teal, clay, violet and ochre). Avatar initials are ink or white, whichever reads better on the hue: ink on teal, clay and ochre, white on violet. Weekday dots use the same family (d0 Sunday to d6 Saturday), with hue-rest on the office's weekend days, whichever they are.
+- **Identity hues** (hue-teal, hue-plum, hue-ochre, hue-violet, hue-clay, hue-sage, hue-steel): one per task swatch, assigned in order, Avatars use the same hues a step darker (av-teal, av-clay, av-violet, av-ochre; a person's colour class p1 to p4 picks them in that order) so their initials are always white, as on the prototype. Weekday dots use the same family (d0 Sunday to d6 Saturday), with hue-rest on the office's weekend days, whichever they are.
 - **Status inks** (status-todo, status-doing, status-done): the shaped status icons for To do, In progress and Done.
 
 ### Neutral
@@ -225,6 +229,7 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 - **Title** (600, 15 px): section headings inside a page and side-card headings, such as "Office time".
 - **Body** (400, 16 px, line-height 1.5): entry text, comments and form fields (16 px on phones so iOS does not zoom).
 - **UI** (500, 14 px): buttons, navigation, tabs, menus.
+- **Dates:** the day of the month is always two digits (01 Dec, Tue 01, 09), in date tiles, the week strip, the calendar and running text.
 - **Label** (400, 13 px): times, durations, captions, chips and pills. 12 px for the smallest calendar and strip labels; 11 px only for avatar initials.
 
 ### Named Rules
@@ -236,6 +241,7 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 
 - The app is a left sidebar (272 px, 236 px in narrow windows, resizable) and a main column. On phones the sidebar becomes a slim top bar and navigation moves to a bottom tab bar.
 - Main content: top padding clamp(24px, 3.2vw, 44px), side padding clamp(16px, 3.2vw, 48px), max width 1240 px. Every page uses these exact values.
+- Lists of days (Attendance, a task's Time logged, Team log search) use the small date tile with no weekday dot, and a weekend row stays white; only its tile goes grey.
 - Day pages share one navigation pattern: a date tile beside the page title, a seven-day week strip (starting on the office's first day of the week, its weekend days marked Weekend), and a month calendar in the right rail.
 - Two columns on desktop: the work column and a right rail of side cards. Below 1100 px the rail drops beneath; below 760 px it is the phone layout.
 - The week strip always fits the full week, on phones too, with no sideways scrolling. Person chips on phones scroll sideways in one row and never wrap.
@@ -258,7 +264,7 @@ Nearly flat. Depth comes from tonal layering (white paper, a slightly darker sid
 - **Toast** (`box-shadow: 0 8px 24px rgba(27,27,31,.2)`): the dark toast at the bottom of the screen.
 
 ### Named Rules
-**The No Card Dump Rule.** Never a grey canvas of identical white bordered cards. The canvas is white; cards are used only for the right-hand rail and for entry rows, and never nested.
+**The No Card Dump Rule.** Never a grey canvas of identical white bordered cards. The canvas is white; cards are used only for the right-hand rail, entry rows, the task cards on My tasks (an employee has only a few tasks) and the Workspace's settings panels, and never nested.
 
 ## Shapes
 

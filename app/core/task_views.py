@@ -277,6 +277,11 @@ def my_tasks(request):
     """Your own tasks, in progress first; done ones folded away."""
     me = request.user
     ts = with_logged(me, scope.tasks(me).filter(assignee=me).select_related("assignee", "created_by"))
+    last = {}  # each card shows the latest comment the viewer may read, as on the task page
+    for c in scope.task_comments(me).filter(task__in=ts).select_related("author").order_by("created", "pk"):
+        last[c.task_id] = c
+    for t in ts:
+        t.last_comment = last.get(t.pk)
     groups = [{"label": label, "tasks": [t for t in ts if t.status == k]}
               for k, label in (("doing", "In progress"), ("blocked", "Blocked"), ("todo", "To do"))]
     ctx = {"groups": [g for g in groups if g["tasks"]], "done": [t for t in ts if t.status == "done"],

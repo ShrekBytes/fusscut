@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 from . import rules, scope
 from . import attendance as att
 from .models import COMMENT_MAX, TOO_LONG, Activity, Attendance, DayNote, Entry, EntryComment
-from .overview import RollCall, open_tasks
+from .overview import FILTERS, RollCall, open_tasks
 
 FEED_PAGE = 4  # sidebar
 UPDATES_PAGE = 10  # the Updates page
@@ -156,7 +156,7 @@ class DayView:
         for d in days:
             m = mins.get(d, 0)
             off = rules.is_off(d, self.holidays)
-            out.append({"d": d, "label": f"{rules.WS[d.weekday()]} {d.day}", "dcls": rules.day_cls(d), "mins": m,
+            out.append({"d": d, "label": f"{rules.WS[d.weekday()]} {d.day:02d}", "dcls": rules.day_cls(d), "mins": m,
                         "fut": d > self.today, "we": off and not m, "sel": d == self.day, "td": d == self.today,
                         "tag": "Holiday" if d in self.holidays else "Weekend"})
         return out
@@ -287,10 +287,30 @@ def overview(request, day=None):
     d = parse_day(day) if day else rules.today()
     if d > rules.today():
         return redirect("overview")
-    v = RollCall(request.user, d, f=request.GET.get("f"), cal=cal_month(request.GET.get("cal"), d))
-    ctx = {"v": v, "nav": "overview", "open": open_tasks(request.user), "next": "/overview/", **side_ctx(request.user),
+    return overview_page(request, d, request.GET.get("f"), request.GET.get("open"), cal=request.GET.get("cal"))
+
+
+def overview_page(request, d, f, open_pk, open_entry=None, cal=None):
+    """The roll call; `open_pk` expands one person's row into their day's entries, read-only with comments,
+    as on Team log (the same DayView, so the same scope)."""
+    v = RollCall(request.user, d, f=f, cal=cal_month(cal, d))
+    pday = None
+    for r in v.rows:
+        r.open = str(r.user.pk) == str(open_pk)
+        if r.open:
+            pday = DayView(request.user, d, person=r.user, open_entry=open_entry)
+    ctx = {"v": v, "pday": pday, "nav": "overview", "open": open_tasks(request.user), "next": "/overview/",
+           **side_ctx(request.user),
            "feed": feed_ctx(request.user, request.GET.get("tab", "up"), request.GET.get("p", 1), UPDATES_PAGE)}
     return render(request, "partials/overview.html" if is_htmx(request) else "overview.html", ctx)
+
+
+def _from_overview(request):
+    """A comment change made inside an expanded Overview row: the Overview filter to return to, or None."""
+    if (request.GET.get("in") or request.POST.get("in")) != "ov":
+        return None
+    f = request.GET.get("f") or request.POST.get("f")
+    return f if f in FILTERS else "in"
 
 
 @logs_work_only
@@ -468,20 +488,42 @@ def team_log(request, pk=None, day=None):
     d = parse_day(day)
     if d > rules.today():
         return redirect("team_log", pk=person.pk, day=rules.today().isoformat())
-    return page(request, team_ctx(request, person, d, cal=request.GET.get("cal")))
+    ctx = team_ctx(request, person, d, cal=request.GET.get("cal"))
+    q = request.GET.get("q", "").strip()[:100]
+    if q:
+        ctx["search"] = team_search(request.user, person, q)
+    return page(request, ctx)
+
+
+SEARCH_MAX = 200  # entries shown for one search, newest first
+
+
+def team_search(viewer, person, q):
+    """The person's entries, on any day, whose text contains `q` (any case), grouped by day."""
+    found = list(scope.entries(viewer).filter(user=person, text__icontains=q).select_related("task")
+                 .order_by("-day", "start")[:SEARCH_MAX + 1])
+    shown, days = found[:SEARCH_MAX], {}
+    for e in shown:
+        days.setdefault(e.day, []).append(e)
+    return {"q": q, "n": len(shown), "more": len(found) > SEARCH_MAX,
+            "days": [{"d": d, "label": rules.WD[d.weekday()], "mon": rules.MO[d.month - 1],
+                      "mins": sum(e.minutes for e in es), "entries": es} for d, es in days.items()]}
 
 
 @require_POST
 def team_comment(request, pk):
     e = scope.team_entry(request.user, pk)
     text = request.POST.get("t", "").strip()
+    ov = _from_overview(request)
+    back = (lambda: overview_page(request, e.day, ov, e.user.pk, open_entry=e.id)) if ov else (
+        lambda: page(request, team_ctx(request, e.user, e.day, open_entry=e.id)))
     if len(text) > COMMENT_MAX:
-        return toast(page(request, team_ctx(request, e.user, e.day, open_entry=e.id)), TOO_LONG)
+        return toast(back(), TOO_LONG)
     if text:
         own = e.user == request.user
         EntryComment.objects.create(entry=e, author=request.user, text=text, seen=own)
         log(request.user, e.user, Activity.COMMENT, "commented on {whose} entry", entry=e, day=e.day)
-    return toast(page(request, team_ctx(request, e.user, e.day, open_entry=e.id)), "Comment added")
+    return toast(back(), "Comment added")
 
 
 @require_POST
@@ -516,13 +558,18 @@ def team_relock(request, pk, day):
 # ---------- changing your own comment or day note (any time, never locked) ----------
 
 def _in_team(request):
-    return request.GET.get("in") == "team" or request.POST.get("in") == "team"
+    return (request.GET.get("in") or request.POST.get("in")) in ("team", "ov")
+
+
+def _bubble(request, c, **kw):
+    """One comment bubble, keeping where it sits (My day, Team log, or an expanded Overview row)."""
+    return render(request, "partials/comment.html", {"c": c, "team": _in_team(request), "ovf": _from_overview(request), **kw})
 
 
 def comment_view(request, pk):
     """One comment bubble: Cancel from its edit form."""
     c = scope.own_comment(request.user, pk)
-    return render(request, "partials/comment.html", {"c": c, "team": _in_team(request)})
+    return _bubble(request, c)
 
 
 def comment_edit(request, pk):
@@ -530,13 +577,12 @@ def comment_edit(request, pk):
     if request.method == "POST":
         text = request.POST.get("t", "").strip()
         if not text or len(text) > COMMENT_MAX:
-            return render(request, "partials/comment.html", {"c": c, "team": _in_team(request), "editing": True,
-                                                             "err": TOO_LONG if text else "Write something, or delete the comment."})
+            return _bubble(request, c, editing=True, err=TOO_LONG if text else "Write something, or delete the comment.")
         if text != c.text:
             c.text, c.edited = text, timezone.now()
             c.save(update_fields=["text", "edited"])
-        return toast(render(request, "partials/comment.html", {"c": c, "team": _in_team(request)}), "Comment saved")
-    return render(request, "partials/comment.html", {"c": c, "team": _in_team(request), "editing": True})
+        return toast(_bubble(request, c), "Comment saved")
+    return _bubble(request, c, editing=True)
 
 
 @require_POST
@@ -544,7 +590,10 @@ def comment_delete(request, pk):
     c = scope.own_comment(request.user, pk)
     e = c.entry
     team = day_page_for(request, e.user, _in_team(request))
+    ov = _from_overview(request)
     c.delete()
+    if ov:
+        return toast(overview_page(request, e.day, ov, e.user.pk, open_entry=e.id), "Comment deleted")
     return toast(day_page(request, e.user, e.day, team, open_entry=e.id), "Comment deleted")
 
 
