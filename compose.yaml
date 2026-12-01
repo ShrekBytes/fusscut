@@ -1,8 +1,9 @@
 # Office Portal for one office. Settings: copy .env.example to .env first (see README.md).
 services:
   portal:
-    build: .
-    image: office-portal
+    # The published image (built and tested by CI). PORTAL_VERSION in .env pins a release, e.g. 1.2.
+    image: ghcr.io/shrekbytes/office-portal:${PORTAL_VERSION:-latest}
+    build: .  # used only with `--build`: runs this checkout instead
     restart: unless-stopped
     env_file: .env
     volumes:
