@@ -58,7 +58,7 @@ typography:
     letterSpacing: "-0.02em"
   title:
     fontFamily: "IBM Plex Sans, Noto Sans Bengali, system-ui, sans-serif"
-    fontSize: "15px"
+    fontSize: "16px"
     fontWeight: 600
     lineHeight: 1.25
   body:
@@ -226,11 +226,12 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 ### Hierarchy
 - **Display** (600, 40 px, line-height 1): the day's logged total in the page header.
 - **Headline** (600, 32 px desktop and 26 px phone, line-height 1.1): page and task titles.
-- **Title** (600, 15 px): section headings inside a page and side-card headings, such as "Office time".
+- **Title** (600, 16 px): section headings inside a page and side-card headings, such as "Office time", and task card titles; the counts and links beside a heading are 14 px.
+- **Rows** (15 px): the text of table and list rows (Tasks, Attendance days, Time logged, People, Holidays), settings labels (500) and profile values (500).
 - **Body** (400, 16 px, line-height 1.5): entry text, comments and form fields (16 px on phones so iOS does not zoom).
 - **UI** (500, 14 px): buttons, navigation, tabs, menus.
 - **Dates:** the day of the month is always two digits (01 Dec, Tue 01, 09), in date tiles, the week strip, the calendar and running text.
-- **Label** (400, 13 px): times, durations, captions, chips and pills. 12 px for the smallest calendar and strip labels; 11 px only for avatar initials.
+- **Label** (400, 13 px): times, durations, captions, chips, pills, the Self-added tag and profile field names. 12 px for the smallest calendar and strip labels; 11 px only for avatar initials.
 
 ### Named Rules
 **The Ten Sizes Rule.** Only these sizes exist: 12, 13, 14, 15, 16, 18, 22, 26, 32, 40 (11 for initials). Every size is a token; a literal pixel font size is a bug. The tokens are `--t-small` 12, `--t-label` 13, `--t-ui` 14, `--t-body-s` 15, `--t-body` 16, `--t-lead` 18, `--t-subhead` 22, `--t-headline-s` 26, `--t-headline` 32, `--t-display` 40 and `--t-initials` 11.
