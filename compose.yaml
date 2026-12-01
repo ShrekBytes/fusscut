@@ -1,0 +1,21 @@
+# Office Portal for one office. Settings: copy .env.example to .env first (see README.md).
+services:
+  portal:
+    build: .
+    image: office-portal
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - portal-data:/data  # the whole database, profile photos included: this one volume is all the data
+    healthcheck:  # the sign-in page answers (same as the image's; Podman's OCI images don't keep that one)
+      test: ["CMD", "python", "portal/healthcheck.py"]
+      interval: 30s
+      timeout: 6s
+      start_period: 30s
+      retries: 3
+    ports:
+      # Open to the office network. Behind a proxy on this machine, set PORTAL_PORT=127.0.0.1:8000 in .env.
+      - "${PORTAL_PORT:-8000}:8000"
+
+volumes:
+  portal-data:
