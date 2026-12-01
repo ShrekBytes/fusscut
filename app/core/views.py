@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 from . import rules, scope
 from . import attendance as att
 from .models import Activity, Attendance, DayNote, Entry, EntryComment
-from .overview import RollCall
+from .overview import RollCall, open_tasks
 
 FEED_PAGE = 4  # sidebar
 UPDATES_PAGE = 10  # the Updates page
@@ -262,6 +262,7 @@ def side_ctx(user):
     ctx = {"open_tasks": scope.tasks(user).filter(assignee=user).exclude(status="done").count()}
     if user.is_admin:
         ctx["updates_unread"] = scope.updates(user).exclude(read_by=user).count()
+        ctx["open_all"] = scope.tasks(user).exclude(status="done").count()
     else:
         ctx["feed"] = feed_ctx(user)
     return ctx
@@ -292,7 +293,7 @@ def overview(request, day=None):
     if d > rules.today():
         return redirect("overview")
     v = RollCall(request.user, d, f=request.GET.get("f"), cal=cal_month(request.GET.get("cal"), d))
-    ctx = {"v": v, "nav": "overview", **side_ctx(request.user),
+    ctx = {"v": v, "nav": "overview", "open": open_tasks(request.user), "next": "/overview/", **side_ctx(request.user),
            "feed": feed_ctx(request.user, request.GET.get("tab", "up"), request.GET.get("p", 1), UPDATES_PAGE)}
     return render(request, "partials/overview.html" if is_htmx(request) else "overview.html", ctx)
 
@@ -347,7 +348,11 @@ def read_entry_form(post, day):
     return form, None, None
 
 
-def pick_task(user, code):
+def pick_task(user, code, keep=None):
+    """The task an entry is linked to: one assigned to its author, or the one it already has (an entry keeps its
+    task after the task is done or moved to someone else, so logged time stays where it was)."""
+    if keep and code == str(keep.pk):
+        return keep
     return scope.tasks(user).filter(pk=code, assignee=user).first() if code else None
 
 
@@ -388,7 +393,7 @@ def entry_update(request, pk):
     if err:
         return page(request, day_ctx(request, e.day, editing=e.id, form={**form, "err": err, "field": field,
                                                                          "for": e.id}))
-    e.start, e.end, e.text, e.task = form["start"], form["end"], form["d"], pick_task(request.user, form["k"])
+    e.start, e.end, e.text, e.task = form["start"], form["end"], form["d"], pick_task(request.user, form["k"], keep=e.task)
     e.save()
     note_unlocked(request.user, e.day, "changed an entry")
     return toast(page(request, day_ctx(request, e.day)), "Entry updated")
@@ -595,8 +600,12 @@ def attendance_set(request, day):
 
 # ---------- feed ----------
 
-def feed_target(user, a):
-    """Where a feed item leads: the day it is about, on My day for your own work, else on Team log."""
+def feed_target(user, a, tasks=None):
+    """Where a feed item leads: the task it is about, if the viewer may still open it (`tasks`: the ids they
+    may); else the day it is about, on My day for your own work, or on Team log."""
+    if a.task_id:
+        visible = tasks if tasks is not None else set(scope.tasks(user).filter(pk=a.task_id).values_list("pk", flat=True))
+        return f"/tasks/{a.task_id}/" if a.task_id in visible else None
     if not a.day:
         return None
     if a.subject_id == user.id and user.logs_work:
@@ -615,6 +624,7 @@ def feed_ctx(user, tab="up", pg=1, per=FEED_PAGE):
     pages = Paginator(up if tab == "up" else allq, per)
     p = pages.get_page(pg)
     items = []
+    tasks = set(scope.tasks(user).filter(pk__in=[a.task_id for a in p if a.task_id]).values_list("pk", flat=True))
     for a in p:
         text = a.text
         if not user.is_admin:
@@ -625,7 +635,7 @@ def feed_ctx(user, tab="up", pg=1, per=FEED_PAGE):
         if a.task:
             html = html.replace(a.task.code, f'<span class="tid" style="--tc:{a.task.colour}">{a.task.code}</span>', 1)
         items.append({"a": a, "you": a.actor_id == user.id, "text": mark_safe(html), "new": a.id in unread_ids,
-                      "href": f"/feed/{a.id}/" if feed_target(user, a) else None})
+                      "href": f"/feed/{a.id}/" if feed_target(user, a, tasks) else None})
     return {"tab": tab, "page": p, "items": items, "unread": n_unread, "full": per != FEED_PAGE}
 
 

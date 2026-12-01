@@ -11,7 +11,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from . import rules
-from .models import Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Photo, Task, Unlock, User, Workspace
+from .models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Photo, Task, TaskComment, Unlock,
+                     User, Workspace)
 
 
 def entries(viewer):
@@ -20,6 +21,69 @@ def entries(viewer):
 
 def tasks(viewer):
     return Task.objects.all() if viewer.is_admin else Task.objects.filter(assignee=viewer)
+
+
+def task_comments(viewer):
+    return TaskComment.objects.all() if viewer.is_admin else TaskComment.objects.filter(task__assignee=viewer)
+
+
+# ---------- tasks ----------
+
+TASK_FIELDS = ("title", "brief", "due", "assignee", "status", "progress")  # what tasks.change changes
+TASK_EDIT = ("title", "brief", "due", "assignee")  # the pencil fields on the task page
+TASK_RIGHTS = (*TASK_FIELDS, "delete", "comment")
+
+
+def task(viewer, pk):
+    """A task the viewer may open: any for admins, an employee's own. Anyone else's is not found."""
+    return get_object_or_404(tasks(viewer).select_related("assignee", "created_by"), pk=pk)
+
+
+def task_rights(viewer, t):
+    """What the viewer may do on a task. Admins: everything. The assignee: status, progress and comments, and on
+    a task they added themselves everything but the assignee. Nobody else: nothing."""
+    if viewer.is_admin:
+        return set(TASK_RIGHTS)
+    if t.assignee_id != viewer.pk:
+        return set()
+    return set(TASK_RIGHTS) - {"assignee"} if t.self_added else {"status", "progress", "comment"}
+
+
+def may_open_task(viewer, t):
+    """A task chip or feed item leads to the task only for those who may open it."""
+    return viewer.is_admin or t.assignee_id == viewer.pk
+
+
+def require_task_right(viewer, t, right):
+    if right not in task_rights(viewer, t):
+        raise Http404
+
+
+def require_task_maker(viewer):
+    """Admins create tasks for anyone; people who log work add their own."""
+    if not (viewer.is_authenticated and (viewer.is_admin or viewer.logs_work)):
+        raise Http404
+
+
+def assignees(viewer):
+    """Who the viewer may give a task to: admins anyone active who logs work, others only themselves."""
+    if viewer.is_admin:
+        return loggers()
+    return User.objects.filter(pk=viewer.pk, logs_work=True, is_active=True)
+
+
+def task_assignee(viewer, pk):
+    return get_object_or_404(assignees(viewer), pk=pk)
+
+
+def require_author(viewer, c):
+    """Comments are changed only by their author."""
+    if c.author_id != viewer.pk:
+        raise Http404
+
+
+def own_task_comment(viewer, pk):
+    return get_object_or_404(task_comments(viewer).select_related("task", "author"), pk=pk, author=viewer)
 
 
 def attendance(viewer):

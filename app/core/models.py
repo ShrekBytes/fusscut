@@ -72,16 +72,31 @@ class Photo(models.Model):
 
 
 class Task(models.Model):
+    """A piece of work assigned to one person who logs work. Its ID (T-24) is its primary key, which SQLite
+    never hands out twice, so a deleted task's ID is never reused."""
     STATUS = [("todo", "To do"), ("doing", "In progress"), ("blocked", "Blocked"), ("done", "Done")]
-    code = models.CharField(max_length=10, unique=True)  # T-22
     title = models.CharField(max_length=200)
     assignee = models.ForeignKey(User, on_delete=models.PROTECT, related_name="tasks")
-    self_added = models.BooleanField(default=False)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    created = models.DateTimeField(default=timezone.now)
     status = models.CharField(max_length=10, choices=STATUS, default="todo")
     progress = models.PositiveSmallIntegerField(default=0)
     due = models.DateField()
+    done_on = models.DateField(null=True, blank=True)  # the day it was marked done
     hue = models.CharField(max_length=10, default="teal")
     brief = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=Q(progress__lte=100), name="task_progress_at_most_100")]
+
+    @property
+    def code(self):
+        return f"T-{self.pk}"
+
+    @property
+    def self_added(self):
+        """Created by the person it is assigned to. On a self-added task an employee may change everything."""
+        return self.created_by_id == self.assignee_id
 
     @property
     def colour(self):
@@ -125,6 +140,18 @@ class EntryComment(models.Model):
     text = models.TextField()
     edited = models.DateTimeField(null=True, blank=True)  # shown as "edited"; only the author edits
     seen = models.BooleanField(default=False)  # seen by the person whose entry it is
+
+    class Meta:
+        ordering = ["created"]
+
+
+class TaskComment(models.Model):
+    """The task's conversation. Only the author edits or deletes a comment, at any time."""
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    created = models.DateTimeField(default=timezone.now)
+    text = models.TextField()
+    edited = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["created"]
