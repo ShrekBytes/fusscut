@@ -31,6 +31,10 @@ docker compose ps        # "healthy" after a few seconds
 The portal refuses to start without a secret key or an address, or if Django's deployment checks fail;
 `docker compose logs portal` says why.
 
+Podman works too: use `podman compose` wherever this guide says `docker compose` (for `backup.sh`, install
+`podman-docker`). After changing `.env`, run `podman compose down` before `up -d`, since Podman does not
+recreate the container on its own.
+
 Create the super admin (the person who sets the portal up). Use your office's name and
 [time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones):
 
