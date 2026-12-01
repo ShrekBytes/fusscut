@@ -38,10 +38,12 @@ colors:
   av-ochre: "oklch(.55 .085 80)"
   bubble: "#f3f3f6"
   track: "#ebebf0"
+  track-strong: "#d4d4dc"
   timeline: "#dfe1ee"
   timeline-gap: "#c9cce0"
   dot-ring: "oklch(.80 .01 280)"
   ink-nav: "#45454c"
+  ink-status: "#4a4a54"
   ink-quiet: "#5f5f69"
 typography:
   display:
@@ -206,7 +208,7 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 - **Muted Ink** (muted-ink): secondary text, captions and times. It stays at 4.5:1 or better against white.
 - **Hairline** (hairline) and **Rule** (rule): dividers and component outlines; rule is the stronger of the two.
 - **Hover Tint** (hover-tint, hover-tint-strong, hover-edge): the only hover colours.
-- **Supporting greys**: a few one-job greys kept from the prototype, such as bubble (comment bubbles), track (empty part of a progress bar), timeline and timeline-gap (the entry timeline), dot-ring (an entry dot with no task), ink-nav (sidebar links) and ink-quiet (small bylines). The stylesheet lists the rest. Each does one job; fold them into the neutrals when a screen is next redesigned rather than adding more.
+- **Supporting greys**: a few one-job greys kept from the prototype, such as bubble (comment bubbles), track (empty part of a progress bar), track-strong (a switch that is off), timeline and timeline-gap (the entry timeline), dot-ring (an entry dot with no task), ink-nav (sidebar links), ink-status (task status labels) and ink-quiet (small bylines). The stylesheet lists the rest. Each does one job; fold them into the neutrals when a screen is next redesigned rather than adding more.
 
 ### Named Rules
 **The One Meaning Rule.** Every colour means exactly one thing. Indigo is action or selection, warm is a warning, mauve is absence, brick is blocked, error or overdue. A colour is never reused for decoration.
@@ -304,6 +306,13 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - **Focus:** the border turns indigo with the Focus ring around it. The entry form gets the same ring while you type in it.
 - **Inline edit:** editing starts only from the pencil. The value turns into a field with Save and Cancel beside it, the field itself is the only border, and the cursor lands at the end of the text (never select all).
 - **Error:** a short sentence under the field saying what to type, such as "Try 9:30 or 2:15 pm".
+- **Textareas** grow with what is typed, from their starting rows up to 60% of the screen, then scroll.
+- **Switch:** a yes/no setting, such as Add person's "Logs work", is a 42 × 24 px switch, indigo when on and track-strong when off, with a 500-weight label and a muted line under it.
+
+### Dialogs
+- Short forms open over the page: New task, Add person, Change password. White, 16 px corners, the Float shadow, a faint indigo-grey backdrop.
+- Add person and Change password: 540 px wide, a 22 px heading, 14 px labels over the fields, Cancel then the main button at the bottom right. Without script the same form is its own page, with the main button first.
+- New task: no field boxes; a bare title over a bare brief with a hairline between them, the assignee and due date as pills, and a grey footer holding the Enter hint, Cancel and the main button.
 
 ### Navigation
 - Sidebar items are 42 px tall with an icon, 15 px semibold label and an optional count. The current item is a white tile with a hairline outline and the Lift shadow. On phones: a bottom tab bar with icons and 13 px labels, and an indigo dot for unread Updates.

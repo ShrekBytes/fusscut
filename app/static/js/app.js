@@ -125,12 +125,18 @@ document.addEventListener('keydown', ev => {
   else if (ev.key === 'n') { const f = document.querySelector('.qa:not(.ed)'); if (f) { ev.preventDefault(); (f.elements.s.value ? f.elements.e : f.elements.s).focus() } }
 });
 
+/* an Overview row just opened above the screen: bring it to the top, as the prototype does */
+document.addEventListener('htmx:afterSettle', ev => { const r = ev.detail.target?.querySelector?.('.rc-row.open');
+  if (r && ev.detail.requestConfig?.elt?.classList?.contains('rc-row') && r.getBoundingClientRect().top < 0) r.scrollIntoView({ block: 'start' }) });
+
 /* ---------- tasks ---------- */
 /* New task opens the composer dialog; without script the link opens it as a page */
 document.addEventListener('click', ev => {
   const a = ev.target.closest('[data-act]');
   if (a && a.dataset.act === 'newtask') { const d = $('#composer'); if (!d || !d.showModal) return;
     ev.preventDefault(); d.showModal(); d.querySelector('#nt-title')?.focus() }
+  else if (a && a.dataset.act === 'dialog') { const d = document.getElementById(a.dataset.d); if (!d || !d.showModal) return;
+    ev.preventDefault(); d.showModal(); d.querySelector('input:not([type=hidden]):not([type=checkbox])')?.focus() }  /* Add person, Change password: the link opens a page without script */
   else if (a && a.dataset.act === 'close') a.closest('dialog')?.close();
   /* a pill menu closes when you click elsewhere */
   document.querySelectorAll('details.pm[open]').forEach(d => { if (!d.contains(ev.target)) d.open = false });
@@ -155,3 +161,26 @@ htmx.onLoad(el => { const f = el.querySelector?.('[autofocus]'); if (f && f.setS
 /* profile photo: picking a file uploads it */
 document.addEventListener('change', ev => { const i = ev.target; if (i.name === 'photo' && i.form?.classList.contains('pf-up') && i.files.length) i.form.submit() });
 })();
+
+/* ---------- sidebar width: drag the edge, or arrow keys on it; remembered on this computer ---------- */
+(() => { const h = document.getElementById('rsz'); if (!h) return; const DEF = 272, MIN = 200, KEY = 'officeportal.sideW';
+  const max = () => Math.max(236, Math.min(420, innerWidth - 760));
+  let want = DEF; try { want = +localStorage.getItem(KEY) || DEF } catch (_) {}
+  /* "want" is the chosen width; a narrow window shows less without forgetting it */
+  const apply = () => { const w = Math.round(Math.max(MIN, Math.min(max(), want))); document.documentElement.style.setProperty('--side-w', w + 'px');
+    h.setAttribute('aria-valuemin', MIN); h.setAttribute('aria-valuemax', max()); h.setAttribute('aria-valuenow', w); return w };
+  const save = () => { try { localStorage.setItem(KEY, want) } catch (_) {} };
+  const set = w => { want = Math.max(MIN, Math.min(max(), w)); apply() };
+  let off = null;
+  h.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); off = e.clientX - apply(); h.setPointerCapture(e.pointerId); h.classList.add('drag'); document.body.classList.add('resizing') });
+  h.addEventListener('pointermove', e => { if (off != null) set(e.clientX - off) });
+  const end = () => { if (off == null) return; off = null; h.classList.remove('drag'); document.body.classList.remove('resizing'); save() };
+  h.addEventListener('pointerup', end); h.addEventListener('lostpointercapture', end);
+  h.addEventListener('dblclick', () => { want = DEF; apply(); save() });
+  h.addEventListener('keydown', e => { const w = apply(), to = { ArrowLeft: w - 16, ArrowRight: w + 16, Home: MIN, End: max() }[e.key]; if (to == null) return;
+    e.preventDefault(); e.stopPropagation(); set(to); save() });
+  addEventListener('resize', apply); apply() })();
+
+/* ---------- a textarea grows with what is typed, never below its starting rows (as the prototype's task title, brief and comments) ---------- */
+document.addEventListener('input', ev => { const t = ev.target; if (t.tagName !== 'TEXTAREA') return;
+  t.style.height = 'auto'; if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 2 + 'px' });

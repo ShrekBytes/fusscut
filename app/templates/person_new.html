@@ -3,16 +3,5 @@
 {% block main %}<div class="wrap fpage">
 <a class="lnk back" href="/workspace/">Back to Workspace</a>
 <header class="vh"><div><h1>Add a person</h1></div></header>
-<form class="sform" method="post" novalidate>{% csrf_token %}
-  <label for="np-name">Full name</label>
-  <input id="np-name" name="name" value="{{ f.name }}" required autofocus autocomplete="off">
-  <label for="np-email">Email</label>
-  <input id="np-email" name="email" type="email" value="{{ f.email }}" required autocomplete="off" aria-describedby="np-email-h">
-  <p class="hint" id="np-email-h">They sign in with this.</p>
-  <label for="np-job">Designation <span class="opt">optional</span></label>
-  <input id="np-job" name="designation" value="{{ f.designation }}" autocomplete="off">
-  <label class="sw"><input type="checkbox" name="logs_work" value="1"{% if f.logs_work %} checked{% endif %}><span><b>Logs work</b><small>Gets My day, My tasks and office time. Sees nobody else's work.</small></span></label>
-  {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
-  <div class="fbtns"><button class="btn">Add person</button><a class="btn ghost" href="/workspace/">Cancel</a></div>
-</form>
+{% include "partials/person_form.html" %}
 </div>{% endblock %}

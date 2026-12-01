@@ -1,5 +1,5 @@
-{% load portal %}{% if dialog %}<dialog class="comp" id="composer" aria-labelledby="cp-h">{% endif %}<form class="cp" method="post" action="/tasks/new/" autocomplete="off">{% csrf_token %}<input type="hidden" name="next" value="{{ c.next }}">
-<header class="cp-h"><h2 id="cp-h">New task</h2>{% if dialog %}<button type="button" class="ib" data-act="close" aria-label="Close" title="Close">{% ic 'x' 18 %}</button>{% endif %}</header>
+{% load portal %}{% if dialog %}<dialog class="comp" id="composer" aria-label="New task">{% endif %}<form class="cp" method="post" action="/tasks/new/" autocomplete="off">{% csrf_token %}<input type="hidden" name="next" value="{{ c.next }}">
+{% if not dialog %}<header class="cp-h"><h2 id="cp-h">New task</h2></header>{% endif %}
 {% if c.people %}<div class="cp-in">
 <input class="cp-t" id="nt-title" name="title" value="{{ c.typed.title|default:'' }}" required maxlength="200" placeholder="Task title" aria-label="Task title"{% if not dialog %} autofocus{% endif %}>
 <textarea class="cp-d" id="nt-brief" name="brief" rows="3" aria-label="Brief" placeholder="{% if user.is_admin %}Add a brief: anything they need to know (optional){% else %}Notes for yourself (optional){% endif %}">{{ c.typed.brief|default:'' }}</textarea>

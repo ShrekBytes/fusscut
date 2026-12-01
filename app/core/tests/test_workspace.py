@@ -49,6 +49,15 @@ def temp_password(resp):
 
 
 class AddPerson(Base):
+    def test_workspace_opens_it_as_a_dialog_that_posts_to_the_page(self):
+        r = self.client.get("/workspace/")
+        self.assertContains(r, '<dialog class="modal" id="addp"')
+        self.assertContains(r, 'action="/workspace/people/new/"')
+
+    def test_plain_admins_get_no_add_person_dialog(self):
+        self.client.force_login(self.md)
+        self.assertNotContains(self.client.get("/workspace/"), 'id="addp"')
+
     def add(self, **kw):
         data = {"name": "Sadia Karim", "email": "Sadia@X.example", "designation": "Warehouse", "logs_work": "1", **kw}
         return self.client.post("/workspace/people/new/", data)
