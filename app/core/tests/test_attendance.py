@@ -199,10 +199,15 @@ class RememberedPick(Base):
         self.assertNotIn("hx-push-url", html.split('id="att"')[1])
         self.assertIn('"historyCacheSize":0', html)  # so Back asks the server, which reads the session
 
-    def test_a_remembered_person_who_stopped_logging_work_falls_back_to_everyone(self):
+    def test_a_remembered_person_with_no_history_who_stopped_logging_work_falls_back_to_everyone(self):
+        self.html(p=self.nadia.pk, m=MARCH)
+        User.objects.filter(pk=self.nadia.pk).update(logs_work=False)
+        self.assertNotIn("Nadia", self.html(BOOSTED).split('id="att"')[1])
+
+    def test_a_remembered_person_who_stopped_logging_work_keeps_their_history(self):
         self.pick_farhans_late_days_in_march()
         User.objects.filter(pk=self.farhan.pk).update(logs_work=False)
-        self.assertNotIn("Farhan", self.html(BOOSTED).split('id="att"')[1])
+        self.assertEqual([n for n, _ in day_rows(self.html(BOOSTED))], [4, 2])
 
     def test_an_employee_keeps_their_month_and_filter_too(self):
         self.client.force_login(self.farhan)
@@ -213,3 +218,29 @@ class RememberedPick(Base):
         nxt = self.html(p="all", m="2999-01")
         self.assertIn(f"{rules.ML[rules.today().month - 1]} {rules.today().year}", nxt)
         self.assertIn('disabled aria-label="Next month"', nxt)
+
+
+class StoppedLoggingWork(Base):
+    """Turning "logs work" off keeps a person's history, as deactivating does: it ends on their last day."""
+
+    def setUp(self):
+        super().setUp()
+        User.objects.filter(pk=self.farhan.pk).update(logs_work=False)
+
+    def test_their_month_still_opens_and_ends_on_their_last_day(self):
+        rows = day_rows(self.html(p=self.farhan.pk, m=MARCH))
+        self.assertEqual(rows[0], (6, "in"))  # nothing after 6 March counts as absent
+        self.assertEqual(tiles(self.html(p=self.farhan.pk, m=MARCH))["Absent"], 1)  # only Thu 5, before he stopped
+
+    def test_everyone_lists_them_in_months_they_worked(self):
+        self.assertIn("Farhan", summary(self.html(p="all", m=MARCH)))
+
+    def test_their_days_open_in_team_log(self):
+        self.assertEqual(self.client.get(f"/team-log/{self.farhan.pk}/{D(3).isoformat()}/").status_code, 200)
+
+    def test_their_past_days_show_on_the_overview(self):
+        self.assertContains(self.client.get(f"/overview/{D(3).isoformat()}/?f=all"), "Farhan Ali")
+
+    def test_someone_who_never_logged_work_has_no_team_log_or_month(self):
+        self.assertEqual(self.client.get(f"/team-log/{self.md.pk}/{D(3).isoformat()}/").status_code, 404)
+        self.assertEqual(self.get(p=self.md.pk, m=MARCH).status_code, 404)

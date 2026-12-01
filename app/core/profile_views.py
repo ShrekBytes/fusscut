@@ -125,9 +125,8 @@ def photo_remove(request):
 
 def photo(request, pk):
     """Only to signed-in people allowed to see the profile; everyone else gets not found."""
-    resp = HttpResponse(scope.photo(request.user, pk), content_type="image/jpeg")
-    resp["Cache-Control"] = "private, max-age=3600"  # the ?v= in its address changes with each upload
-    return resp
+    # not cached (core.middleware.NoStore), so a shared computer keeps no photos after signing out
+    return HttpResponse(scope.photo(request.user, pk), content_type="image/jpeg")
 
 
 class ChangePasswordForm(PasswordChangeForm):

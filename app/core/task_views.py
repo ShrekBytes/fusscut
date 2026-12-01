@@ -180,8 +180,8 @@ def comment_add(request, pk):
     t = scope.task(request.user, pk)
     try:
         tasks.comment(request.user, t, request.POST.get("t"))
-    except ValidationError:
-        return task_page(request, t)
+    except ValidationError as e:
+        return task_page(request, t, toast=e.messages[0])
     return after_change(request, t, "Comment added")
 
 

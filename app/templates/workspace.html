@@ -43,7 +43,7 @@
   <section class="card"><h3>Holidays <span>{{ holidays|length }}</span></h3>
     <ul class="hol">{% for h in holidays %}
       <li><span><b>{{ h.name }}</b><small>{{ h.day|longday }} {{ h.day.year }}</small></span>
-        <form method="post" action="/workspace/holidays/{{ h.pk }}/delete/">{% csrf_token %}<button class="ib" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</button></form></li>
+        <form method="post" action="/workspace/holidays/{{ h.pk }}/delete/" data-confirm="Remove {{ h.name }}? Past days on that date count as working days again.">{% csrf_token %}<button class="ib" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</button></form></li>
     {% empty %}<li class="calm">No holidays added.</li>{% endfor %}</ul>
     <form class="holf" method="post" action="/workspace/holidays/" autocomplete="off">{% csrf_token %}
       <input type="date" name="day" aria-label="Holiday date" value="{{ hol.day|default:'' }}" required>

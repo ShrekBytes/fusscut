@@ -1,11 +1,15 @@
 """Office Portal data. Times of day are stored as minutes after midnight (Asia/Dhaka)."""
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
+import re
+
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
 HUES = ["teal", "plum", "ochre", "violet", "clay", "sage", "steel"]
+COMMENT_MAX = 2000  # characters in a comment or day note
+TOO_LONG = f"Keep it under {COMMENT_MAX:,} characters."
 
 
 class UserManager(BaseUserManager):
@@ -19,6 +23,10 @@ class UserManager(BaseUserManager):
         extra.setdefault("role", User.SUPER)
         extra.setdefault("is_superuser", True)
         return self.create_user(email, password, **extra)
+
+    def get_by_natural_key(self, email):
+        """Sign-in ignores case: emails are stored lower case, and phones capitalise the first letter."""
+        return self.get(email__iexact=(email or "").strip())
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -196,8 +204,20 @@ class Workspace(models.Model):
         return cls.objects.get_or_create(pk=1)[0]
 
 
+def lit(s):
+    """Text typed by someone (a task title), made safe to put in an Activity's text: braces stay braces."""
+    return s.replace("{", "{{").replace("}", "}}")
+
+
+_WORDS = re.compile(r"\{\{|\}\}|\{(who|whose)\}")
+
+
 class Activity(models.Model):
-    """Feed item. `subject` is the person whose work it is about; members only ever see their own."""
+    """Feed item. `subject` is the person whose work it is about; members only ever see their own.
+
+    `text` names the subject only through {who} ("Farhan", or "you") and {whose} ("Farhan's", "your", or
+    "their own"/"your own" when people act on their own work), so each viewer reads it from where they stand.
+    Typed text inside it goes through `lit`."""
     COMMENT, UNLOCK, LOCK, CHANGE = "comment", "unlock", "lock", "change"
     TASK, BLOCKED, SELF_ADDED = "task", "blocked", "self_added"
     KINDS = [(COMMENT, "Comment"), (UNLOCK, "Unlock"), (LOCK, "Lock again"), (CHANGE, "Change on an unlocked day"),
@@ -215,6 +235,20 @@ class Activity(models.Model):
 
     class Meta:
         ordering = ["-created"]
+
+    def wording(self, viewer):
+        """The text as `viewer` reads it."""
+        mine, own = self.subject_id == viewer.pk, self.actor_id == self.subject_id
+
+        def word(m):
+            if m[0] in ("{{", "}}"):
+                return m[0][0]
+            if m[1] == "who":
+                return "you" if mine else self.subject.first
+            if own:
+                return "your own" if mine else "their own"
+            return "your" if mine else f"{self.subject.first}'s"
+        return _WORDS.sub(word, self.text)
 
 
 class Unlock(models.Model):
