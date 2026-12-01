@@ -24,7 +24,12 @@ def tasks(viewer):
 
 
 def task_comments(viewer):
-    return TaskComment.objects.all() if viewer.is_admin else TaskComment.objects.filter(task__assignee=viewer)
+    """Employees read the conversation on their own tasks: their own comments and the admins'. A comment is
+    written for the admins, so after a reassign the previous assignee's comments stay hidden from the new one."""
+    if viewer.is_admin:
+        return TaskComment.objects.all()
+    return TaskComment.objects.filter(Q(author=viewer) | Q(author__role__in=[User.ADMIN, User.SUPER]),
+                                      task__assignee=viewer)
 
 
 # ---------- tasks ----------

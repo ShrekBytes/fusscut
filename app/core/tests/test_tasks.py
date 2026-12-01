@@ -353,3 +353,25 @@ class EdgeCases(Base):
         self.client.post(f"/tasks/{self.t.pk}/progress/", {"v": "80"})
         self.t.refresh_from_db()
         self.assertEqual((self.t.status, self.t.progress, self.t.done_on), ("doing", 80, None))
+
+
+class ReassignedConversation(Base):
+    """A comment is written for the admins: after a reassign the new assignee reads the admins' comments and
+    their own, never the previous assignee's."""
+
+    def test_new_assignee_does_not_read_the_previous_assignees_comments(self):
+        self.assign()
+        t = Task.objects.get()
+        self.client.post(f"/tasks/{t.pk}/comments/", {"t": "Use the new price list"})
+        self.client.force_login(self.emp)
+        self.client.post(f"/tasks/{t.pk}/comments/", {"t": "Stuck, my mother is in hospital"})
+        self.client.force_login(self.md)
+        self.client.post(f"/tasks/{t.pk}/assignee/", {"v": self.other.pk})
+        self.client.force_login(self.other)
+        self.client.post(f"/tasks/{t.pk}/comments/", {"t": "Picked this up"})
+        html = self.client.get(f"/tasks/{t.pk}/").content.decode()
+        self.assertIn("Use the new price list", html)
+        self.assertIn("Picked this up", html)
+        self.assertNotIn("my mother is in hospital", html)
+        self.client.force_login(self.md)  # admins still read the whole conversation
+        self.assertContains(self.client.get(f"/tasks/{t.pk}/"), "my mother is in hospital")
