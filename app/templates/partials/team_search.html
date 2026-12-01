@@ -1,0 +1,5 @@
+{% load portal %}{% with s=search %}<section class="tsearch" aria-label="Search results">
+<p class="calm" role="status">{{ s.n }} {% if s.n == 1 %}entry matches{% else %}entries match{% endif %} “{{ s.q }}” in {% if v.own %}your{% else %}{{ v.user.first }}'s{% endif %} log{% if s.more %}, newest {{ s.n }} shown{% endif %}.</p>
+{% for g in s.days %}<div class="tg"><div class="tg-d"><a class="dtile s" href="/team-log/{{ v.user.pk }}/{{ g.d|date:'Y-m-d' }}/" hx-get="/team-log/{{ v.user.pk }}/{{ g.d|date:'Y-m-d' }}/" hx-target="#main" hx-push-url="true" aria-label="Open {{ g.d|longday }} {{ g.d.year }}"><b>{{ g.d|date:"d" }}</b><span>{{ g.mon }}</span></a><span><b>{{ g.label }}</b><small>{{ g.mins|dur }}</small></span></div>
+<div class="tg-es">{% for e in g.entries %}<div class="tg-e"><span class="t">{{ e.start|t }} – {{ e.end|t }}</span><span class="x"><span>{{ e.text|mark:s.q }}{% if e.task %} <span class="chip" style="--tc:{{ e.task.colour }}"><b>{{ e.task.code }}</b><span>{{ e.task.title }}</span></span>{% endif %}</span></span><span class="n">{{ e.minutes|dur }}</span></div>{% endfor %}</div></div>
+{% endfor %}</section>{% endwith %}

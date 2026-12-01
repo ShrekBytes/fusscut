@@ -170,9 +170,9 @@ class ProfileLinks(Base):
         self.assertContains(self.client.get(f"/team-log/{self.emp.pk}/{self.today.isoformat()}/"),
                             f'href="/profile/{self.emp.pk}/"')
 
-    def test_their_attendance_month_links_to_it(self):
-        r = self.client.get("/attendance/", {"p": self.emp.pk}, **HX)
-        self.assertContains(r, f'href="/profile/{self.emp.pk}/"')
+    def test_their_attendance_month_has_no_profile_link(self):
+        r = self.client.get("/attendance/", {"p": self.emp.pk}, **HX)  # it lives on Team log only
+        self.assertNotContains(r, f'href="/profile/{self.emp.pk}/"')
 
     def test_employees_get_no_such_link(self):
         self.client.force_login(self.emp)

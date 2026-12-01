@@ -27,6 +27,20 @@ def av(context, person, cls=""):
 
 
 @register.filter
+def mark(text, q):
+    """The text with each match of the search (any case) highlighted; everything else stays escaped."""
+    text = str(text)
+    if not q:
+        return text
+    out, low, ql, i = [], text.lower(), q.lower(), 0
+    while (j := low.find(ql, i)) != -1:
+        out.append(format_html("{}<mark>{}</mark>", text[i:j], text[j:j + len(q)]))
+        i = j + len(q)
+    out.append(format_html("{}", text[i:]))
+    return mark_safe("".join(out))
+
+
+@register.filter
 def t(m):
     return "" if m is None else rules.fmt_t(m)
 

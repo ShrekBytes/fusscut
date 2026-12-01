@@ -1,0 +1,6 @@
+{% load portal %}<a class="tcard" href="/tasks/{{ t.pk }}/?from={{ next }}" style="--tc:{{ t.colour }}">
+<span class="tc-top"><span class="tid">{{ t.code }}</span><span class="st {{ t.status }}">{{ t.get_status_display }}</span>{% due t %}</span>
+<b class="tc-t">{{ t.title }}</b>
+<span class="pb {{ t.status }}"><i style="width:{{ t.progress }}%"></i></span>
+<span class="tc-m"><span>{{ t.progress }}% done</span><span>{% if t.mins %}{{ t.mins|dur }}{% else %}Nothing{% endif %} logged</span></span>
+{% with c=t.last_comment %}{% if c %}<span class="tc-c"><b>{{ c.author.first }}:</b> {{ c.text|truncatechars:160 }}</span>{% endif %}{% endwith %}</a>

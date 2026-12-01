@@ -116,6 +116,8 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   Layout is a roll call: four cards (In, Late, Absent, Everyone) that also filter, then one compact row per
   person who logs work (arrival, day timeline, hours logged), built to stay readable at 10 people. Rows have no
   last entry and no task counts. A month calendar sits beside it.
+- Clicking a person on the Overview opens their row in place: that day's entries, read-only, with comments, as on
+  Team log (the prototype's behaviour). Unlocking and day notes stay on Team log, linked from the open row.
 - Overview also has Open tasks (with how many are open and overdue) and Updates / Activity.
 - Task details open as a full page (brief, time by day, conversation; properties column on the right).
 - New task is a quick composer: title, then pills to pick who and when; Enter creates it.

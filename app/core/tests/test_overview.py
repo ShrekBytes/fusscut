@@ -124,9 +124,29 @@ class PickingADay(Base):
         self.assertIn("40m", html)  # minutes late, counted from office start
         self.assertIn('aria-current="date"', html)
 
-    def test_a_row_opens_that_persons_day_in_team_log(self):
-        html = self.overview(self.day, "late")
-        self.assertIn(f'href="/team-log/{self.nadia.pk}/{self.day.isoformat()}/"', html)
+    def test_a_row_opens_in_place_to_that_persons_entries(self):
+        d = self.day.isoformat()
+        closed = self.overview(self.day, "all")
+        self.assertIn(f'href="/overview/{d}/?f=all&amp;open={self.tanvir.pk}"', closed)
+        self.assertNotIn("Bank reconciliation</p>", closed)
+        html = self.client.get(f"/overview/{d}/?f=all&open={self.tanvir.pk}", **HX).content.decode()
+        self.assertIn("Bank reconciliation</p>", html)  # the entry, as on Team log
+        self.assertIn('aria-expanded="true"', html)
+        self.assertIn(f'href="/team-log/{self.tanvir.pk}/{d}/"', html)  # unlocking and day notes stay there
+        self.assertIn('name="in" value="ov"', html)  # a comment from here comes back here
+
+    def test_a_comment_from_an_open_row_comes_back_to_the_overview(self):
+        e = Entry.objects.get(user=self.tanvir)
+        r = self.client.post(f"/team-log/entries/{e.pk}/comments/", {"t": "Which bank?", "in": "ov", "f": "all"}, **HX)
+        html = r.content.decode()
+        self.assertIn('id="overview"', html)
+        self.assertIn("Which bank?", html)
+        self.assertIn('aria-expanded="true"', html)
+
+    def test_employees_cannot_open_a_row(self):
+        self.client.force_login(self.farhan)
+        r = self.client.get(f"/overview/{self.day.isoformat()}/?open={self.tanvir.pk}")
+        self.assertEqual(r.status_code, 404)
 
     def test_a_future_day_goes_back_to_today(self):
         r = self.client.get(f"/overview/{(rules.today() + timedelta(days=1)).isoformat()}/")

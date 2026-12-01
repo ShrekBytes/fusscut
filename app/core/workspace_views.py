@@ -74,6 +74,11 @@ def person_details(request, pk):
     return done(request, p, "Details saved")
 
 
+def back(request):
+    """Deactivate and Reactivate on the Workspace's People rows return there; from a person's page, to it."""
+    return "/workspace/" if request.POST.get("from") == "workspace" else None
+
+
 def done(request, p, msg, to=None):
     messages.success(request, msg)
     return redirect(to or f"/workspace/people/{p.pk}/")
@@ -100,13 +105,13 @@ def reset_password(request, p):
 @action
 def deactivate(request, p):
     workspace.set_active(request.user, p, False)
-    return done(request, p, f"{p.first} is deactivated")
+    return done(request, p, f"{p.first} is deactivated", to=back(request))
 
 
 @action
 def reactivate(request, p):
     workspace.set_active(request.user, p, True)
-    return done(request, p, f"{p.first} is active again")
+    return done(request, p, f"{p.first} is active again", to=back(request))
 
 
 @action

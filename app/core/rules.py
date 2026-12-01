@@ -77,11 +77,11 @@ def is_weekend(d: date) -> bool:
 
 
 def short(d: date) -> str:
-    return f"{d.day} {MO[d.month - 1]}"
+    return f"{d.day:02d} {MO[d.month - 1]}"  # days always two digits: 01 Dec
 
 
 def long(d: date) -> str:
-    return f"{WD[d.weekday()]}, {d.day} {ML[d.month - 1]}"
+    return f"{WD[d.weekday()]}, {d.day:02d} {ML[d.month - 1]}"
 
 
 # ---------- time of day ----------
@@ -221,7 +221,7 @@ def month(ym: str, picked: date, now: date, holidays: set, has: set) -> dict:
     cells = [None] * ((first.weekday() - office().first) % 7)
     for n in range(1, last.day + 1):
         d = date(y, m, n)
-        cells.append({"d": d, "n": n, "we": is_off(d, holidays), "sel": d == picked, "td": d == now,
+        cells.append({"d": d, "n": f"{n:02d}", "we": is_off(d, holidays), "sel": d == picked, "td": d == now,
                       "fut": d > now, "has": d in has, "label": long(d)})
     nxt = (last + timedelta(days=1)).strftime("%Y-%m")
     return {"title": f"{ML[m - 1]} {y}", "cells": cells, "heads": week_letters(),

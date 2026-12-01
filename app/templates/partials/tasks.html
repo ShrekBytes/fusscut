@@ -1,6 +1,6 @@
 {% load portal %}<div class="wrap" id="tasks">
 <header class="vh"><div><h1>Tasks</h1>{% if v.overdue %}<p class="sub"><span class="due late">{{ v.overdue }} overdue</span></p>{% endif %}</div>
-<div class="hbtns"><details class="pm"><summary class="btn ghost">Export CSV</summary><div class="menu" role="menu"><a role="menuitem" href="/export/work-log.csv" download>Work log<small>every entry</small></a><a role="menuitem" href="/export/tasks.csv" download>Tasks<small>open and done</small></a></div></details>
+<div class="hbtns">
 <a class="btn" href="/tasks/new/?next=/tasks/" data-act="newtask">{% ic 'plus' 18 %}New task</a></div></header>
 <div class="ptabs" role="group" aria-label="Person">{% for o in v.picker %}<a href="/tasks/?f={{ o.key }}&s={{ v.s }}" hx-get="/tasks/?f={{ o.key }}&s={{ v.s }}" hx-target="#main" hx-push-url="true"{% if o.sel %} aria-current="page"{% endif %}>{% if o.person %}{% av o.person %}<span><b>{{ o.person.name }}</b>{% else %}<span class="av all" aria-hidden="true">{% ic 'users' 18 %}</span><span><b>Everyone</b>{% endif %}<small>{{ o.n }} open</small></span></a>{% endfor %}</div>
 <form class="tbar" method="get" action="/tasks/" hx-get="/tasks/" hx-target="#main" hx-push-url="true" hx-trigger="change, search, keyup changed delay:300ms from:find input[type=search]" role="search"><input type="hidden" name="f" value="{{ v.f }}">

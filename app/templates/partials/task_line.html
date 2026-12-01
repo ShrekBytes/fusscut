@@ -1,0 +1,4 @@
+{% load portal %}<a class="tline" href="/tasks/{{ t.pk }}/?from={{ next }}" style="--tc:{{ t.colour }}">
+<span class="tl-top"><span class="tid">{{ t.code }}</span>{% if t.self_added %}<span class="selft">Self-added</span>{% endif %}<span class="st {{ t.status }}">{{ t.get_status_display }}</span></span>
+<b class="tl-t">{{ t.title }}</b>
+<span class="tl-bot"><span class="tl-due">{% due t %}</span><span class="pb {{ t.status }}"><i style="width:{{ t.progress }}%"></i></span><span class="tl-p">{{ t.progress }}%</span><span class="tl-who" title="{{ t.assignee.name }}">{% av t.assignee 's' %}<span class="sr">{{ t.assignee.name }}</span></span></span></a>
