@@ -508,8 +508,8 @@ button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);backgroun
    The Everyone summary has no header and each value carries its own small label. */
 @media(max-width:760px){
   .al-head.sum{display:none}
-  .al-row:not(.sum),.al-head:not(.sum){grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 64px;gap:var(--s-sm) var(--s-md);padding:var(--s-md) var(--s-xs)}
-  .al-head:not(.sum){padding-block:var(--s-xs) 6px}
+  .al-row:not(.sum),.al-head:not(.sum){grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 64px;gap:var(--s-sm) var(--s-md);padding:11px var(--s-md)}
+  .al-head:not(.sum){padding-block:10px}
   .al-head:not(.sum) span:nth-child(4){text-align:right}
   .al-head:not(.sum) span:nth-child(5),.al-v[data-l=Logged]{display:none}
   .al-v[data-l="In office"]{text-align:right}
@@ -518,6 +518,7 @@ button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);backgroun
   .al-rest{grid-column:2/4}
   .al-row:not(.in)>.al-v.mu{display:none}
   .al-tot .al-d{grid-column:1/4}
+  .al-tot{font-size:var(--t-ui)}
   .al-row.sum .n::before{content:attr(data-l);display:block;color:var(--muted-ink);font-size:var(--t-small);font-weight:400}
   .alist .n{text-align:left}
   .al-row.sum{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:none}
@@ -952,7 +953,7 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 .pf-in .fbtns{margin-top:var(--s-xs)}
 .pf-in .ferr{margin:0}
 @media(max-width:760px){
-  .prop{grid-template-columns:92px minmax(0,1fr) 38px;gap:var(--s-sm)}
+  .prop{grid-template-columns:96px minmax(0,1fr) 38px;gap:10px;min-height:46px}
   .prop.ed{grid-template-columns:1fr}
   .prop.ed .pf-l{padding-top:0}
   .pf-in{grid-column:1}
