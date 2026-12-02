@@ -218,10 +218,15 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 /* sidebar; a slim top bar on phones */
 .side{position:sticky;top:0;z-index:20;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:var(--s-lg);padding:22px 14px var(--s-lg);background:var(--sidebar-paper);color:var(--ink);border-right:1px solid var(--hairline)}
 .side .acct{display:none;margin-left:auto;padding:var(--s-xs);border:0;border-radius:50%;background:none;text-decoration:none;cursor:pointer}
+/* Workspace on phones: an icon beside the avatar, so the tab bar keeps at most five items */
+.side .tbw{display:none;place-items:center;width:40px;height:40px;margin-left:auto;border-radius:var(--r-control);color:var(--muted-ink)}
+.side .tbw:not([aria-current]):hover{background:var(--hover-tint-strong);color:var(--ink)}
+.side .tbw[aria-current=page]{color:var(--accent)}
+.side .tbw + .acct{margin-left:0}
 @media(max-width:760px){
   .side{height:auto;flex-direction:row;align-items:center;gap:var(--s-md);padding:10px var(--s-lg);background:var(--paper);border-right:0;border-bottom:1px solid var(--hairline)}
   .side .nav,.side .me,.side .sfeed{display:none}
-  .side .acct{display:grid}
+  .side .acct,.side .tbw{display:grid}
 }
 .brand{display:flex;align-items:center;gap:10px;padding:0 var(--s-md);color:var(--ink);font-weight:700;font-size:var(--t-lead);letter-spacing:-.02em;text-decoration:none}
 .brand:hover{opacity:.72}
@@ -899,6 +904,12 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 .mform .f .hint{margin:6px 0 0}
 .mform .ferr{margin:var(--s-sm) 0 0}
 .mform footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px}
+/* the keyboard shortcuts list (?) */
+.keys{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 18px;margin:0;font-size:var(--t-body)}
+.keys dt{white-space:nowrap}
+.keys dd{margin:0;color:var(--muted-ink)}
+.keysd .keys-t{margin:var(--s-lg) 0 0}
+.keysd footer{display:flex;justify-content:flex-end;margin-top:20px}
 .fpage>.mform footer{justify-content:flex-start;flex-direction:row-reverse}  /* as a page: the main button first, on the left */
 @media(max-width:760px){.mform .grid2{grid-template-columns:1fr;gap:0}}
 /* the temporary password, to read out or copy */

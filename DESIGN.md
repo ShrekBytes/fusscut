@@ -315,7 +315,8 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - New task: no field boxes; a bare title over a bare brief with a hairline between them, the assignee and due date as pills, and a grey footer holding the Enter hint, Cancel and the main button.
 
 ### Navigation
-- Sidebar items are 42 px tall with an icon, 15 px semibold label and an optional count. The current item is a white tile with a hairline outline and the Lift shadow. On phones: a bottom tab bar with icons and 13 px labels, and an indigo dot for unread Updates.
+- Sidebar items are 42 px tall with an icon, 15 px semibold label and an optional count. The current item is a white tile with a hairline outline and the Lift shadow. On phones: a bottom tab bar with icons and 13 px labels, and an indigo dot for unread Updates. The tab bar holds at most five items; admins reach Workspace from a sliders icon beside the avatar in the phone's top bar (indigo while open).
+- Keyboard shortcuts: `?` opens their list as a dialog (the Add person dialog's look, with each key as a `kbd` chip); `/` focuses the page's search box; `1` to the number of sidebar items opens them in sidebar order. None fire while typing in a field or with a dialog open.
 
 ### Entry row (signature)
 The heart of the app: one block of work.
