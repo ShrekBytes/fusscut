@@ -455,12 +455,9 @@ a.rc-row:hover{background:var(--hover-tint)}
 .rc-h small{display:block;color:var(--muted-ink);font-size:var(--t-label)}
 @media(max-width:900px){.rc-tabs{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){
-  .rc-tabs{gap:var(--s-sm);margin-bottom:var(--s-xl)}
-  .rc-t{min-height:76px;padding:10px var(--s-md)}
-  .rc-t>b{font-size:var(--t-subhead)}
   .rc-head{display:none}
-  .rc-row{grid-template-columns:minmax(0,1fr) auto 18px;grid-template-areas:"p s c" "tl h c";gap:10px var(--s-md);padding:var(--s-md) var(--s-xs)}
-  .rc-p{grid-area:p}.rc-s{grid-area:s}.rc-tl{grid-area:tl}.rc-h{grid-area:h;text-align:right}.rc-row .chev{grid-area:c}
+  .rc-row{grid-template-columns:minmax(0,1fr) auto 18px;grid-template-areas:"p s c" "tl tl tl" "h h h";gap:10px var(--s-md);padding:12px 14px}
+  .rc-p{grid-area:p}.rc-s{grid-area:s}.rc-tl{grid-area:tl}.rc-h{grid-area:h;display:flex;gap:var(--s-sm);align-items:baseline}.rc-row .chev{grid-area:c}
   .rc-s .io{justify-content:end;text-align:right}
 }
 /* Updates and Activity, in the rail */
@@ -489,8 +486,7 @@ a.rc-row:hover{background:var(--hover-tint)}
 button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);background:none;font:inherit;font-size:var(--t-body-s);text-align:left;cursor:pointer}
 :is(a,button).al-row:hover{background:var(--hover-tint)}
 .alist .n{text-align:right;white-space:nowrap}
-.alist .n small{color:var(--muted-ink);font-size:var(--t-body-s)}
-.alist .n .pill{font-weight:600}
+.alist .n small:not(.pill){color:var(--muted-ink);font-size:var(--t-body-s)}
 .al-d{display:flex;align-items:center;gap:var(--s-md);font-weight:500}
 .al-d small{display:block;color:var(--muted-ink);font-size:var(--t-label);font-weight:400}
 .al-v em{font-style:normal;white-space:nowrap}
@@ -512,8 +508,8 @@ button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);backgroun
    The Everyone summary has no header and each value carries its own small label. */
 @media(max-width:760px){
   .al-head.sum{display:none}
-  .al-row:not(.sum),.al-head:not(.sum){grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 64px;gap:var(--s-sm) var(--s-md);padding:var(--s-md) var(--s-xs)}
-  .al-head:not(.sum){padding-block:var(--s-xs) 6px}
+  .al-row:not(.sum),.al-head:not(.sum){grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 64px;gap:var(--s-sm) var(--s-md);padding:11px var(--s-md)}
+  .al-head:not(.sum){padding-block:10px}
   .al-head:not(.sum) span:nth-child(4){text-align:right}
   .al-head:not(.sum) span:nth-child(5),.al-v[data-l=Logged]{display:none}
   .al-v[data-l="In office"]{text-align:right}
@@ -522,6 +518,7 @@ button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);backgroun
   .al-rest{grid-column:2/4}
   .al-row:not(.in)>.al-v.mu{display:none}
   .al-tot .al-d{grid-column:1/4}
+  .al-tot{font-size:var(--t-ui)}
   .al-row.sum .n::before{content:attr(data-l);display:block;color:var(--muted-ink);font-size:var(--t-small);font-weight:400}
   .alist .n{text-align:left}
   .al-row.sum{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:none}
@@ -775,7 +772,7 @@ a.chip:hover{background:color-mix(in oklch,var(--tc0) 20%,#fff)}
 
 /* ============ Workspace (super admin) ============ */
 /* section heading in the main column, same size as a side-card heading */
-.sh{display:flex;align-items:baseline;gap:var(--s-md);margin:0 0 var(--s-sm);font:600 var(--t-body)/1.5 var(--font);letter-spacing:-.01em}
+.sh{display:flex;align-items:baseline;gap:var(--s-md);margin:0 0 var(--s-sm);font:600 var(--t-body)/1.5 var(--font)}
 .sh span{color:var(--muted-ink);font-size:var(--t-ui);font-weight:500;font-variant-numeric:tabular-nums}
 
 /* the settings rail is taller than the screen, so it scrolls with the page */
@@ -803,8 +800,10 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
   .ptab thead{display:none}
   .ptab tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s-md);padding:var(--s-md) 0;border-bottom:1px solid var(--hairline)}
   .ptab td{padding:0;border:0}
-  .ptab td:nth-child(2),.ptab td:nth-child(4){display:none}
-  .ptab td:nth-child(3){text-align:right}
+  .ptab td:nth-child(4){display:none}
+  .ptab td:nth-child(1){grid-column:1;grid-row:1}
+  .ptab td:nth-child(3){grid-column:2;grid-row:1;text-align:right}
+  .ptab td:nth-child(2){grid-column:1/-1;grid-row:2;margin-left:38px;font-size:var(--t-ui)}  /* the email under the name */
 }
 
 /* settings forms: label above field, as on sign-in */
@@ -954,7 +953,7 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 .pf-in .fbtns{margin-top:var(--s-xs)}
 .pf-in .ferr{margin:0}
 @media(max-width:760px){
-  .prop{grid-template-columns:92px minmax(0,1fr) 38px;gap:var(--s-sm)}
+  .prop{grid-template-columns:96px minmax(0,1fr) 38px;gap:10px;min-height:46px}
   .prop.ed{grid-template-columns:1fr}
   .prop.ed .pf-l{padding-top:0}
   .pf-in{grid-column:1}
@@ -1001,7 +1000,7 @@ a.tk-row:hover{background:var(--hover-tint)}
 .tk-who span:not(.av){overflow:hidden;text-overflow:ellipsis}
 .tk-p{display:flex;align-items:center;gap:var(--s-sm);color:var(--muted-ink);font-size:var(--t-ui);font-variant-numeric:tabular-nums}
 .tk-p .pb{flex:1}
-.tk-p span:last-child{min-width:2.8em;color:var(--ink);font-size:var(--t-body-s);text-align:right}
+.tk-p span:last-child{min-width:2.8em;color:var(--ink);font-size:var(--t-ui);text-align:right}
 .tk-l{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tk-done{margin-bottom:var(--s-xl)}
 .tk-done summary{list-style:none;cursor:pointer;min-height:38px;align-items:center}
@@ -1021,7 +1020,9 @@ a.tk-row:hover{background:var(--hover-tint)}
 .tl-due{flex:none;width:7.6em}
 .tl-bot .pb{flex:1}
 .tl-p{min-width:2.6em;color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums;text-align:right}
-.tl-who{display:inline-flex}
+.tl-who{position:relative;display:inline-flex;min-width:0}
+.tl-who::after{content:attr(data-name);position:absolute;right:0;bottom:calc(100% + 6px);z-index:5;padding:4px 9px;border-radius:var(--r-day);background:var(--ink);color:var(--paper);font-size:var(--t-label);font-weight:500;line-height:1.4;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s,visibility .12s}  /* the assignee's name on hover, as on the prototype */
+.tl-who:hover::after,.tline:focus-visible .tl-who::after{opacity:1;visibility:visible}
 @media(max-width:760px){
   .tline{grid-template-columns:minmax(0,1fr)}
   .tl-bot{grid-column:1;grid-row:auto}
@@ -1039,8 +1040,10 @@ a.tk-row:hover{background:var(--hover-tint)}
 .tc-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
 .tc-c{margin-top:var(--s-xs);padding-top:var(--s-sm);border-top:1px solid var(--hairline);color:var(--muted-ink);font-size:var(--t-ui);line-height:1.45;overflow-wrap:anywhere}
 .tc-c b{color:var(--ink);font-weight:600}
-/* narrow windows and phones: the compact row, as on the Overview */
+/* narrow windows and phones: Tasks shows the compact line, as on the Overview (My tasks keeps its own compact row) */
+.tmob{display:none}
 @media(max-width:1000px){
+  .tdesk{display:none}.tmob{display:block}
   .tk-head{display:none}
   .tk-row,.tk-list .tk-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t t" "s d" "p w";gap:6px var(--s-md);padding:var(--s-md) var(--s-xs)}
   .tk-t{grid-area:t}.tk-st{grid-area:s}.tk-d{grid-area:d;text-align:right}.tk-p{grid-area:p}.tk-who,.tk-l{grid-area:w;justify-self:end}
@@ -1128,7 +1131,7 @@ a.dtile:hover{border-color:var(--hover-edge);background:var(--hover-tint)}
 .tg-e{display:grid;grid-template-columns:10.5em minmax(0,1fr) auto;gap:14px;align-items:baseline;font-size:var(--t-body-s)}
 .tg-e .t{color:var(--muted-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tg-e .x{display:flex;gap:var(--s-sm);align-items:flex-start;overflow-wrap:anywhere}
-.tg-e .x .av{width:24px;height:24px;margin-top:-1px;font-size:var(--t-initials)}
+.tg-e .x .av{width:26px;height:26px;margin-top:-1px;font-size:var(--t-initials)}
 .tg-e .n{font-weight:500;font-variant-numeric:tabular-nums}
 .thread{display:grid;gap:10px;justify-items:start;margin-bottom:var(--s-md)}
 .thread .hint{margin:0}

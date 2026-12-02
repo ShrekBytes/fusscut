@@ -156,6 +156,11 @@ document.addEventListener('change', ev => { const t = ev.target, pm = t.closest(
     sm.querySelector('.pv').textContent = v ? `Due ${new Date(v + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' }).replace(',', '')}` : r.dataset.l }
   if (t.type === 'radio' && t.value !== 'x') pm.open = false });
 document.addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; const d = document.querySelector('details.pm[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); ev.stopPropagation() } }, true);
+/* Updates and Activity: the arrow keys move to the other tab (the inactive one is not in the Tab order) */
+let ftabKey = false;
+document.addEventListener('keydown', ev => { if (!ev.target.closest?.('.ftabs') || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); const b = document.querySelector('.ftabs [aria-selected=false]'); if (b) { ftabKey = true; b.click() } }, true);
+document.body.addEventListener('htmx:afterSettle', () => { if (!ftabKey) return; ftabKey = false; document.querySelector('.ftabs [aria-selected=true]')?.focus() });
 /* the progress value follows the slider; the change is saved when you let go */
 document.addEventListener('input', ev => { const r = ev.target; if (r.id !== 'tp-p') return; r.style.setProperty('--v', r.value + '%'); const b = $('#tp-pv'); if (b) b.textContent = r.value + '%' });
 

@@ -6,6 +6,7 @@
 <form class="tbar" method="get" action="/tasks/" hx-get="/tasks/" hx-target="#main" hx-push-url="true" hx-trigger="change, search, keyup changed delay:300ms from:find input[type=search]" role="search"><input type="hidden" name="f" value="{{ v.f }}">
 <select name="s" aria-label="Show">{% for o in v.shows %}<option value="{{ o.k }}"{% if o.sel %} selected{% endif %}>{{ o.label }}</option>{% endfor %}</select>
 <label class="srch">{% ic 'search' 18 %}<input type="search" name="q" value="{{ v.q }}" placeholder="Search tasks" aria-label="Search tasks"></label></form>
-<section class="tk-list" aria-label="Tasks">{% if v.tasks %}{% include "partials/task_head.html" with who=True logged=True %}{% for t in v.tasks %}{% include "partials/task_row.html" with who=True logged=True %}{% endfor %}
+<section class="tk-list" aria-label="Tasks">{% if v.tasks %}<div class="tdesk">{% include "partials/task_head.html" with who=True logged=True %}{% for t in v.tasks %}{% include "partials/task_row.html" with who=True logged=True %}{% endfor %}</div>
+<div class="tmob">{% for t in v.tasks %}{% include "partials/task_line.html" %}{% endfor %}</div>
 {% else %}<p class="calm">{% if v.q or v.s != 'open' or v.person %}No tasks match.{% else %}No open tasks.{% endif %}</p>{% endif %}</section>
 {% include "partials/composer.html" with dialog=True %}</div>
