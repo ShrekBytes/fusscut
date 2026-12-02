@@ -1,0 +1,13 @@
+<dialog class="modal keysd" id="keys" aria-labelledby="keys-h"><h2 id="keys-h">Keyboard shortcuts</h2>
+<dl class="keys">{% if user.logs_work %}
+  <dt><kbd>N</kbd></dt><dd>New entry on My day</dd>{% endif %}
+  <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous or next day</dd>{% if user.logs_work %}
+  <dt><kbd>Enter</kbd></dt><dd>Save the row and open the next one</dd>
+  <dt><kbd>Tab</kbd></dt><dd>Move between start, end, description and task</dd>{% endif %}
+  <dt><kbd>Esc</kbd></dt><dd>Cancel editing, close a panel</dd>
+  <dt><kbd>/</kbd></dt><dd>Search, on pages with a search box</dd>
+  <dt><kbd>1</kbd> to <kbd id="keys-n">9</kbd></dt><dd>Jump between pages, in sidebar order</dd>
+  <dt><kbd>?</kbd></dt><dd>This list</dd>
+</dl>{% if user.logs_work %}
+<p class="hint keys-t">Times can be typed loosely: 930, 9.30, 2:15p and 17:30 all work. Without am or pm, 1 to 7 is read as afternoon.</p>{% endif %}
+<footer><button type="button" class="btn" data-act="close">Done</button></footer></dialog>

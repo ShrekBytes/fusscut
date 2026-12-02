@@ -18,12 +18,14 @@
     <nav class="nav" aria-label="Main">{% include "partials/nav.html" with tabs=False %}</nav>
     {% if feed and not user.is_admin and nav != "updates" %}{% include "partials/feed.html" %}{% endif %}
     {% include "partials/me.html" %}
+    {% if user.is_admin %}<a class="tbw" href="/workspace/"{% if nav == 'workspace' %} aria-current="page"{% endif %} aria-label="Workspace" title="Workspace">{% ic 'sliders' 22 %}</a>{% endif %}
     <a class="acct" href="/profile/" aria-label="Your profile">{% av user %}</a>
   </aside>
   <div class="rsz" id="rsz" role="separator" aria-orientation="vertical" aria-label="Sidebar width" aria-controls="side" tabindex="0" title="Drag to resize. Double-click to reset."></div>
   <main id="main" tabindex="-1">{% block main %}{% endblock %}</main>
 </div>
 <nav class="tabs" id="tabs" aria-label="Main">{% include "partials/nav.html" with tabs=True %}</nav>
+{% include "partials/keys.html" %}
 {% endblock %}
 <div class="tpop" id="tpop" role="listbox" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"{% for m in messages %} data-msg="{{ m }}"{% endfor %}></div>

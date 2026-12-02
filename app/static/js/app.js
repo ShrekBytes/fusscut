@@ -120,8 +120,14 @@ document.addEventListener('keydown', ev => {
       const c = f.querySelector('[data-act=cancel]'); if (c) { c.click(); return }
       f.elements.e.value = ''; f.elements.d.value = ''; f.querySelector('.qerr').textContent = ''; ev.target.blur(); return }
     const pe = ev.target.closest?.('.prop.ed'); if (pe) { pe.querySelector('[data-act=cancel]').click(); return } }
-  if (/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-  if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { const b = document.querySelectorAll('.strip .nav-a')[ev.key === 'ArrowLeft' ? 0 : 1]; if (b && !b.disabled) { ev.preventDefault(); b.click() } }
+  if (/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || ev.target.isContentEditable || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (document.querySelector('dialog[open]') || document.querySelector('details.pm[open]')) return;  /* a dialog or menu has the keys */
+  const pages = document.querySelectorAll('.side .nav a');
+  if (ev.key === '?') { const d = $('#keys'); if (!d || !d.showModal) return; ev.preventDefault();
+    $('#keys-n').textContent = pages.length; d.showModal() }
+  else if (ev.key === '/') { const q = document.querySelector('main input[type=search]'); if (q) { ev.preventDefault(); q.focus() } }
+  else if (/^[1-9]$/.test(ev.key) && pages[+ev.key - 1]) { ev.preventDefault(); pages[+ev.key - 1].click() }  /* click keeps Attendance's hx-boost */
+  else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { const b = document.querySelectorAll('.strip .nav-a')[ev.key === 'ArrowLeft' ? 0 : 1]; if (b && !b.disabled) { ev.preventDefault(); b.click() } }
   else if (ev.key === 'n') { const f = document.querySelector('.qa:not(.ed)'); if (f) { ev.preventDefault(); (f.elements.s.value ? f.elements.e : f.elements.s).focus() } }
 });
 
