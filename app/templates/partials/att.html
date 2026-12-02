@@ -20,7 +20,7 @@
 <div hx-boost="true">{% for d in v.rows %}{% if d.href %}<a class="al-row in" href="{{ d.href }}" title="Open this day's log">{% else %}<div class="al-row {{ d.kind }}">{% endif %}
 <span class="al-d"><span class="dtile s {{ d.dcls }}"><b>{{ d.d|date:"d" }}</b><span>{{ d.mon }}</span></span><span>{{ d.weekday }}{% if d.worked and d.tag %}<small>{% if d.holiday %}{{ d.holiday }}{% else %}{{ d.tag }}{% endif %}</small>{% endif %}</span></span>
 {% if d.worked %}<span class="al-v" data-l="In">{% if d.time_in is not None %}<em>{{ d.time_in|t }}</em>{% else %}<em class="mu">{% if d.is_today %}–{% else %}Not entered{% endif %}</em>{% endif %}{% if d.late %} <small class="pill late">{{ d.late|dur }} late</small>{% endif %}</span>
-<span class="al-v" data-l="Out">{% if d.time_out is not None %}<em>{{ d.time_out|t }}</em>{% else %}<em class="mu">{% if d.is_today %}Still in{% else %}Not entered{% endif %}</em>{% endif %}</span>
+<span class="al-v" data-l="Out">{% if d.time_out is not None %}<em>{{ d.time_out|t }}</em>{% else %}<em class="mu">{% if d.is_today %}–{% else %}Not entered{% endif %}</em>{% endif %}</span>
 <span class="al-v" data-l="In office">{% if d.office is not None %}{{ d.office|dur }}{% else %}–{% endif %}</span>
 <span class="al-v" data-l="Logged">{% if d.mins %}{{ d.mins|dur }}{% else %}–{% endif %}</span></a>
 {% else %}<span class="al-rest"><small class="pill {{ d.kind }}">{% if d.holiday %}{{ d.holiday }}{% else %}{{ d.tag }}{% endif %}</small></span><span class="al-v mu" data-l="In office">–</span><span class="al-v mu" data-l="Logged">–</span></div>{% endif %}
