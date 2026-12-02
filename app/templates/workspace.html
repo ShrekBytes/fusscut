@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load portal %}
 {% block title %}Workspace · {{ brand }}{% endblock %}
 {% block main %}<div class="wrap wspace">
-<header class="vh"><div><h1>Workspace</h1></div>{% if user.is_super_admin %}<a class="btn" href="/workspace/people/new/">{% ic 'plus' 18 %}Add person</a>{% endif %}</header>
+<header class="vh"><div><h1>Workspace</h1></div>{% if user.is_super_admin %}<a class="btn" href="/workspace/people/new/" data-act="dialog" data-d="addp">{% ic 'plus' 18 %}Add person</a>{% endif %}</header>
 {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
 <section class="wcard" aria-labelledby="ppl-h">
   <h2 class="sh" id="ppl-h">People <span>{{ active_count }} active</span></h2>
@@ -77,4 +77,5 @@
   </section>
 </div>
 </div>
+<dialog class="modal" id="addp" aria-labelledby="addp-h"><h2 id="addp-h">Add a person</h2>{% include "partials/person_form.html" with dialog=True f=newp %}</dialog>
 {% endif %}</div>{% endblock %}

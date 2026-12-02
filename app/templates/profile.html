@@ -11,6 +11,7 @@
 <div class="props">{% include "partials/profile_row.html" with r=emergency %}</div></section>
 
 {% if self %}<section class="fsec" aria-labelledby="pa-h"><h2 class="sh" id="pa-h">Account</h2>
-<div class="fbtns"><a class="btn ghost sm" href="/profile/password/">Change password</a>
+<div class="fbtns"><a class="btn ghost sm" href="/profile/password/" data-act="dialog" data-d="pwd">Change password</a>
 <form method="post" action="/sign-out/">{% csrf_token %}<button class="btn ghost sm">Sign out</button></form></div></section>{% endif %}
+{% if self %}<dialog class="modal" id="pwd" aria-labelledby="pwd-h"><h2 id="pwd-h">Change password</h2><p class="hint mwho">Signed in as {{ user.email }}</p>{% include "partials/password_form.html" with dialog=True form=None %}</dialog>{% endif %}
 </div>{% endblock %}

@@ -17,6 +17,7 @@ def page(request, status=200, **extra):
         return render(request, "workspace.html", ctx, status=status)
     ws = workspace.settings(me)
     ctx |= {
+        "newp": {"logs_work": True},
         "holidays": workspace.holidays(me),
         "ws": ws,
         "starts": [(m, rules.fmt_t(m)) for m in workspace.OFFICE_STARTS],

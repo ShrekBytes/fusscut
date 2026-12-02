@@ -32,6 +32,11 @@ class Opening(Base):
                      "Change password"):
             self.assertContains(r, text)
 
+    def test_change_password_opens_as_a_dialog_on_your_own_profile_only(self):
+        self.assertContains(self.client.get("/profile/"), '<dialog class="modal" id="pwd"')
+        self.client.force_login(self.boss)
+        self.assertNotContains(self.client.get(f"/profile/{self.emp.pk}/"), 'id="pwd"')
+
     def test_admins_open_anyones_profile(self):
         for who in (self.md, self.boss):
             self.client.force_login(who)
