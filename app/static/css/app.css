@@ -455,12 +455,9 @@ a.rc-row:hover{background:var(--hover-tint)}
 .rc-h small{display:block;color:var(--muted-ink);font-size:var(--t-label)}
 @media(max-width:900px){.rc-tabs{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){
-  .rc-tabs{gap:var(--s-sm);margin-bottom:var(--s-xl)}
-  .rc-t{min-height:76px;padding:10px var(--s-md)}
-  .rc-t>b{font-size:var(--t-subhead)}
   .rc-head{display:none}
-  .rc-row{grid-template-columns:minmax(0,1fr) auto 18px;grid-template-areas:"p s c" "tl h c";gap:10px var(--s-md);padding:var(--s-md) var(--s-xs)}
-  .rc-p{grid-area:p}.rc-s{grid-area:s}.rc-tl{grid-area:tl}.rc-h{grid-area:h;text-align:right}.rc-row .chev{grid-area:c}
+  .rc-row{grid-template-columns:minmax(0,1fr) auto 18px;grid-template-areas:"p s c" "tl tl tl" "h h h";gap:10px var(--s-md);padding:12px 14px}
+  .rc-p{grid-area:p}.rc-s{grid-area:s}.rc-tl{grid-area:tl}.rc-h{grid-area:h;display:flex;gap:var(--s-sm);align-items:baseline}.rc-row .chev{grid-area:c}
   .rc-s .io{justify-content:end;text-align:right}
 }
 /* Updates and Activity, in the rail */
@@ -803,8 +800,10 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
   .ptab thead{display:none}
   .ptab tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s-md);padding:var(--s-md) 0;border-bottom:1px solid var(--hairline)}
   .ptab td{padding:0;border:0}
-  .ptab td:nth-child(2),.ptab td:nth-child(4){display:none}
-  .ptab td:nth-child(3){text-align:right}
+  .ptab td:nth-child(4){display:none}
+  .ptab td:nth-child(1){grid-column:1;grid-row:1}
+  .ptab td:nth-child(3){grid-column:2;grid-row:1;text-align:right}
+  .ptab td:nth-child(2){grid-column:1/-1;grid-row:2;margin-left:38px;font-size:var(--t-ui)}  /* the email under the name */
 }
 
 /* settings forms: label above field, as on sign-in */
@@ -1039,8 +1038,10 @@ a.tk-row:hover{background:var(--hover-tint)}
 .tc-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
 .tc-c{margin-top:var(--s-xs);padding-top:var(--s-sm);border-top:1px solid var(--hairline);color:var(--muted-ink);font-size:var(--t-ui);line-height:1.45;overflow-wrap:anywhere}
 .tc-c b{color:var(--ink);font-weight:600}
-/* narrow windows and phones: the compact row, as on the Overview */
+/* narrow windows and phones: Tasks shows the compact line, as on the Overview (My tasks keeps its own compact row) */
+.tmob{display:none}
 @media(max-width:1000px){
+  .tdesk{display:none}.tmob{display:block}
   .tk-head{display:none}
   .tk-row,.tk-list .tk-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t t" "s d" "p w";gap:6px var(--s-md);padding:var(--s-md) var(--s-xs)}
   .tk-t{grid-area:t}.tk-st{grid-area:s}.tk-d{grid-area:d;text-align:right}.tk-p{grid-area:p}.tk-who,.tk-l{grid-area:w;justify-self:end}
