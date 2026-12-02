@@ -348,16 +348,14 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .sd.we{background:var(--weekend-paper);border-color:var(--weekend-line);cursor:default}
 .sd.we span{color:var(--ink-weekend)}
 .sd.we b{color:var(--ink-weekend);font-size:var(--t-label);font-weight:500}
-/* phones: the whole week fits, no sideways scrolling */
+/* phones: bigger day cards that scroll sideways, as on the prototype (the selected day is scrolled into view by app.js) */
 @media(max-width:760px){
-  .strip .days{gap:var(--s-xs)}
   .strip>.ib{display:none}
-  .sd{justify-items:center;gap:2px;padding:7px 2px var(--s-sm);text-align:center}
-  .sd::before{display:none}
-  .sd span{padding-left:0;font-size:var(--t-small)}
-  .sd b{font-size:var(--t-label)}
-  .sd.we b{font-size:0}
-  .sd.we b::after{content:attr(data-short);font-size:var(--t-label)}
+  .strip .days{grid-auto-columns:78px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .strip .days::-webkit-scrollbar{display:none}
+  .sd{scroll-snap-align:start;padding:7px 9px 8px}
+  .sd::before{left:9px;top:12px}
+  .sd b{font-size:var(--t-ui)}
 }
 
 /* ============ Person picker (Team log) ============ */
@@ -510,22 +508,27 @@ button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);backgroun
 .al-tot{border-top-color:var(--rule);font-weight:600}
 .al-tot .al-d{grid-column:1/4;font-weight:600}
 @media(max-width:900px){.al-row.sum,.al-head.sum{grid-template-columns:minmax(150px,1.4fr) repeat(5,minmax(60px,1fr))}}
-/* phones: no header; each value carries its own small label */
+/* phones: a person's month stays a table (Day, In, Out, In office) as on the prototype; Logged is left to the wide screens.
+   The Everyone summary has no header and each value carries its own small label. */
 @media(max-width:760px){
-  .al-head{display:none}
-  .al-row{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);grid-template-areas:"d i o" "d m l";align-items:start;gap:6px var(--s-md);padding:var(--s-md) var(--s-xs)}
-  .al-d{grid-area:d;align-self:start}
+  .al-head.sum{display:none}
+  .al-row:not(.sum),.al-head:not(.sum){grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 64px;gap:var(--s-sm) var(--s-md);padding:var(--s-md) var(--s-xs)}
+  .al-head:not(.sum){padding-block:var(--s-xs) 6px}
+  .al-head:not(.sum) span:nth-child(4){text-align:right}
+  .al-head:not(.sum) span:nth-child(5),.al-v[data-l=Logged]{display:none}
+  .al-v[data-l="In office"]{text-align:right}
   .al-d>span:last-child{display:none}  /* the weekday: the tile's dot and the day number are enough */
-  .al-v[data-l=In]{grid-area:i}.al-v[data-l=Out]{grid-area:o}.al-v[data-l="In office"]{grid-area:m}.al-v[data-l=Logged]{grid-area:l}
-  .al-v::before,.al-row.sum .n::before{content:attr(data-l);display:block;color:var(--muted-ink);font-size:var(--t-small);font-weight:400}
-  .alist .n{text-align:left}
-  .al-v .pill{display:table;margin:2px 0 0}
-  .al-rest{grid-column:2/-1;grid-row:1/3;align-self:center;justify-content:flex-start}
+  .al-v .pill{display:table;margin:4px 0 0}
+  .al-rest{grid-column:2/4}
   .al-row:not(.in)>.al-v.mu{display:none}
-  .al-tot{grid-template-areas:"d m l"}
-  .al-tot .al-d{grid-column:auto}
+  .al-tot .al-d{grid-column:1/4}
+  .al-row.sum .n::before{content:attr(data-l);display:block;color:var(--muted-ink);font-size:var(--t-small);font-weight:400}
+  .alist .n{text-align:left}
   .al-row.sum{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:none}
   .al-row.sum .rc-p{grid-area:auto;grid-column:1/-1}
+  /* Attendance tiles: the date badges sit beside the number, and a tile without them starts at the top */
+  .atf .rc-t:has(.stk:not(.none)):not(:has(.dchip:nth-child(3))){grid-template-areas:"n n" "b s";align-content:start}
+  .atf .rc-t:not(:has(.stk)){align-content:start}
 }
 
 /* ============ Columns: work log and rail ============ */
