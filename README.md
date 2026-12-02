@@ -85,7 +85,7 @@ docker compose pull
 docker compose up -d
 ```
 
-With `PORTAL_VERSION` set, change it in `.env` to the new version first. The portal brings its database up to date when it starts. Your data stays in the `portal-data` volume.
+`latest` only moves when a release is published, not when `main` changes. With `PORTAL_VERSION` set, change it in `.env` to the new version first. Migrations only go forward, so to go back to an older version restore the backup you took before upgrading. The portal brings its database up to date when it starts. Your data stays in the `portal-data` volume.
 
 ## 4. A lost super admin password
 
@@ -141,4 +141,4 @@ weekend, first day of the week and holidays are set by the super admin in Worksp
 | `PORTAL_HOSTS` | Host names the portal answers to. Default: those in `PORTAL_ORIGIN`. |
 | `PORTAL_PORT` | The port people (or the proxy) connect to. Default `8000`, open to the network; `127.0.0.1:8000` for a proxy on the same server. |
 | `PORTAL_WORKERS` | Gunicorn worker processes. Default `3`. |
-| `PORTAL_VERSION` | The image version to run, e.g. `1.2` (that release and its fixes). Default `latest`, the newest tested build of `main`. |
+| `PORTAL_VERSION` | The image version to run, e.g. `1.2` (that release and its fixes). Default `latest`, the newest release. `edge` is the newest `main`, for trying changes before a release. |
