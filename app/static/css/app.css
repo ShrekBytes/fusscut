@@ -486,8 +486,7 @@ a.rc-row:hover{background:var(--hover-tint)}
 button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);background:none;font:inherit;font-size:var(--t-body-s);text-align:left;cursor:pointer}
 :is(a,button).al-row:hover{background:var(--hover-tint)}
 .alist .n{text-align:right;white-space:nowrap}
-.alist .n small{color:var(--muted-ink);font-size:var(--t-body-s)}
-.alist .n .pill{font-weight:600}
+.alist .n small:not(.pill){color:var(--muted-ink);font-size:var(--t-body-s)}
 .al-d{display:flex;align-items:center;gap:var(--s-md);font-weight:500}
 .al-d small{display:block;color:var(--muted-ink);font-size:var(--t-label);font-weight:400}
 .al-v em{font-style:normal;white-space:nowrap}
@@ -772,7 +771,7 @@ a.chip:hover{background:color-mix(in oklch,var(--tc0) 20%,#fff)}
 
 /* ============ Workspace (super admin) ============ */
 /* section heading in the main column, same size as a side-card heading */
-.sh{display:flex;align-items:baseline;gap:var(--s-md);margin:0 0 var(--s-sm);font:600 var(--t-body)/1.5 var(--font);letter-spacing:-.01em}
+.sh{display:flex;align-items:baseline;gap:var(--s-md);margin:0 0 var(--s-sm);font:600 var(--t-body)/1.5 var(--font)}
 .sh span{color:var(--muted-ink);font-size:var(--t-ui);font-weight:500;font-variant-numeric:tabular-nums}
 
 /* the settings rail is taller than the screen, so it scrolls with the page */
@@ -1000,7 +999,7 @@ a.tk-row:hover{background:var(--hover-tint)}
 .tk-who span:not(.av){overflow:hidden;text-overflow:ellipsis}
 .tk-p{display:flex;align-items:center;gap:var(--s-sm);color:var(--muted-ink);font-size:var(--t-ui);font-variant-numeric:tabular-nums}
 .tk-p .pb{flex:1}
-.tk-p span:last-child{min-width:2.8em;color:var(--ink);font-size:var(--t-body-s);text-align:right}
+.tk-p span:last-child{min-width:2.8em;color:var(--ink);font-size:var(--t-ui);text-align:right}
 .tk-l{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tk-done{margin-bottom:var(--s-xl)}
 .tk-done summary{list-style:none;cursor:pointer;min-height:38px;align-items:center}
@@ -1020,7 +1019,9 @@ a.tk-row:hover{background:var(--hover-tint)}
 .tl-due{flex:none;width:7.6em}
 .tl-bot .pb{flex:1}
 .tl-p{min-width:2.6em;color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums;text-align:right}
-.tl-who{display:inline-flex}
+.tl-who{position:relative;display:inline-flex;min-width:0}
+.tl-who::after{content:attr(data-name);position:absolute;right:0;bottom:calc(100% + 6px);z-index:5;padding:4px 9px;border-radius:var(--r-day);background:var(--ink);color:var(--paper);font-size:var(--t-label);font-weight:500;line-height:1.4;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s,visibility .12s}  /* the assignee's name on hover, as on the prototype */
+.tl-who:hover::after,.tline:focus-visible .tl-who::after{opacity:1;visibility:visible}
 @media(max-width:760px){
   .tline{grid-template-columns:minmax(0,1fr)}
   .tl-bot{grid-column:1;grid-row:auto}
@@ -1129,7 +1130,7 @@ a.dtile:hover{border-color:var(--hover-edge);background:var(--hover-tint)}
 .tg-e{display:grid;grid-template-columns:10.5em minmax(0,1fr) auto;gap:14px;align-items:baseline;font-size:var(--t-body-s)}
 .tg-e .t{color:var(--muted-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tg-e .x{display:flex;gap:var(--s-sm);align-items:flex-start;overflow-wrap:anywhere}
-.tg-e .x .av{width:24px;height:24px;margin-top:-1px;font-size:var(--t-initials)}
+.tg-e .x .av{width:26px;height:26px;margin-top:-1px;font-size:var(--t-initials)}
 .tg-e .n{font-weight:500;font-variant-numeric:tabular-nums}
 .thread{display:grid;gap:10px;justify-items:start;margin-bottom:var(--s-md)}
 .thread .hint{margin:0}
