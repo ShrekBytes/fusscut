@@ -1,7 +1,7 @@
 {% load portal %}{% with s=tabs|yesno:"22,20" %}{% if user.logs_work %}
 <a href="/my-day/"{% if nav == 'my-day' %} aria-current="page"{% endif %}>{% ic 'clock' s %}<span>My day</span></a>
 {% if not tabs or not user.is_admin %}<a href="/my-tasks/"{% if nav == 'my-tasks' %} aria-current="page"{% endif %}>{% ic 'tasks' s %}<span>My tasks</span>{% if open_tasks and not tabs %}<span class="bd">{{ open_tasks }}</span>{% endif %}</a>{% endif %}{% endif %}{% if user.is_admin %}
-<a href="/overview/"{% if nav == 'overview' %} aria-current="page"{% endif %}>{% ic 'chart' s %}<span>Overview</span>{% if updates_unread %}{% if tabs %}<span class="dot" role="img" aria-label="{{ updates_unread }} unread"></span>{% else %}<span class="bd" aria-label="{{ updates_unread }} unread">{{ updates_unread }}</span>{% endif %}{% endif %}</a>
+<a href="/overview/"{% if nav == 'overview' %} aria-current="page"{% endif %}>{% ic 'chart' s %}<span>Overview</span></a>
 <a href="/team-log/"{% if nav == 'team' %} aria-current="page"{% endif %}>{% ic 'list' s %}<span>Team log</span></a>
 <a href="/tasks/"{% if nav == 'tasks' %} aria-current="page"{% endif %}>{% ic 'tasks' s %}<span>Tasks</span>{% if open_all and not tabs %}<span class="bd">{{ open_all }}</span>{% endif %}</a>{% endif %}
 <a href="/attendance/" hx-boost="true"{% if nav == 'attendance' %} aria-current="page"{% endif %}>{% ic 'cal' s %}<span>Attendance</span></a>{% if user.is_admin and not tabs %}
