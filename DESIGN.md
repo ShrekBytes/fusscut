@@ -314,6 +314,14 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - Add person and Change password: 540 px wide, a 22 px heading, 14 px labels over the fields, Cancel then the main button at the bottom right. Without script the same form is its own page, with the main button first.
 - New task: no field boxes; a bare title over a bare brief with a hairline between them, the assignee and due date as pills, and a grey footer holding the Enter hint, Cancel and the main button.
 
+### Time picker
+- The same picker under every time field: the entry form's From and To, Office time's In and Out, and the Workspace's "Office starts at". The field stays typeable; the picker never replaces it.
+- A Float panel with 12 px corners: the chosen time at the top (an end time also shows how long beside it), then scrolling columns for hour (1 to 12, or 00 to 23), every minute, and am or pm. The chosen cell sits on accent-wash in accent-deep semibold; the only filled button is Done. "Now · 10:48 am" appears only on today.
+- Picking never moves a column. An end time greys out what is not after its start.
+- It opens below the field, or above when there is no room, and stays clear of both From and To.
+- On phones it is a bottom sheet with 44 px rows; the keyboard stays down until "Type".
+- Keyboard: type in the field, or step it a minute with the arrows and an hour with Page Up and Down. Esc puts back what was there.
+
 ### Navigation
 - Sidebar items are 42 px tall with an icon, 15 px semibold label and an optional count. The current item is a white tile with a hairline outline and the Lift shadow. On phones: a bottom tab bar with icons and 13 px labels, and an indigo dot for unread Updates. The tab bar holds at most five items; admins reach Workspace from a sliders icon beside the avatar in the phone's top bar (indigo while open).
 - Keyboard shortcuts: `?` opens their list as a dialog (the Add person dialog's look, with each key as a `kbd` chip); `/` focuses the page's search box; `1` to the number of sidebar items opens them in sidebar order. None fire while typing in a field or with a dialog open.

@@ -207,7 +207,7 @@ class Rules(TestCase):
 
     def test_parse_t(self):
         for s, m in [("9:30", 570), ("930", 570), ("2:15 pm", 855), ("5p", 1020), ("3", 900), ("14:00", 840),
-                     ("12am", 0), ("25:00", None), ("9:75", None), ("x", None)]:
+                     ("12am", 0), ("06:00", 360), ("6:00", 1080), ("25:00", None), ("9:75", None), ("x", None)]:
             self.assertEqual(rules.parse_t(s), m, s)
 
     def test_lock_working_days_skip_weekends(self):

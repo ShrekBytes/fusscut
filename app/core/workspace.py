@@ -141,7 +141,6 @@ def hand_over(actor, person):
 
 # ---------- settings ----------
 
-OFFICE_STARTS = list(range(0, 24 * 60, 15))  # any quarter hour: offices and shifts start at all times
 GRACES = [0, 5, 10, 15, 20, 30]
 
 
@@ -179,7 +178,12 @@ def save_settings(actor, data):
     require_super(actor)
     ws = Workspace.get()
     _office(ws, data)
-    pick = {"office_start": OFFICE_STARTS, "grace": GRACES, "lock_days": list(rules.LOCKS), "h12": [0, 1]}
+    if "office_start" in data:  # typed or picked: any minute, as offices and shifts start at all times
+        start = rules.parse_t(data["office_start"])
+        if start is None:
+            raise ValidationError("Couldn't read the start time. Try 9:30 or 2:15 pm.")
+        ws.office_start = start
+    pick = {"grace": GRACES, "lock_days": list(rules.LOCKS), "h12": [0, 1]}
     for field, allowed in pick.items():
         if field not in data:
             continue

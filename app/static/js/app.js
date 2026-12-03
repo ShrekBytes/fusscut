@@ -9,7 +9,7 @@ const nowMin = () => { const d = new Date(new Date().toLocaleString('en-US', { t
 const parseT = str => { str = String(str || '').trim().toLowerCase().replace(/\s+/g, ''); if (!str) return null;
   const m = str.match(/^(\d{1,2})[:.]?(\d{2})?(am|pm|a|p)?$/); if (!m) return null;
   let h = +m[1]; const mm = +(m[2] || 0); if (mm > 59) return null;
-  if (m[3]) { if (h < 1 || h > 12) return null; h = h % 12 + (m[3][0] === 'p' ? 12 : 0) } else if (h >= 1 && h <= 7) h += 12;
+  if (m[3]) { if (h < 1 || h > 12) return null; h = h % 12 + (m[3][0] === 'p' ? 12 : 0) } else if (h >= 1 && h <= 7 && m[1][0] !== '0') h += 12;
   return h > 23 ? null : h * 60 + mm };
 const isToday = () => $('#myday')?.dataset.today === '1';
 
@@ -63,7 +63,7 @@ document.addEventListener('click', ev => {
     f.elements.s.value = a.dataset.s; f.elements.e.value = a.dataset.e; f.elements.d.focus();
     f.scrollIntoView({ block: 'center', behavior: 'smooth' });
   } else if (act === 'now') {
-    const i = a.closest('.qa').elements.e; i.value = fmtT(nowMin()); i.focus(); tpFill(i);
+    const i = a.closest('.qa').elements.e; i.value = fmtT(nowMin()); i.focus(); i.dispatchEvent(new Event('input', { bubbles: true }));
   } else if (act === 'pw-show') {
     const i = $('#l-pw'), show = i.type === 'password'; i.type = show ? 'text' : 'password';
     a.textContent = show ? 'Hide' : 'Show'; a.setAttribute('aria-pressed', show); a.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
@@ -76,43 +76,91 @@ const paintTask = s => { const o = s.selectedOptions[0]; s.closest('.qtask').que
 document.addEventListener('change', ev => { if (ev.target.matches('.qtask select')) paintTask(ev.target) });
 htmx.onLoad(el => el.querySelectorAll('.qtask select').forEach(paintTask));
 
-/* ---------- time picker (from the prototype) ---------- */
-const TP = { i: null, act: -1, nav: false };
-function tpOpts(i) { const f = i.form, isE = i.name === 'e', s = isE ? parseT(f.elements.s.value) : null, o = [];
-  if (isE && isToday() && !f.dataset.id) { const n = nowMin(); if (s == null || n > s) o.push({ m: n, now: 1 }) }
-  const lo = isE && s != null ? s : -1, v = parseT(i.value), xs = [];
-  for (let m = Math.floor((lo + 1) / 15) * 15; m < 24 * 60; m += 15) if (m > lo) xs.push(m);
-  if (v != null && v > lo && !xs.includes(v)) xs.push(v);
-  xs.sort((a, b) => a - b).forEach(m => o.push({ m }));
-  return o.map(x => ({ ...x, d: isE && s != null && x.m > s ? fmtD(x.m - s) : '' })) }
-function tpFill(i) { const p = $('#tpop'), v = parseT(i.value), o = tpOpts(i); TP.i = i; TP.nav = false;
-  p.innerHTML = o.map((x, n) => `<div class="to${x.now ? ' now' : ''}${!x.now && x.m === v ? ' sel' : ''}" role="option" data-m="${x.m}" id="tpo${n}"><span>${fmtT(x.m)}</span><small>${x.now ? 'Now' + (x.d ? ' · ' + x.d : '') : x.d}</small></div>`).join('');
-  const r = i.getBoundingClientRect(); p.hidden = false;
-  p.style.left = (Math.max(8, Math.min(r.left, innerWidth - p.offsetWidth - 8)) + scrollX) + 'px'; p.style.top = (r.bottom + scrollY + 6) + 'px';
-  if (r.bottom + 270 > innerHeight && r.top > 290) p.style.top = (r.top + scrollY - p.offsetHeight - 6) + 'px';
-  i.setAttribute('aria-expanded', 'true'); i.setAttribute('aria-controls', 'tpop');
-  const els = [...p.children]; const tgt = v ?? (i.name === 's' ? nowMin() : null); let k = -1;
-  if (tgt != null) k = els.findIndex(e => !e.classList.contains('now') && +e.dataset.m >= tgt - 7);
-  TP.act = -1; if (k > -1) { p.scrollTop = Math.max(0, els[k].offsetTop - 6 - (v != null ? 0 : p.clientHeight / 2 - 20)); if (v != null) tpHi(k) } else p.scrollTop = 0 }
-function tpHi(k) { const els = [...$('#tpop').children]; if (!els.length) return; k = Math.max(0, Math.min(els.length - 1, k));
-  els.forEach(e => e.classList.remove('hi')); const e = els[k]; e.classList.add('hi'); TP.act = k; TP.i && TP.i.setAttribute('aria-activedescendant', e.id);
-  const p = $('#tpop'); if (e.offsetTop < p.scrollTop) p.scrollTop = e.offsetTop - 6; else if (e.offsetTop + e.offsetHeight > p.scrollTop + p.clientHeight) p.scrollTop = e.offsetTop + e.offsetHeight - p.clientHeight + 6 }
-function tpClose() { const p = $('#tpop'); if (p) p.hidden = true; if (TP.i) { TP.i.setAttribute('aria-expanded', 'false'); TP.i.removeAttribute('aria-activedescendant') } TP.i = null; TP.act = -1 }
-function tpPick(m) { const i = TP.i; if (!i) return; i.value = fmtT(m); const f = i.form;
-  if (i.name === 's') { const e = parseT(f.elements.e.value); if (e != null && e <= m) f.elements.e.value = ''; tpClose(); f.elements.e.focus() } else { tpClose(); f.elements.d.focus() } }
-document.addEventListener('focusin', ev => { const i = ev.target; if (i.classList && i.classList.contains('tin')) tpFill(i) });
-document.addEventListener('focusout', ev => { const i = ev.target; if (!i.classList || !i.classList.contains('tin')) return;
-  const m = parseT(i.value); if (m != null) i.value = fmtT(m); setTimeout(() => { if (TP.i === i && document.activeElement !== i) tpClose() }, 0) });
-document.addEventListener('mousedown', ev => { const o = ev.target.closest && ev.target.closest('#tpop'); if (!o) return; ev.preventDefault(); const t = ev.target.closest('.to'); if (t) tpPick(+t.dataset.m) });
-document.addEventListener('input', ev => { const i = ev.target; if (i !== TP.i) return; const m = parseT(i.value); if (m == null) return;
-  const els = [...$('#tpop').children]; const k = els.findIndex(e => !e.classList.contains('now') && +e.dataset.m >= m); if (k > -1) { TP.nav = false; tpHi(k) } });
-document.addEventListener('keydown', ev => { const i = ev.target; if (i !== TP.i || $('#tpop').hidden) return;
-  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); TP.nav = true; tpHi(TP.act < 0 ? 0 : TP.act + (ev.key === 'ArrowDown' ? 1 : -1)) }
-  else if (ev.key === 'Enter' && TP.nav && TP.act > -1) { ev.preventDefault(); ev.stopImmediatePropagation(); tpPick(+$('#tpop').children[TP.act].dataset.m) }
-  else if (ev.key === 'Escape') { ev.stopImmediatePropagation(); tpClose() }
-  else if (ev.key === 'Tab') tpClose() }, true);
-addEventListener('resize', tpClose);
-document.addEventListener('htmx:beforeSwap', tpClose);
+/* ---------- time picker: hour, minute and am/pm columns under any time field (.tin) ----------
+   The field stays the way in: type in it, or step it with the arrows (a minute) and Page Up and Down (an hour).
+   The columns are for the mouse and touch, so they take no Tab stop and never take the cursor out of the field.
+   On phones the picker is a bottom sheet and the keyboard stays down until "Type". */
+const TP = { i: null, v: null, was: '', sent: '', nav: false, sheet: false, scrim: null, hop: false };
+const phone = matchMedia('(max-width:760px)');
+const pad = n => String(n).padStart(2, '0');
+const isTin = i => i.classList && i.classList.contains('tin');
+/* an end time (an entry's To, office Out) has to come after its start */
+const tpAfter = i => i.name === 'e' ? parseT(i.form.elements.s.value) : i.dataset.tp === 'out' ? parseT(i.closest('.afs').querySelector('[data-tp=in]')?.value) : null;
+const tpToday = i => i.dataset.tp !== 'start' && isToday();  /* "Now" means something only on today */
+/* where the columns open for an empty field; nothing is filled in until you pick */
+function tpBase(i) { if (TP.v != null) return TP.v; const a = tpAfter(i), end = i.name === 'e' || i.dataset.tp === 'out';
+  if (tpToday(i) && (end || i.dataset.tp) && (a == null || nowMin() > a)) return nowMin();
+  return a != null ? Math.min(1439, a + 60) : i.dataset.tp === 'out' ? 1020 : 540 }
+function tpBuild() { const p = $('#tpop');
+  const col = (name, values, text) => `<div class="tp-col" data-col="${name}" role="group" aria-label="${{ h: 'Hour', m: 'Minute', p: 'am or pm' }[name]}">${values.map(x => `<button type="button" tabindex="-1" data-x="${x}">${text(x)}</button>`).join('')}</div>`;
+  p.className = 'tpop' + (H12 ? '' : ' h24') + (TP.sheet ? ' sheet' : '');
+  p.innerHTML = '<div class="tp-t"><b></b><span></span></div><div class="tp-cols">'
+    + col('h', [...Array(H12 ? 12 : 24).keys()].map(x => H12 ? x + 1 : x), x => H12 ? x : pad(x))
+    + col('m', [...Array(60).keys()], pad) + (H12 ? col('p', [0, 1], x => x ? 'pm' : 'am') : '')
+    + '</div><div class="tp-f">' + (tpToday(TP.i) ? '<button type="button" class="tp-now" tabindex="-1" data-tp-act="now"></button>' : '')
+    + '<button type="button" class="btn sm" tabindex="-1" data-tp-act="done">Done</button></div>'
+    + (TP.sheet ? '<button type="button" class="tp-type" data-tp-act="type">Type</button>' : '') }
+function tpMark() { const p = $('#tpop'), v = TP.v, a = tpAfter(TP.i), base = tpBase(TP.i), h = Math.floor(base / 60), mm = base % 60, pm = h >= 12 ? 1 : 0, lo = a ?? -1;
+  p.querySelector('.tp-t b').textContent = v != null ? fmtT(v) : '–';
+  p.querySelector('.tp-t span').textContent = a != null && v != null && v > a ? fmtD(v - a) : '';
+  const at = { h: H12 ? h % 12 || 12 : h, m: mm, p: pm };
+  const gone = { h: x => (H12 ? x % 12 + 12 : x) * 60 + 59 <= lo,  /* in 12-hour, gone only if gone in the afternoon too */ m: x => h * 60 + x <= lo, p: x => x * 720 + 719 <= lo };
+  p.querySelectorAll('.tp-col button').forEach(b => { const c = b.parentNode.dataset.col, x = +b.dataset.x;
+    b.toggleAttribute('data-at', x === at[c]); b.setAttribute('aria-pressed', v != null && x === at[c]); b.disabled = gone[c](x) });
+  const now = p.querySelector('.tp-now'); if (now) { now.textContent = 'Now · ' + fmtT(nowMin()); now.disabled = nowMin() <= lo } }
+/* bring the hour and minute near the top of their columns; picking never moves them */
+function tpReveal() { $('#tpop').querySelectorAll('.tp-col').forEach(c => { const b = c.querySelector('[data-at]'); if (b) c.scrollTop = b.offsetTop - 2 * (b.offsetHeight + 2) }) }
+function tpSet(m) { const a = tpAfter(TP.i); if (a != null && m <= a) m = a + 1;
+  TP.v = Math.max(0, Math.min(1439, m)); TP.i.value = fmtT(TP.v); TP.nav = true; tpMark() }
+function tpPlace() { const p = $('#tpop'), r = TP.i.getBoundingClientRect();
+  if (TP.sheet) { p.style.left = p.style.top = ''; document.body.style.paddingBottom = p.offsetHeight + 'px'; scrollBy({ top: r.top - 72, behavior: 'instant' }); return }  /* the field stays above the sheet */
+  p.style.left = (Math.max(8, Math.min(r.left, document.documentElement.clientWidth - p.offsetWidth - 8)) + scrollX) + 'px';
+  const a = (TP.i.closest('.qtm') || TP.i).getBoundingClientRect();  /* clear of From and To both, so either stays clickable */
+  const up = a.bottom + p.offsetHeight + 14 > innerHeight && a.top > p.offsetHeight + 14;
+  p.style.top = ((up ? a.top - p.offsetHeight - 6 : a.bottom + 6) + scrollY) + 'px';
+  if (!up) p.scrollIntoView({ block: 'nearest', behavior: 'instant' }) }
+function tpOpen(i) { if (TP.i === i) return; tpClose();
+  Object.assign(TP, { i, v: parseT(i.value), was: i.value, sent: i.value, nav: false, sheet: phone.matches });
+  if (TP.sheet) { i.dataset.im = i.getAttribute('inputmode') || ''; i.setAttribute('inputmode', 'none');
+    TP.scrim = Object.assign(document.createElement('div'), { className: 'tp-scrim' }); document.body.append(TP.scrim) }
+  tpBuild(); $('#tpop').hidden = false; i.setAttribute('aria-expanded', 'true'); i.setAttribute('aria-controls', 'tpop');
+  tpMark(); tpPlace(); tpReveal() }
+function tpHide() { const p = $('#tpop'); if (p) p.hidden = true; TP.scrim?.remove(); TP.scrim = null; document.body.style.paddingBottom = '' }
+/* closing keeps what was picked. A value set by the columns raises no change event of its own, so one is raised
+   here: office time saves on change */
+function tpClose(keep = true) { const i = TP.i; if (!i) return; TP.i = null; tpHide();
+  i.setAttribute('aria-expanded', 'false');
+  if ('im' in i.dataset) { i.dataset.im ? i.setAttribute('inputmode', i.dataset.im) : i.removeAttribute('inputmode'); delete i.dataset.im }
+  if (!keep || !i.isConnected) return;
+  const m = parseT(i.value), same = x => parseT(x) ?? x.trim();
+  if (i.name === 's' && m != null) { const e = parseT(i.form.elements.e.value); if (e != null && e <= m) i.form.elements.e.value = '' }
+  if (same(i.value) !== same(TP.sent)) i.dispatchEvent(new Event('change', { bubbles: true })) }
+function tpDone() { const i = TP.i; if (!i) return;
+  if (i.name === 's' || i.name === 'e') { tpClose(); i.form.elements[i.name === 's' ? 'e' : 'd'].focus() } else i.blur() }
+document.addEventListener('focusin', ev => { if (isTin(ev.target) && !TP.hop) tpOpen(ev.target) });
+document.addEventListener('click', ev => { if (isTin(ev.target)) tpOpen(ev.target) });  /* again after Done or Esc left the cursor here */
+document.addEventListener('focusout', ev => { const i = ev.target; if (!isTin(i) || TP.hop) return;
+  const m = parseT(i.value); if (m != null) i.value = fmtT(m); if (TP.i === i) tpClose() });
+document.addEventListener('change', ev => { if (ev.target === TP.i) TP.sent = ev.target.value }, true);
+document.addEventListener('mousedown', ev => { if (ev.target === TP.scrim) { ev.preventDefault(); TP.i.blur() } else if (ev.target.closest?.('#tpop')) ev.preventDefault() });
+document.addEventListener('click', ev => { const b = ev.target.closest?.('#tpop button'); if (!b || !TP.i || b.disabled) return;
+  const act = b.dataset.tpAct;
+  if (act === 'done') tpDone();
+  else if (act === 'now') { tpSet(nowMin()); tpReveal() }
+  else if (act === 'type') { const i = TP.i; tpHide(); TP.hop = true; i.setAttribute('inputmode', 'text'); i.blur(); i.focus(); TP.hop = false }  /* focus again, so the keyboard comes up */
+  else { const x = +b.dataset.x, c = b.parentNode.dataset.col, base = tpBase(TP.i), h = Math.floor(base / 60), mm = base % 60, pm = h >= 12 ? 1 : 0;
+    const half = H12 && (x % 12 + pm * 12) * 60 + 59 <= (tpAfter(TP.i) ?? -1) ? 1 : pm;  /* an end hour that has passed this morning means the afternoon */
+    tpSet(c === 'h' ? (H12 ? x % 12 + half * 12 : x) * 60 + mm : c === 'm' ? h * 60 + x : (h % 12 + x * 12) * 60 + mm) } });
+document.addEventListener('input', ev => { const i = ev.target; if (i !== TP.i) return; const m = parseT(i.value); TP.nav = false;
+  if (m == null && i.value.trim()) return; TP.v = m; tpMark(); tpReveal() });
+document.addEventListener('keydown', ev => { const i = ev.target; if (!isTin(i)) return;
+  const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 60, PageUp: -60 }[ev.key];
+  if (TP.i !== i || $('#tpop').hidden) { if (ev.key === 'ArrowDown') { ev.preventDefault(); TP.i = null; tpOpen(i) } return }
+  if (step) { ev.preventDefault(); tpSet(TP.v == null ? tpBase(i) : TP.v + step); tpReveal() }
+  else if (ev.key === 'Enter' && TP.nav) { ev.preventDefault(); ev.stopImmediatePropagation(); tpDone() }
+  else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); i.value = TP.was; tpClose(false) } }, true);
+addEventListener('resize', () => { if (TP.i && (!TP.sheet || !phone.matches)) tpClose() });  /* a phone's own bars resize the window */
+document.addEventListener('htmx:beforeSwap', ev => { if (TP.i && ev.detail.target.contains(TP.i)) tpClose(false) });
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown', ev => {

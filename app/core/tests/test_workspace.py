@@ -183,10 +183,22 @@ class Settings(Base):
         from core.models import Attendance
         day = working_day()
         Attendance.objects.create(user=self.emp, day=day, time_in=9 * 60 + 20)
-        self.client.post("/workspace/settings/", {"office_start": "540", "grace": "15"})
+        self.client.post("/workspace/settings/", {"office_start": "9:00 am", "grace": "15"})
         self.assertEqual(scope.day_status(self.emp, day), ("in", 20))
         self.client.post("/workspace/settings/", {"grace": "30"})
         self.assertEqual(scope.day_status(self.emp, day), ("in", None))
+
+    def test_office_start_takes_any_minute_in_either_format(self):
+        from core.models import Workspace
+        for typed, minutes in (("9:07 am", 547), ("06:00", 360), ("14:23", 863), ("12:00 am", 0)):
+            with self.subTest(typed=typed):
+                self.client.post("/workspace/settings/", {"office_start": typed})
+                self.assertEqual(Workspace.get().office_start, minutes)
+
+    def test_an_early_office_start_survives_saving_in_24_hour_format(self):
+        from core.models import Workspace
+        self.client.post("/workspace/settings/", {"office_start": "06:30", "h12": "0"})
+        self.assertContains(self.client.get("/workspace/"), 'value="06:30"')
 
     def test_time_format(self):
         from core.models import Workspace
@@ -195,7 +207,7 @@ class Settings(Base):
 
     def test_values_outside_the_choices_are_refused(self):
         from core.models import Workspace
-        for data in ({"lock_days": "5"}, {"grace": "-1"}, {"office_start": "abc"}, {"h12": "2"}):
+        for data in ({"lock_days": "5"}, {"grace": "-1"}, {"office_start": "abc"}, {"office_start": ""}, {"office_start": "25:00"}, {"h12": "2"}):
             with self.subTest(data=data):
                 self.assertEqual(self.client.post("/workspace/settings/", data).status_code, 400)
         self.assertEqual(Workspace.get().lock_days, 7)
