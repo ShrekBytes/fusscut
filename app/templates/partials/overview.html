@@ -13,6 +13,5 @@
 {% if r.open and pday %}<div class="rc-x" id="rcx-{{ r.user.pk }}">{% include "partials/day.html" with v=pday ovf=v.f %}<p class="rc-xl"><a class="lnk" href="/team-log/{{ r.user.pk }}/{{ dk }}/" hx-get="/team-log/{{ r.user.pk }}/{{ dk }}/" hx-target="#main" hx-push-url="true">Open {% if pday.own %}your{% else %}{{ r.user.first }}'s{% endif %} day in Team log</a></p></div>{% endif %}
 {% endfor %}{% else %}<p class="calm">{{ v.empty }}</p>{% endif %}</section></div>
 <aside class="rail">{% include "partials/calendar.html" %}</aside></div>
-<div class="ovtwo"><section class="ovtasks" aria-labelledby="ot-h"><h2 class="sh" id="ot-h">Open tasks<span>{{ open.n }} open{% if open.overdue %} · <em class="late">{{ open.overdue }} overdue</em>{% endif %}</span><a class="lnk" href="/tasks/">All tasks</a></h2>
-{% if open.tasks %}<div class="tlist">{% for t in open.tasks %}{% include "partials/task_line.html" %}{% endfor %}</div>{% else %}<p class="calm">No open tasks.</p>{% endif %}</section>
+<div class="ovtwo">{% include "partials/ovtasks.html" %}
 <section class="ovfeed" aria-label="Updates and activity">{% include "partials/feed.html" %}</section></div></div>{% endwith %}

@@ -306,18 +306,42 @@ class AroundTheApp(Base):
         self.assertNotContains(self.client.get("/feed/?tab=all"), f'href="/feed/{added.pk}/"')
         self.assertEqual(self.client.get(f"/feed/{added.pk}/").status_code, 404)
 
-    def test_overview_lists_open_tasks_with_open_and_overdue_counts(self):
+    def test_overview_lists_open_tasks_with_open_overdue_and_blocked_tabs(self):
         self.assign(title="Due soon")
         self.assign(title="Long overdue")
         Task.objects.filter(title="Long overdue").update(due=self.today - timedelta(days=3))
         self.assign(title="Finished")
         Task.objects.filter(title="Finished").update(status="done")
         html = self.client.get("/overview/").content.decode()
-        self.assertIn("Open tasks", html)
-        self.assertIn("2 open", html)
-        self.assertIn("1 overdue", html)
+        self.assertIn('role="tablist" aria-label="Open tasks"', html)
+        self.assertRegex(html, r'id="ot-open" aria-selected="true"[^>]*>Open tasks<em>2</em>')
+        self.assertRegex(html, r'id="ot-overdue"[^>]*>Overdue<em class="late">1</em>')
+        self.assertRegex(html, r'id="ot-blocked"[^>]*>Blocked<em>0</em>')
         self.assertIn("Long overdue", html)
         self.assertNotIn("Finished", html)
+
+    def test_overview_task_tabs_show_only_overdue_or_blocked_tasks(self):
+        self.assign(title="Due soon")
+        self.assign(title="Long overdue")
+        Task.objects.filter(title="Long overdue").update(due=self.today - timedelta(days=3))
+        self.assign(title="Waiting on supplier")
+        Task.objects.filter(title="Waiting on supplier").update(status="blocked")
+        html = self.client.get("/overview/tasks/?t=overdue").content.decode()
+        self.assertIn("Long overdue", html)
+        self.assertNotIn("Due soon", html)
+        self.assertNotIn("Waiting on supplier", html)
+        self.assertRegex(html, r'id="ot-overdue" aria-selected="true"')
+        html = self.client.get("/overview/tasks/?t=blocked").content.decode()
+        self.assertIn("Waiting on supplier", html)
+        self.assertNotIn("Long overdue", html)
+        self.assertIn('href="/tasks/?s=blocked"', html)
+        Task.objects.filter(title="Waiting on supplier").update(status="doing")
+        self.assertContains(self.client.get("/overview/tasks/?t=blocked"), "Nothing blocked.")
+        self.assertContains(self.client.get("/overview/tasks/?t=nonsense"), 'id="ot-open" aria-selected="true"')
+
+    def test_overview_task_tabs_are_for_admins_only(self):
+        self.client.force_login(self.emp)
+        self.assertEqual(self.client.get("/overview/tasks/").status_code, 404)
 
     def test_nav_has_tasks_for_admins_and_my_tasks_for_people_who_log_work(self):
         self.assertContains(self.client.get("/overview/"), 'href="/tasks/"')

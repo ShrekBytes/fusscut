@@ -120,7 +120,8 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   last entry and no task counts. A month calendar sits beside it.
 - Clicking a person on the Overview opens their row in place: that day's entries, read-only, with comments, as on
   Team log (the prototype's behaviour). Unlocking and day notes stay on Team log, linked from the open row.
-- Overview also has Open tasks (with how many are open and overdue) and Updates / Activity.
+- Overview also has Open tasks and Updates / Activity side by side. Open tasks has tabs: Open tasks, Overdue and
+  Blocked, each with its count; the full list and its filters stay on Tasks.
 - Task details open as a full page (brief, time by day, conversation; properties column on the right).
 - New task is a quick composer: title, then pills to pick who (name and designation) and when (a date field
   with the calendar, a week from today unless changed); Enter creates it.
