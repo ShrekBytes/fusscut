@@ -1,5 +1,5 @@
-<form class="mform" method="post" action="/workspace/people/new/" novalidate autocomplete="off">{% csrf_token %}
-  <div class="grid2"><div class="f"><label for="np-name">Full name</label><input id="np-name" name="name" value="{{ f.name|default:'' }}" placeholder="Sadia Karim" required{% if not dialog %} autofocus{% endif %}></div>
+<form class="mform" method="post" action="/workspace/people/new/"{% if dialog %} hx-post="/workspace/people/new/" hx-target="this" hx-swap="outerHTML"{% endif %} novalidate autocomplete="off">{% csrf_token %}
+  <div class="grid2"><div class="f"><label for="np-name">Full name</label><input id="np-name" name="name" value="{{ f.name|default:'' }}" placeholder="Sadia Karim" required{% if not dialog or err %} autofocus{% endif %}></div>
   <div class="f"><label for="np-email">Email</label><input id="np-email" name="email" type="email" value="{{ f.email|default:'' }}" placeholder="sadia@company.example" required></div></div>
   <div class="f"><label for="np-job">Designation</label><input id="np-job" name="designation" value="{{ f.designation|default:'' }}" placeholder="Warehouse assistant"></div>
   <label class="sw"><input type="checkbox" name="logs_work" value="1"{% if f.logs_work %} checked{% endif %}><span><b>Reports daily work</b><small>Gets My day and My tasks. Sees nobody else's work.</small></span></label>

@@ -120,6 +120,8 @@
   --page-top:clamp(24px,3.2vw,44px);
   --page-side:clamp(16px,3.2vw,48px);
 
+  --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23666672' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+
   /* elevation */
   --shadow-whisper:0 1px 2px rgba(20,20,40,.03);
   --shadow-lift:0 1px 3px rgba(20,20,40,.06);
@@ -173,6 +175,7 @@ textarea{max-height:60vh;resize:vertical;line-height:1.45}  /* grows with its te
 input::placeholder,textarea::placeholder{color:var(--ink-placeholder)}
 select:not(:focus):hover,input:not([type=checkbox]):not([type=radio]):not([type=range]):not(:focus):not(:disabled):hover{border-color:var(--hover-edge)}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:var(--focus-ring)}
+select{appearance:none;padding-right:38px;background-image:var(--chevron);background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
 /* fields are 16px on phones and touch screens so iOS does not zoom */
 @media(max-width:760px),(pointer:coarse){input,select,textarea{font-size:var(--t-body)!important}}
 
@@ -1273,8 +1276,42 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
   .tg-e .x{grid-column:1/-1;grid-row:2}
 }
 
+/* ============ Dropdowns ============ */
+/* the app's list over a select, with a mouse on a wide screen; phones and touch keep the browser's own */
+.dd{display:grid;position:relative;min-width:0}
+.ddb{display:none;align-items:center;gap:var(--s-sm);width:100%;min-width:0;min-height:42px;padding:9px 38px 9px 11px;border:1px solid var(--rule);border-radius:var(--r-field);background:var(--paper) var(--chevron) no-repeat right 12px center/16px;font-size:var(--t-body);text-align:left;cursor:pointer}
+.ddb:hover{border-color:var(--hover-edge)}
+.ddb:focus,.ddb[aria-expanded=true]{outline:0;border-color:var(--accent);box-shadow:var(--focus-ring)}
+.dd-t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dd-t em{display:block;overflow:hidden;text-overflow:ellipsis;color:var(--muted-ink);font-size:var(--t-label);font-style:normal;font-weight:400}
+.dd-id{flex:none;color:var(--muted-ink);font-size:var(--t-label);font-weight:600}
+.dd-sw{flex:none;width:8px;height:8px;border-radius:var(--r-swatch);background:var(--dot-ring)}
+.dd-gap{flex:none;width:14px}
+.qtask .dd{max-width:22em}
+.qtask .ddb{min-height:32px;padding:3px 30px 3px 26px;border-color:transparent;border-radius:var(--r-pill);background-color:var(--soft-surface);background-position:right 9px center;background-size:14px;font-size:var(--t-label);font-weight:500}
+.qtask .ddb:focus,.qtask .ddb[aria-expanded=true]{border-color:var(--accent)}
+.qtask .qsw{z-index:1}
+.qtask select{background-position:right 9px center;background-size:14px}
+.tbar .ddb{min-width:11em}
+.ddm{position:fixed;inset:auto;z-index:55;width:max-content;max-width:min(360px,calc(100% - 16px));margin:0;padding:6px;overflow:hidden;border:1px solid var(--rule);border-radius:var(--r-control);background:var(--paper);color:var(--ink);box-shadow:var(--shadow-float);font-size:var(--t-ui)}
+.dd-list{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;max-height:min(268px,45vh);overflow-y:auto;overscroll-behavior:contain}
+.ddo{display:flex;align-items:center;gap:9px;min-height:36px;padding:6px 10px;border-radius:var(--r-day);cursor:pointer}
+.ddo .st{font-size:0;gap:0}
+.ddo.at{background:var(--hover-tint-strong)}
+.ddo[aria-selected=true]{background:var(--accent-wash);color:var(--accent-deep);font-weight:600}
+.ddm.kb .ddo[aria-selected=true].at{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.ddo::after{content:"";flex:none;width:5px;height:10px;margin:0 3px 3px 6px;rotate:45deg}
+.ddo[aria-selected=true]::after{border:solid currentColor;border-width:0 1.8px 1.8px 0}
+.dd-find{min-height:36px;margin-bottom:6px;padding:6px 10px;border-radius:var(--r-day);font-size:var(--t-ui)}
+.dd-find:focus{box-shadow:none}
+.dd-none{margin:0;padding:var(--s-sm) 10px;color:var(--muted-ink)}
+@media(min-width:761px) and (not (pointer:coarse)){
+  .ddb{display:flex}
+  .dd>select{position:absolute;inset:auto auto 0 0;width:1px;height:1px;min-height:0;padding:0;visibility:hidden}
+}
+
 /* ============ Toast ============ */
-.toast{position:fixed;left:50%;bottom:26px;z-index:60;transform:translateX(-50%);display:none;align-items:center;gap:var(--s-lg);max-width:calc(100% - 32px);padding:10px var(--s-md) 10px 18px;border-radius:var(--r-field);background:var(--ink);color:var(--paper);box-shadow:var(--shadow-toast);font-size:var(--t-body-s)}
+.toast{position:fixed;inset:auto auto 26px 50%;margin:0;border:0;z-index:60;transform:translateX(-50%);display:none;align-items:center;gap:var(--s-lg);max-width:calc(100% - 32px);padding:10px var(--s-md) 10px 18px;border-radius:var(--r-field);background:var(--ink);color:var(--paper);box-shadow:var(--shadow-toast);font-size:var(--t-body-s)}
 .toast.show{display:flex}
 .toast button{min-height:34px;padding:0 6px;border:0;background:none;color:var(--paper);font-weight:600;text-underline-offset:3px;cursor:pointer}
 .toast button:hover{text-decoration:underline}

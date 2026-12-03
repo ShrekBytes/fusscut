@@ -10,6 +10,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from . import pictures, profile, scope
+from .htmx import form_again, go, sent_by_htmx
 from .models import ACCENTS
 from .views import is_htmx, side_ctx
 
@@ -151,6 +152,8 @@ def password(request):
     if request.method == "POST" and form.is_valid():
         update_session_auth_hash(request, form.save())
         messages.success(request, "Password changed")
-        return redirect("/profile/")
+        return go(request, "/profile/")
+    if form.errors and sent_by_htmx(request):
+        return form_again(request, "partials/password_form.html", {"form": form})
     return render(request, "password.html", {"nav": "profile", "form": form, **side_ctx(request.user)},
                   status=400 if form.errors else 200)

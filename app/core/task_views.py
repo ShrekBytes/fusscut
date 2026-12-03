@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 
 from . import rules, scope, tasks
 from . import export
+from .htmx import form_again, go, sent_by_htmx
 from .views import is_htmx, logs_work_only, side_ctx
 
 BACK = {"/tasks/": "Tasks", "/my-tasks/": "My tasks", "/overview/": "Overview"}
@@ -50,12 +51,14 @@ def new(request):
         try:
             t = tasks.create(me, p.get("title"), p.get("to"), p.get("due"), p.get("brief"))
         except ValidationError as e:
-            ctx = {"nav": nav_for(me), "c": composer_ctx(request, p.dict(), e.messages[0]),
-                   **side_ctx(me)}
+            c = composer_ctx(request, p.dict(), e.messages[0])
+            if sent_by_htmx(request):
+                return form_again(request, "partials/composer.html", {"c": c})
+            ctx = {"nav": nav_for(me), "c": c, **side_ctx(me)}
             return render(request, "task_new.html", ctx, status=400)
         messages.success(request, f"{t.code} added to your tasks" if t.self_added and t.assignee == me
                          else f"{t.code} assigned to {t.assignee.name}")
-        return redirect(back_to(request, me))
+        return go(request, back_to(request, me))
     ctx = {"nav": nav_for(me), "c": composer_ctx(request), **side_ctx(me)}
     return render(request, "task_new.html", ctx)
 

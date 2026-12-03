@@ -314,7 +314,7 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - **Switch:** a yes/no setting, such as Add person's "Logs work", is a 42 × 24 px switch, indigo when on and track-strong when off, with a 500-weight label and a muted line under it.
 
 ### Dialogs
-- Short forms open over the page: New task, Add person, Change password. White, 16 px corners, the Float shadow, a faint indigo-grey backdrop.
+- Short forms open over the page: New task, Add person, Change password. White, 16 px corners, the Float shadow, a faint indigo-grey backdrop. A mistake is said inside the dialog, which stays open with what was typed.
 - Add person and Change password: 540 px wide, a 22 px heading, 14 px labels over the fields, Cancel then the main button at the bottom right. Without script the same form is its own page, with the main button first.
 - New task: no field boxes; a bare title over a bare brief with a hairline between them, the assignee and due date as pills, and a grey footer holding Cancel and the main button at the right. Both pills light up the same way, open or focused: accent-wash with an accent outline.
 - Asking "are you sure?" uses the app's own dialog, never the browser's: 420 px, the question as its heading, one muted line of consequence, then Cancel (focused, so Enter cancels) and a button named for the action, red when it removes something or takes access away.
@@ -326,6 +326,12 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - Signed out mid-page, the whole page moves to sign-in, then back.
 - Error pages (not found, not allowed, out of date, server error): centred on white, a 26 px heading, one muted line and one primary button to the start page. No sidebar.
 - An office without a logo has the accent square as its tab icon.
+
+### Dropdowns
+- With a mouse on a wide screen every dropdown opens the app's own list, in the pickers' Float panel: the chosen row on accent-wash in accent-deep semibold with a tick. Phones, touch screens and pages without script keep the browser's list under the app's field and chevron.
+- Lists carry the marks used elsewhere: status icons on the Tasks filter, the task's swatch and ID on a work entry, face, name and designation when reassigning a task.
+- The time zone list has a search box.
+- Keyboard: Enter, Space or the arrows open it, arrows move, Enter picks, Esc closes, typing jumps to a match.
 
 ### Time picker
 - The same picker under every time field: the entry form's From and To, Office time's In and Out, and the Workspace's "Office starts at". The field stays typeable; the picker never replaces it.

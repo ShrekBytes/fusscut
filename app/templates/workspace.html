@@ -31,7 +31,7 @@
       <div class="srow"><div><label for="w-name">Office name</label><p class="hint" id="w-name-h">Shown in the sidebar, on the sign-in page and in page titles.</p></div>
         <input id="w-name" name="office_name" value="{{ ws.office_name }}" maxlength="120" placeholder="Office Portal" aria-describedby="w-name-h"></div>
       <div class="srow"><div><label for="w-tz">Time zone</label></div>
-        <select id="w-tz" name="time_zone">{% for z in zones %}<option{% if z == ws.time_zone %} selected{% endif %}>{{ z }}</option>{% endfor %}</select></div>
+        <select id="w-tz" name="time_zone" data-search="Search time zones" data-none="No time zone matches">{% for z in zones %}<option{% if z == ws.time_zone %} selected{% endif %}>{{ z }}</option>{% endfor %}</select></div>
       <div class="srow wide"><fieldset class="seg days"><legend>Weekend</legend>
         {% for n, l in days %}<label><input type="checkbox" name="weekend" value="{{ n }}"{% if n in weekend %} checked{% endif %}>{{ l }}</label>{% endfor %}
       </fieldset></div>
