@@ -291,6 +291,7 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 /* ============ Sidebar feed: Updates and Activity ============ */
 .sfeed{--feed-pad:13px;flex:0 1 470px;min-height:0;overflow-y:auto;margin-top:auto;padding:0 var(--feed-pad)}
 .ftabs{display:flex;align-items:center;gap:var(--s-lg);min-height:30px;margin-bottom:2px}
+.ftabs [role=tablist]{display:flex;align-items:center;gap:inherit}  /* where a link shares the row */
 .ftabs button{display:inline-flex;align-items:center;gap:6px;padding:3px 0;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted-ink);font:600 var(--t-ui) var(--font)}
 .ftabs button:hover{color:var(--ink)}
 .ftabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}

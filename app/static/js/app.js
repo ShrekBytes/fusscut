@@ -250,7 +250,7 @@ function parseDay(s, o) {
 function dpUpgrade(src) { if (src.type !== 'date') return;
   const o = dOffice(src), raw = src.getAttribute('value') || '', d = fromIso(raw);
   const i = Object.assign(document.createElement('input'), { className: 'din', value: d ? fmtDay(d, o) : raw, placeholder: '16 Dec', autocomplete: 'off', required: src.required });
-  i.setAttribute('aria-label', src.getAttribute('aria-label')); i.setAttribute('aria-haspopup', 'dialog'); i.setAttribute('aria-expanded', 'false');
+  i.setAttribute('aria-label', src.getAttribute('aria-label')); i.setAttribute('role', 'combobox'); i.setAttribute('aria-haspopup', 'dialog'); i.setAttribute('aria-expanded', 'false');
   const focus = src.hasAttribute('autofocus'); src.removeAttribute('autofocus'); src.required = false;
   src.type = 'hidden'; src.value = raw; i.real = src;  /* not .src, which an input already has */ src.before(i); if (focus) i.focus() }
 htmx.onLoad(el => el.querySelectorAll('input[type=date][data-dp]').forEach(dpUpgrade));
@@ -361,12 +361,12 @@ function ddParts(s, o, closed) { const d = o.dataset, out = [];
   else out.push(make('span', 'dd-t', 'search' in s.dataset ? o.textContent.replace(/_/g, ' ') : o.textContent));
   return out }
 function ddFace(b, s) { const o = s.selectedOptions[0]; b.textContent = ''; if (!o) return;
-  b.append(...ddParts(s, o, true)); b.setAttribute('aria-label', `${s.dataset.label}: ${o.textContent}`) }
+  b.append(...ddParts(s, o, true)) }
 function ddUpgrade(s) { if (s.parentNode.classList.contains('dd')) return;
   const label = s.id && document.querySelector(`label[for="${s.id}"]`);
   s.dataset.label = s.getAttribute('aria-label') || label?.textContent || '';
   const w = make('span', 'dd'), b = Object.assign(make('button', 'ddb'), { type: 'button', id: `${s.id || 'dd-' + s.name}-b` });
-  b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false');
+  b.setAttribute('role', 'combobox'); b.setAttribute('aria-label', s.dataset.label); b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false');
   if (s.hasAttribute('aria-describedby')) b.setAttribute('aria-describedby', s.getAttribute('aria-describedby'));
   s.before(w); w.append(b, s); if (label) label.htmlFor = b.id;
   b.sel = s; ddFace(b, s); s.addEventListener('change', () => ddFace(b, s));
@@ -480,10 +480,10 @@ document.addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; co
 /* Tabs (Updates and Activity, the Overview's Open tasks): the arrow keys move to the next or previous tab (only the
    picked one is in the Tab order), and focus stays on the tabs after the swap */
 let ftabKey = null;
-document.addEventListener('keydown', ev => { const l = ev.target.closest?.('.ftabs'); if (!l || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
+document.addEventListener('keydown', ev => { const l = ev.target.closest?.('[role=tablist]'); if (!l || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
   ev.preventDefault(); ev.stopImmediatePropagation(); const ts = [...l.querySelectorAll('[role=tab]')], i = ts.findIndex(t => t.getAttribute('aria-selected') === 'true');
   const b = ts[(i + (ev.key === 'ArrowRight' ? 1 : -1) + ts.length) % ts.length]; if (b && b !== ts[i]) { ftabKey = l.getAttribute('aria-label'); b.click() } }, true);
-document.body.addEventListener('htmx:afterSettle', () => { if (!ftabKey) return; const l = [...document.querySelectorAll('.ftabs')].find(x => x.getAttribute('aria-label') === ftabKey); ftabKey = null; l?.querySelector('[aria-selected=true]')?.focus() });
+document.body.addEventListener('htmx:afterSettle', () => { if (!ftabKey) return; const l = [...document.querySelectorAll('[role=tablist]')].find(x => x.getAttribute('aria-label') === ftabKey); ftabKey = null; l?.querySelector('[aria-selected=true]')?.focus() });
 /* the progress value follows the slider; the change is saved when you let go */
 document.addEventListener('input', ev => { const r = ev.target; if (r.id !== 'tp-p') return; r.style.setProperty('--v', r.value + '%'); const b = $('#tp-pv'); if (b) b.textContent = r.value + '%' });
 
