@@ -68,6 +68,7 @@ urlpatterns = [
     path("workspace/people/<int:pk>/logs-work/", wv.logs_work),
     path("workspace/people/<int:pk>/hand-over/", wv.hand_over),
     path("overview/", views.overview, name="overview"),
+    path("overview/tasks/", views.overview_tasks, name="overview_tasks"),
     path("overview/<str:day>/", views.overview, name="overview_day"),
     path("set-password/", views.set_password, name="set_password"),
     path("feed/", views.feed, name="feed"),

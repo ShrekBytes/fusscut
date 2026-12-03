@@ -301,6 +301,12 @@ def overview_page(request, d, f, open_pk, open_entry=None, cal=None):
     return render(request, "partials/overview.html" if is_htmx(request) else "overview.html", ctx)
 
 
+def overview_tasks(request):
+    """The Overview's Open tasks section alone, for its tabs."""
+    return render(request, "partials/ovtasks.html", {"open": open_tasks(request.user, request.GET.get("t")),
+                                                     "next": "/overview/"})
+
+
 def _from_overview(request):
     """A comment change made inside an expanded Overview row: the Overview filter to return to, or None."""
     if (request.GET.get("in") or request.POST.get("in")) != "ov":

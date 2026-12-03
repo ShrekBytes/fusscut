@@ -342,6 +342,9 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - An office logo, when uploaded, replaces the accent square beside the office name (28 px tall, up to 96 px wide, never cropped or rounded).
 - The accent colour is a row of 30 px round swatches on your own profile; the one in use has a ring, and picking one applies and saves at once.
 
+### Overview lists
+- Open tasks and Updates sit side by side under the roll call, set off by space, not a rule. Both open with the same tabs (16 px, indigo underline on the picked one): Open tasks, Overdue and Blocked, then Updates and Activity. A task tab's count is muted grey, indigo when picked, and blocked red when Overdue or Blocked has any. All tasks sits at the right end of the task tabs. On phones the task tabs drop to 14 px so they stay on one line.
+
 ### Navigation
 - Sidebar items are 42 px tall with an icon, 15 px semibold label and an optional count. The current item is a white tile with a hairline outline and the Lift shadow. On phones: a bottom tab bar with icons and 13 px labels, and an indigo dot for unread Updates. The tab bar holds at most five items; admins reach Workspace from a sliders icon beside the avatar in the phone's top bar (indigo while open).
 - Keyboard shortcuts: `?` opens their list as a dialog (the Add person dialog's look, with each key as a `kbd` chip); `/` focuses the page's search box; `1` to the number of sidebar items opens them in sidebar order. None fire while typing in a field or with a dialog open.

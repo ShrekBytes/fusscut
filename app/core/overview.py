@@ -136,11 +136,17 @@ class RollCall:
 
 
 OPEN_TASKS = 6  # rows in the Overview's Open tasks before "All tasks"
+TASK_TABS = {"open": "Open tasks", "overdue": "Overdue", "blocked": "Blocked"}
 
 
-def open_tasks(viewer):
-    """The Overview's Open tasks: the soonest due first, with how many are open and how many overdue."""
+def open_tasks(viewer, tab="open"):
+    """The Overview's Open tasks, the soonest due first, as three tabs: all open, overdue, blocked; each with its count."""
     scope.require_admin(viewer)
+    tab = tab if tab in TASK_TABS else "open"
     ts = list(scope.tasks(viewer).exclude(status="done").select_related("assignee", "created_by").order_by("due", "-pk"))
     today = rules.today()
-    return {"tasks": ts[:OPEN_TASKS], "n": len(ts), "overdue": sum(1 for t in ts if t.due < today)}
+    lists = {"open": ts, "overdue": [t for t in ts if t.due < today], "blocked": [t for t in ts if t.status == "blocked"]}
+    tabs = [{"k": k, "label": label, "n": len(lists[k]), "sel": k == tab, "warn": k != "open" and bool(lists[k])}
+            for k, label in TASK_TABS.items()]
+    return {"tab": tab, "tabs": tabs, "tasks": lists[tab][:OPEN_TASKS], "n": len(ts),
+            "all": "/tasks/?s=blocked" if tab == "blocked" else "/tasks/"}

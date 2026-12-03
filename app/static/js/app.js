@@ -337,11 +337,13 @@ document.addEventListener('change', ev => { const r = ev.target, pm = r.closest(
   sm.querySelector('.av')?.replaceWith(Object.assign(av.cloneNode(true), { className: av.className.replace(/\bs\b/, 'xs') })); sm.querySelector('.pv').textContent = r.dataset.l;
   pm.open = false });
 document.addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; const d = document.querySelector('details.pm[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); ev.stopPropagation() } }, true);
-/* Updates and Activity: the arrow keys move to the other tab (the inactive one is not in the Tab order) */
-let ftabKey = false;
-document.addEventListener('keydown', ev => { if (!ev.target.closest?.('.ftabs') || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
-  ev.preventDefault(); ev.stopImmediatePropagation(); const b = document.querySelector('.ftabs [aria-selected=false]'); if (b) { ftabKey = true; b.click() } }, true);
-document.body.addEventListener('htmx:afterSettle', () => { if (!ftabKey) return; ftabKey = false; document.querySelector('.ftabs [aria-selected=true]')?.focus() });
+/* Tabs (Updates and Activity, the Overview's Open tasks): the arrow keys move to the next or previous tab (only the
+   picked one is in the Tab order), and focus stays on the tabs after the swap */
+let ftabKey = null;
+document.addEventListener('keydown', ev => { const l = ev.target.closest?.('.ftabs'); if (!l || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); const ts = [...l.querySelectorAll('[role=tab]')], i = ts.findIndex(t => t.getAttribute('aria-selected') === 'true');
+  const b = ts[(i + (ev.key === 'ArrowRight' ? 1 : -1) + ts.length) % ts.length]; if (b && b !== ts[i]) { ftabKey = l.getAttribute('aria-label'); b.click() } }, true);
+document.body.addEventListener('htmx:afterSettle', () => { if (!ftabKey) return; const l = [...document.querySelectorAll('.ftabs')].find(x => x.getAttribute('aria-label') === ftabKey); ftabKey = null; l?.querySelector('[aria-selected=true]')?.focus() });
 /* the progress value follows the slider; the change is saved when you let go */
 document.addEventListener('input', ev => { const r = ev.target; if (r.id !== 'tp-p') return; r.style.setProperty('--v', r.value + '%'); const b = $('#tp-pv'); if (b) b.textContent = r.value + '%' });
 
