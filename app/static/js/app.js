@@ -6,10 +6,13 @@ const fmtT = m => { const h = Math.floor(m / 60), mm = String(m % 60).padStart(2
 const fmtD = m => { const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m` };
 const nowMin = () => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: document.body.dataset.tz || undefined })); return d.getHours() * 60 + d.getMinutes() };
 /* same rules as core/rules.py parse_t */
-const parseT = str => { str = String(str || '').trim().toLowerCase().replace(/\s+/g, ''); if (!str) return null;
+const parseT = (str, after, arrive, leave) => { str = String(str || '').trim().toLowerCase().replace(/\s+/g, ''); if (!str) return null;
   const m = str.match(/^(\d{1,2})[:.]?(\d{2})?(am|pm|a|p)?$/); if (!m) return null;
   let h = +m[1]; const mm = +(m[2] || 0); if (mm > 59) return null;
-  if (m[3]) { if (h < 1 || h > 12) return null; h = h % 12 + (m[3][0] === 'p' ? 12 : 0) } else if (h >= 1 && h <= 7 && m[1][0] !== '0') h += 12;
+  if (m[3]) { if (h < 1 || h > 12) return null; h = h % 12 + (m[3][0] === 'p' ? 12 : 0) }
+  else if (h >= 1 && h <= 12 && m[1][0] !== '0') { const am = h % 12 * 60 + mm, pm = am + 720, usual = h >= (arrive ? 7 : 8) && h <= 11 ? am : pm;
+    if (leave && h <= 9 && H12) return pm;
+    return after == null ? usual : [am, pm].find(c => c > after && (c < 1320 || after >= 1080)) ?? usual }
   return h > 23 ? null : h * 60 + mm };
 const isToday = () => $('#myday')?.dataset.today === '1';
 
@@ -29,8 +32,22 @@ if (document.body.classList.contains('signin')) sessionStorage.removeItem('htmx-
 
 /* a message from the last page (Workspace saves) shows as the same toast */
 if ($('#toast').dataset.msg) document.body.dispatchEvent(new CustomEvent('toast', { detail: { msg: $('#toast').dataset.msg } }));
-/* forms that change someone's access ask first */
-document.addEventListener('submit', ev => { const m = ev.target.dataset.confirm; if (m && !confirm(m)) ev.preventDefault() });
+/* ---------- "are you sure?" in the page's own dialog ----------
+   data-confirm on a plain form, hx-confirm on an htmx request. The question is the heading, what follows it the
+   explanation; data-ok names the button that goes ahead. */
+function ask(question, el, go) {
+  const d = $('#ask'); if (!d || !d.showModal) { if (confirm(question)) go(); return }
+  const cut = question.indexOf('? '), p = d.querySelector('#ask-p'), ok = d.querySelector('[value=ok]');
+  d.querySelector('h2').textContent = cut < 0 ? question : question.slice(0, cut + 1);
+  p.textContent = cut < 0 ? '' : question.slice(cut + 2); p.hidden = cut < 0;
+  ok.textContent = el.dataset.ok || 'Continue'; ok.classList.toggle('red', 'danger' in el.dataset);
+  d.returnValue = ''; d.onclose = () => { if (d.returnValue === 'ok') go() };
+  d.showModal(); d.querySelector('[value=""]').focus() }  /* Enter alone cancels */
+const agreed = new WeakSet();
+document.addEventListener('submit', ev => { const f = ev.target, q = f.dataset.confirm; if (!q || agreed.delete(f)) return;
+  ev.preventDefault(); const by = ev.submitter; ask(q, f, () => { agreed.add(f); f.requestSubmit(by) }) });
+document.addEventListener('htmx:confirm', ev => { if (!ev.detail.question) return;
+  ev.preventDefault(); ask(ev.detail.question, ev.detail.elt, () => ev.detail.issueRequest(true)) });
 
 /* ---------- clicks that need no server ---------- */
 document.addEventListener('click', ev => {
@@ -62,8 +79,6 @@ document.addEventListener('click', ev => {
     const f = document.querySelector('.qa:not(.ed)'); if (!f) return;
     f.elements.s.value = a.dataset.s; f.elements.e.value = a.dataset.e; f.elements.d.focus();
     f.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  } else if (act === 'now') {
-    const i = a.closest('.qa').elements.e; i.value = fmtT(nowMin()); i.focus(); i.dispatchEvent(new Event('input', { bubbles: true }));
   } else if (act === 'pw-show') {
     const i = $('#l-pw'), show = i.type === 'password'; i.type = show ? 'text' : 'password';
     a.textContent = show ? 'Hide' : 'Show'; a.setAttribute('aria-pressed', show); a.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
@@ -85,7 +100,12 @@ const phone = matchMedia('(max-width:760px)');
 const pad = n => String(n).padStart(2, '0');
 const isTin = i => i.classList && i.classList.contains('tin');
 /* an end time (an entry's To, office Out) has to come after its start */
-const tpAfter = i => i.name === 'e' ? parseT(i.form.elements.s.value) : i.dataset.tp === 'out' ? parseT(i.closest('.afs').querySelector('[data-tp=in]')?.value) : null;
+const arrives = i => i.dataset.tp === 'in' || i.dataset.tp === 'start';
+const tpAfter = i => { if (i.name === 'e') return parseT(i.form.elements.s.value);
+  return i.dataset.tp === 'out' ? parseT(i.closest('.afs').querySelector('[data-tp=in]')?.value, null, true) : null };
+/* what a bare hour in this field is read against; nobody leaves the office before 8 am */
+const tpFloor = i => i.dataset.tp === 'out' ? Math.max(tpAfter(i) ?? 0, 480) : tpAfter(i);
+const readT = (i, str = i.value) => parseT(str, tpFloor(i), arrives(i), i.dataset.tp === 'out');
 const tpToday = i => i.dataset.tp !== 'start' && isToday();  /* "Now" means something only on today */
 /* where the columns open for an empty field; nothing is filled in until you pick */
 function tpBase(i) { if (TP.v != null) return TP.v; const a = tpAfter(i), end = i.name === 'e' || i.dataset.tp === 'out';
@@ -120,7 +140,7 @@ function tpPlace() { const p = $('#tpop'), r = TP.i.getBoundingClientRect();
   p.style.top = ((up ? a.top - p.offsetHeight - 6 : a.bottom + 6) + scrollY) + 'px';
   if (!up) p.scrollIntoView({ block: 'nearest', behavior: 'instant' }) }
 function tpOpen(i) { if (TP.i === i) return; tpClose();
-  Object.assign(TP, { i, v: parseT(i.value), was: i.value, sent: i.value, nav: false, sheet: phone.matches });
+  Object.assign(TP, { i, v: readT(i), p: null, was: i.value, sent: i.value, nav: false, sheet: phone.matches });
   if (TP.sheet) { i.dataset.im = i.getAttribute('inputmode') || ''; i.setAttribute('inputmode', 'none');
     TP.scrim = Object.assign(document.createElement('div'), { className: 'tp-scrim' }); document.body.append(TP.scrim) }
   tpBuild(); $('#tpop').hidden = false; i.setAttribute('aria-expanded', 'true'); i.setAttribute('aria-controls', 'tpop');
@@ -132,7 +152,7 @@ function tpClose(keep = true) { const i = TP.i; if (!i) return; TP.i = null; tpH
   i.setAttribute('aria-expanded', 'false');
   if ('im' in i.dataset) { i.dataset.im ? i.setAttribute('inputmode', i.dataset.im) : i.removeAttribute('inputmode'); delete i.dataset.im }
   if (!keep || !i.isConnected) return;
-  const m = parseT(i.value), same = x => parseT(x) ?? x.trim();
+  const m = readT(i), same = x => readT(i, x) ?? x.trim();
   if (i.name === 's' && m != null) { const e = parseT(i.form.elements.e.value); if (e != null && e <= m) i.form.elements.e.value = '' }
   if (same(i.value) !== same(TP.sent)) i.dispatchEvent(new Event('change', { bubbles: true })) }
 function tpDone() { const i = TP.i; if (!i) return;
@@ -140,7 +160,7 @@ function tpDone() { const i = TP.i; if (!i) return;
 document.addEventListener('focusin', ev => { if (isTin(ev.target) && !TP.hop) tpOpen(ev.target) });
 document.addEventListener('click', ev => { if (isTin(ev.target)) tpOpen(ev.target) });  /* again after Done or Esc left the cursor here */
 document.addEventListener('focusout', ev => { const i = ev.target; if (!isTin(i) || TP.hop) return;
-  const m = parseT(i.value); if (m != null) i.value = fmtT(m); if (TP.i === i) tpClose() });
+  const m = readT(i); if (m != null) i.value = fmtT(m); if (TP.i === i) tpClose() });
 document.addEventListener('change', ev => { if (ev.target === TP.i) TP.sent = ev.target.value }, true);
 document.addEventListener('mousedown', ev => { if (ev.target === TP.scrim) { ev.preventDefault(); TP.i.blur() } else if (ev.target.closest?.('#tpop')) ev.preventDefault() });
 document.addEventListener('click', ev => { const b = ev.target.closest?.('#tpop button'); if (!b || !TP.i || b.disabled) return;
@@ -148,10 +168,15 @@ document.addEventListener('click', ev => { const b = ev.target.closest?.('#tpop 
   if (act === 'done') tpDone();
   else if (act === 'now') { tpSet(nowMin()); tpReveal() }
   else if (act === 'type') { const i = TP.i; tpHide(); TP.hop = true; i.setAttribute('inputmode', 'text'); i.blur(); i.focus(); TP.hop = false }  /* focus again, so the keyboard comes up */
-  else { const x = +b.dataset.x, c = b.parentNode.dataset.col, base = tpBase(TP.i), h = Math.floor(base / 60), mm = base % 60, pm = h >= 12 ? 1 : 0;
-    const half = H12 && (x % 12 + pm * 12) * 60 + 59 <= (tpAfter(TP.i) ?? -1) ? 1 : pm;  /* an end hour that has passed this morning means the afternoon */
-    tpSet(c === 'h' ? (H12 ? x % 12 + half * 12 : x) * 60 + mm : c === 'm' ? h * 60 + x : (h % 12 + x * 12) * 60 + mm) } });
-document.addEventListener('input', ev => { const i = ev.target; if (i !== TP.i) return; const m = parseT(i.value); TP.nav = false;
+  else { const x = +b.dataset.x, c = b.parentNode.dataset.col, base = tpBase(TP.i), h = Math.floor(base / 60), mm = base % 60;
+    if (c === 'm') tpSet(h * 60 + x);
+    else if (c === 'p') { TP.p = x; tpSet((h % 12 + x * 12) * 60 + mm) }
+    else if (!H12) tpSet(x * 60 + mm);
+    else {  /* am or pm as typing the hour would read it, unless you tapped one; never a half that has already passed */
+      let half = TP.p ?? (readT(TP.i, `${x}:59`) >= 720 ? 1 : 0);
+      if ((x % 12 + half * 12) * 60 + 59 <= (tpAfter(TP.i) ?? -1)) half = 1;
+      tpSet((x % 12 + half * 12) * 60 + mm) } } });
+document.addEventListener('input', ev => { const i = ev.target; if (i !== TP.i) return; const m = readT(i); TP.nav = false; TP.p = null;
   if (m == null && i.value.trim()) return; TP.v = m; tpMark(); tpReveal() });
 document.addEventListener('keydown', ev => { const i = ev.target; if (!isTin(i)) return;
   const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 60, PageUp: -60 }[ev.key];
@@ -160,7 +185,9 @@ document.addEventListener('keydown', ev => { const i = ev.target; if (!isTin(i))
   else if (ev.key === 'Enter' && TP.nav) { ev.preventDefault(); ev.stopImmediatePropagation(); tpDone() }
   else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); i.value = TP.was; tpClose(false) } }, true);
 addEventListener('resize', () => { if (TP.i && (!TP.sheet || !phone.matches)) tpClose() });  /* a phone's own bars resize the window */
-document.addEventListener('htmx:beforeSwap', ev => { if (TP.i && ev.detail.target.contains(TP.i)) tpClose(false) });
+document.addEventListener('htmx:beforeSwap', ev => { if (TP.i && ev.detail.target.contains(TP.i)) tpClose(false);
+  /* htmx puts the cursor back after a swap: not into a time field whose own save this is, or its picker reopens */
+  const a = document.activeElement; if (isTin(a) && ev.detail.requestConfig?.elt?.contains(a)) a.blur() });
 
 /* ---------- date picker: one month under any date field (input[data-dp]) ----------
    Without script the field stays the browser's own. With it, the field becomes one you can type in

@@ -142,13 +142,23 @@ class Flow(TestCase):
         self.assertIn(f"/entries/{e.pk}/restore/", r["HX-Trigger"])
         self.assertContains(self.client.post(f"/entries/{e.pk}/restore/", **self.h), "Emails and calls")
 
+    def test_after_adding_an_entry_no_field_asks_for_the_next_one(self):
+        r = self.client.post(f"/my-day/{self.day}/entries/", {"s": "9", "e": "10", "d": "Emails"}, **self.h)
+        self.assertNotContains(r, "autofocus")
+
+    def test_a_short_break_is_shown(self):
+        for s, e in [("9", "10"), ("10:10", "11"), ("11:04", "12")]:
+            r = self.client.post(f"/my-day/{self.day}/entries/", {"s": s, "e": e, "d": "Calls"}, **self.h)
+        self.assertContains(r, "10 min break")
+        self.assertNotContains(r, "4 min break")
+
     def test_typed_range_shortcut(self):
         self.client.post(f"/my-day/{self.day}/entries/", {"s": "", "e": "", "d": "2-3:30 Supplier call"}, **self.h)
         e = Entry.objects.get()
         self.assertEqual((e.start, e.end, e.text), (14 * 60, 15 * 60 + 30, "Supplier call"))
 
     def test_bad_time_shows_message_and_keeps_text(self):
-        r = self.client.post(f"/my-day/{self.day}/entries/", {"s": "9:30", "e": "8", "d": "Oops"}, **self.h)
+        r = self.client.post(f"/my-day/{self.day}/entries/", {"s": "9:30", "e": "8am", "d": "Oops"}, **self.h)
         self.assertContains(r, "The end time needs to be after the start.")
         self.assertContains(r, 'value="Oops"')
         self.assertFalse(Entry.objects.exists())
@@ -207,8 +217,23 @@ class Rules(TestCase):
 
     def test_parse_t(self):
         for s, m in [("9:30", 570), ("930", 570), ("2:15 pm", 855), ("5p", 1020), ("3", 900), ("14:00", 840),
+                     ("7", 1140), ("8", 480), ("11", 660), ("12", 720), ("12:30", 750),
                      ("12am", 0), ("06:00", 360), ("6:00", 1080), ("25:00", None), ("9:75", None), ("x", None)]:
             self.assertEqual(rules.parse_t(s), m, s)
+
+    def test_a_bare_end_time_is_the_first_reading_after_the_start(self):
+        for start, end, m in [("9am", "5", "5pm"), ("9am", "10", "10am"), ("9am", "8", "8pm"), ("5pm", "8", "8pm"),
+                              ("7am", "8", "8am"), ("8:15am", "8:45", "8:45am"), ("11am", "12", "12pm"),
+                              ("8pm", "10", "10pm"), ("2pm", "9", "9pm")]:
+            self.assertEqual(rules.parse_t(end, after=rules.parse_t(start)), rules.parse_t(m), (start, end))
+
+    def test_an_end_is_not_guessed_late_at_night_after_a_daytime_start(self):
+        self.assertEqual(rules.parse_t("10", after=11 * 60), 10 * 60)  # before the start, so the form says so
+        self.assertEqual(rules.parse_t("10pm", after=11 * 60), 22 * 60)
+
+    def test_a_bare_seven_arrival_is_morning(self):
+        self.assertEqual(rules.parse_t("7", arrival=True), 7 * 60)
+        self.assertEqual(rules.parse_t("6", arrival=True), 18 * 60)
 
     def test_lock_working_days_skip_weekends(self):
         from datetime import date

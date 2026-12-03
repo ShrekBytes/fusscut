@@ -105,9 +105,20 @@ _T = re.compile(r"^(\d{1,2})[:.]?(\d{2})?(am|pm|a|p)?$")
 RANGE = re.compile(r"^(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a|p)?)\s*(?:-|–|to)\s*(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a|p)?)\s+(.+)$", re.I)
 
 
-def parse_t(s: str):
-    """'9:30', '930', '2:15 pm', '5p', '14:00' -> minutes. Bare 1-7 means afternoon, as in the prototype; a leading
-    zero ('06:00', as the 24-hour format writes it) means exactly that hour."""
+# A time typed without am or pm is guessed from the office day, which runs about 8 am to 8 pm.
+MORNING, ARRIVING = 8, 7  # bare hours from here to 11 read as morning; an arrival at "7" is a morning one
+LATE, EVENING = 22 * 60, 18 * 60  # an end is guessed at 10 pm or later only after a start in the evening
+OFFICE_OPENS = 8 * 60  # nobody leaves before this, so a bare office out is read after it
+
+
+def parse_t(s: str, after=None, arrival=False, leaving=False):
+    """'9:30', '930', '2:15 pm', '5p', '14:00' -> minutes after midnight, or None.
+
+    am/pm, an hour of 13 or more and a leading zero ('06:00', as the 24-hour format writes it) mean exactly that.
+    A bare 1-12 is guessed: 8-11 are morning, 12-7 afternoon (`arrival`, for office in: 7 is morning too).
+    `leaving`, for office out on the 12-hour clock: 1-9 are always pm.
+    An end time passes its start as `after` and takes the first of the two readings that comes after it, so
+    "8" ends at 8 am after 7 am and at 8 pm after 9 am."""
     s = re.sub(r"\s+", "", str(s or "").lower())
     m = _T.match(s)
     if not s or not m:
@@ -119,12 +130,21 @@ def parse_t(s: str):
         if not 1 <= h <= 12:
             return None
         h = h % 12 + (12 if m[3][0] == "p" else 0)
-    elif 1 <= h <= 7 and not m[1].startswith("0"):
-        h += 12
+    elif 1 <= h <= 12 and not m[1].startswith("0"):
+        am = h % 12 * 60 + mm
+        pm = am + 12 * 60
+        usual = am if (ARRIVING if arrival else MORNING) <= h <= 11 else pm
+        if leaving and h <= 9 and H12.get():
+            return pm
+        if after is None:
+            return usual
+        return next((c for c in (am, pm) if c > after and (c < LATE or after >= EVENING)), usual)
     return None if h > 23 else h * 60 + mm
 
 
 # ---------- totals ----------
+
+BREAK_MIN = 5  # minutes between entries before a break shows; shorter is rounding
 
 def clock_sum(entries) -> int:
     """Clock time: overlapping entries (multitasking) count once."""

@@ -179,8 +179,8 @@ class AdminFeed(Base):
         self.client.post(f"/team-log/entries/{e.pk}/comments/", {"t": "My own comment"})
 
         up = self.updates(self.client)
-        self.assertIn("Walid</b> commented on Tanvir", up)
-        self.assertIn("Walid</b> unlocked Farhan", up)
+        self.assertIn("Walid Hasan</b> commented on Tanvir Ahmed", up)
+        self.assertIn("Walid Hasan</b> unlocked Farhan Ali", up)
         self.assertNotIn("changed an entry", up)
         self.assertNotIn("You</b>", up)
         everything = self.client.get("/feed/?tab=all").content.decode()

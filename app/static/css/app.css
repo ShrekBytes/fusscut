@@ -143,6 +143,12 @@
 :root[data-accent=green],.a-green{--accent-h:155;--accent-c:.08}
 :root[data-accent=violet],.a-violet{--accent-h:310;--accent-c:.10}
 :root[data-accent=plum],.a-plum{--accent-h:355;--accent-c:.095}
+:root[data-accent=pine],.a-pine{--accent-h:178;--accent-c:.08}
+:root[data-accent=olive],.a-olive{--accent-h:118;--accent-c:.08}
+:root[data-accent=bronze],.a-bronze{--accent-h:70;--accent-c:.085}
+:root[data-accent=rust],.a-rust{--accent-h:44;--accent-c:.095}
+:root[data-accent=slate],.a-slate{--accent-h:255;--accent-c:.04}
+:root[data-accent=graphite],.a-graphite{--accent-h:280;--accent-c:.008}
 .a-indigo{--accent-h:278;--accent-c:.105}
 
 /* ============ Base ============ */
@@ -713,9 +719,6 @@ a.chip:hover{background:color-mix(in oklch,var(--tc0) 20%,#fff)}
 .qtl{display:grid;grid-template-columns:2.6em 1fr;align-items:center;gap:6px;margin:0}
 .qtl span{color:var(--muted-ink);font-size:var(--t-label)}
 .qtl input{min-height:34px;padding:var(--s-xs) var(--s-sm);font-size:var(--t-body-s);font-weight:500;font-variant-numeric:tabular-nums}
-.qto{display:flex;gap:var(--s-xs)}
-.qnow{flex:none;min-height:34px;padding:0 9px;border:0;border-radius:var(--r-day);background:var(--soft-surface);color:inherit;font:500 var(--t-label)/1 var(--font);cursor:pointer}
-.qnow:hover{background:var(--hover-tint);color:var(--ink)}
 .qmain{display:grid;gap:10px}
 .qa .qd{min-height:34px;padding:var(--s-xs) 2px;border:0;background:none;box-shadow:none;font-size:var(--t-body);font-weight:500}
 .qa .qd:hover{border-color:transparent}
@@ -808,7 +811,6 @@ a.chip:hover{background:color-mix(in oklch,var(--tc0) 20%,#fff)}
 .af input{min-height:40px;font-size:var(--t-body-s)}
 .af b{color:var(--ink);font-size:var(--t-body)}
 .af b em{color:var(--ink-office-none);font-style:normal}
-.af .lnk{position:absolute;right:10px;bottom:10px;font-size:var(--t-label)}
 
 /* month calendar */
 .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s-sm)}
@@ -972,6 +974,12 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 .modal::backdrop{background:oklch(.3 .02 278/.18)}
 .modal h2{margin:0 0 18px;font:600 var(--t-subhead)/1.2 var(--font);letter-spacing:-.02em}
 .modal .mwho{margin:-12px 0 var(--s-lg)}
+.modal.ask{width:min(420px,calc(100% - 32px))}
+.ask h2{overflow-wrap:anywhere}
+.ask p{margin:-8px 0 0;color:var(--muted-ink);font-size:var(--t-body-s)}
+.ask-b{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s-sm);margin-top:var(--s-xl)}
+.btn.red{border-color:var(--blocked);background:var(--blocked)}
+.btn.red:not(:disabled):hover{border-color:var(--blocked);background:color-mix(in oklch,var(--blocked) 86%,#000)}
 .mform .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .mform .f{margin-bottom:14px}
 .mform .f label{display:block;margin-bottom:5px;font-size:var(--t-ui);font-weight:500}
@@ -1066,15 +1074,15 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 /* one task row everywhere (Tasks, My tasks, the Overview): it opens the task page */
 .tk-list{margin-bottom:var(--s-xl)}
 .tk-list .calm{padding:var(--s-lg) 0}
-.tk-row{--cols:minmax(0,3.2fr) minmax(90px,1fr) 123px minmax(110px,1fr) 69px 144px;display:grid;grid-template-columns:var(--cols);gap:var(--s-lg);align-items:center;padding:12px var(--s-sm);border-top:1px solid var(--hairline);color:inherit;text-decoration:none;font-size:var(--t-body-s)}
+.tk-row{--cols:minmax(0,2.8fr) minmax(130px,1.4fr) 123px minmax(110px,1fr) 69px 144px;display:grid;grid-template-columns:var(--cols);gap:var(--s-lg);align-items:center;padding:12px var(--s-sm);border-top:1px solid var(--hairline);color:inherit;text-decoration:none;font-size:var(--t-body-s)}
 a.tk-row:hover{background:var(--hover-tint)}
 .tk-head{padding-block:var(--s-xs) 6px;border-top:0;color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
 .tk-t{display:grid;gap:2px}
 .tk-t b{font-size:var(--t-body-s);font-weight:500;line-height:1.35;overflow-wrap:anywhere}
 .tk-tt{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-xs) var(--s-md)}  /* the title, then Self-added after it */
 .tk-id{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-sm)}
-.tk-who{display:flex;align-items:center;gap:var(--s-sm);white-space:nowrap}
-.tk-who span:not(.av){overflow:hidden;text-overflow:ellipsis}
+.tk-who{display:flex;align-items:center;gap:var(--s-sm);min-width:0;line-height:1.35}
+.tk-who span:not(.av){min-width:0;overflow-wrap:anywhere}
 .tk-p{display:flex;align-items:center;gap:var(--s-sm);color:var(--muted-ink);font-size:var(--t-ui);font-variant-numeric:tabular-nums}
 .tk-p .pb{flex:1}
 .tk-p span:last-child{min-width:2.8em;color:var(--ink);font-size:var(--t-ui);text-align:right}
@@ -1151,7 +1159,7 @@ mark{padding:0 1px;border-radius:3px;background:var(--accent-wash);color:inherit
 .menu :is(label,a):hover{background:var(--hover-tint)}
 .menu label:has(>input:checked){background:var(--accent-wash)}
 .menu label:has(>input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
-.menu input[type=radio]{position:absolute;opacity:0;pointer-events:none}
+.menu input[type=radio]{position:absolute;width:1px;height:1px;min-height:0;margin:0;padding:0;opacity:0;pointer-events:none}  /* a full-width one scrolls the menu sideways */
 .menu small{margin-left:auto;color:var(--muted-ink);font-size:var(--t-label);white-space:nowrap}
 .menu.people{max-height:min(320px,45vh);overflow-y:auto}
 .menu.people label{flex:none}
@@ -1159,7 +1167,8 @@ mark{padding:0 1px;border-radius:3px;background:var(--accent-wash);color:inherit
 .menu .mn em{color:var(--muted-ink);font-size:var(--t-label);font-style:normal}
 /* due date: the pill is the date field itself, and the calendar opens under it */
 .due-f{padding-right:10px;cursor:text}
-.due-f:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+/* the person and date pills light up the same way, open or focused */
+.pm[open]>.pp,.pm>.pp:focus-visible,.due-f:focus-within{background:var(--accent-wash);outline:2px solid var(--accent);outline-offset:0}
 .due-f :is(input[type=date],.din){width:9.5em;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;font-size:var(--t-label);font-weight:500}
 @supports(field-sizing:content){.due-f .din{field-sizing:content;width:auto;min-width:5em}}
 
@@ -1177,14 +1186,12 @@ mark{padding:0 1px;border-radius:3px;background:var(--accent-wash);color:inherit
 .cp-in :is(.cp-t,.cp-d):is(:focus,:hover){border-color:var(--hairline);outline:none;box-shadow:none}
 .cp-in .ferr{margin:var(--s-sm) 0 0}
 .cp-props{display:flex;flex-wrap:wrap;gap:var(--s-sm);padding:var(--s-md) 28px var(--s-xl)}
-.cp-ft{display:flex;align-items:center;gap:var(--s-sm);padding:var(--s-md) var(--s-lg);border-top:1px solid var(--hairline);border-radius:0 0 var(--r-surface) var(--r-surface);background:var(--sidebar-paper)}
-.cp-ft .kbd{margin-right:auto;color:var(--muted-ink);font-size:var(--t-label)}
+.cp-ft{display:flex;align-items:center;justify-content:flex-end;gap:var(--s-sm);padding:var(--s-md) var(--s-lg);border-top:1px solid var(--hairline);border-radius:0 0 var(--r-surface) var(--r-surface);background:var(--sidebar-paper)}
 kbd{display:inline-block;padding:0 6px;border:1px solid var(--rule);border-radius:5px;background:var(--paper);color:var(--ink);font:500 var(--t-label) var(--font)}
 @media(max-width:760px){
   .comp{margin-top:12px}
   .cp-in,.cp-props{padding-inline:var(--s-lg)}
-  .cp-ft .kbd{display:none}
-  .cp-ft .btn{flex:1}
+    .cp-ft .btn{flex:1}
   .menu{min-width:min(260px,calc(100vw - 48px))}
 }
 

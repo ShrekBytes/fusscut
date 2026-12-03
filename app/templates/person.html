@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load portal %}
 {% block title %}{{ p.name }} · Workspace · {{ brand }}{% endblock %}
 {% block main %}<div class="wrap fpage">
-<a class="lnk back" href="/profile/{{ p.pk }}/">Back to {{ p.first }}'s profile</a>
+<a class="lnk back" href="/profile/{{ p.pk }}/">Back to {{ p.name }}'s profile</a>
 <header class="vh"><div class="pp-who big-who">{% av p %}<span><h1>{{ p.name }}</h1><small>{{ p.get_role_display }}{% if p.logs_work %} · logs work{% endif %}{% if not p.is_active %} · <span class="tag">Deactivated</span>{% endif %}</small></span></div></header>
 {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
 
@@ -24,18 +24,18 @@
   <li><span><b>Admin</b><small>{% if p.is_admin %}Sees everyone's work, runs tasks and unlocks days.{% else %}Sees only their own work.{% endif %}</small></span>
     <form method="post" action="/workspace/people/{{ p.pk }}/role/">{% csrf_token %}<input type="hidden" name="admin" value="{{ p.is_admin|yesno:'0,1' }}"><button class="btn ghost sm">{% if p.is_admin %}Remove admin{% else %}Make admin{% endif %}</button></form></li>
   {% if p.is_admin and p.is_active %}
-  <li><span><b>Super admin</b><small>Hand Workspace to {{ p.first }}. You stay an admin.</small></span>
-    <form method="post" action="/workspace/people/{{ p.pk }}/hand-over/" data-confirm="Hand the super admin role to {{ p.first }}? You will no longer manage people or settings.">{% csrf_token %}<button class="btn ghost sm">Hand over</button></form></li>
+  <li><span><b>Super admin</b><small>Hand Workspace to {{ p.name }}. You stay an admin.</small></span>
+    <form method="post" action="/workspace/people/{{ p.pk }}/hand-over/" data-confirm="Hand the super admin role to {{ p.name }}? You will no longer manage people or settings." data-ok="Hand over" data-danger>{% csrf_token %}<button class="btn ghost sm">Hand over</button></form></li>
   {% endif %}{% endif %}
 </ul></section>
 
 {% if p != user %}
 <section class="fsec" aria-labelledby="s-h"><h2 class="sh" id="s-h">Sign-in</h2>
 <ul class="srows">
-  <li><span><b>Password</b><small>Gives {{ p.first }} a temporary password and signs them out everywhere.</small></span>
-    <form method="post" action="/workspace/people/{{ p.pk }}/reset-password/" data-confirm="Reset {{ p.first }}'s password?">{% csrf_token %}<button class="btn ghost sm">Reset password</button></form></li>
+  <li><span><b>Password</b><small>Gives {{ p.name }} a temporary password and signs them out everywhere.</small></span>
+    <form method="post" action="/workspace/people/{{ p.pk }}/reset-password/" data-confirm="Reset {{ p.name }}'s password?" data-ok="Reset password">{% csrf_token %}<button class="btn ghost sm">Reset password</button></form></li>
   <li><span><b>{% if p.is_active %}Active{% else %}Deactivated{% endif %}</b><small>{% if p.is_active %}A deactivated person can't sign in. Their history stays.{% else %}Can't sign in. Their history stays.{% endif %}</small></span>
-    {% if p.is_active %}<form method="post" action="/workspace/people/{{ p.pk }}/deactivate/" data-confirm="Deactivate {{ p.first }}? They are signed out at once.">{% csrf_token %}<button class="btn ghost sm">Deactivate</button></form>
+    {% if p.is_active %}<form method="post" action="/workspace/people/{{ p.pk }}/deactivate/" data-confirm="Deactivate {{ p.name }}? They are signed out at once." data-ok="Deactivate" data-danger>{% csrf_token %}<button class="btn ghost sm">Deactivate</button></form>
     {% else %}<form method="post" action="/workspace/people/{{ p.pk }}/reactivate/">{% csrf_token %}<button class="btn ghost sm">Reactivate</button></form>{% endif %}</li>
 </ul></section>
 {% endif %}

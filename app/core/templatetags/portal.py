@@ -99,8 +99,6 @@ def form_vals(v, e=None):
         out = {"s": v.form_start, "e": "", "d": "", "k": "", "id": "q-new"}
     if mine:
         out.update({k: f[k] for k in ("s", "e", "d", "k") if k in f}, err=f.get("err"), field=f.get("field"))
-    elif not e and f.get("focus"):
-        out["field"] = f["focus"]
     return out
 
 

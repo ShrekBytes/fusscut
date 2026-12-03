@@ -3,4 +3,4 @@
 <b class="tc-t">{{ t.title }}</b>
 <span class="pb {{ t.status }}"><i style="width:{{ t.progress }}%"></i></span>
 <span class="tc-m"><span>{{ t.progress }}% done</span><span>{% if t.mins %}{{ t.mins|dur }}{% else %}Nothing{% endif %} logged</span></span>
-{% with c=t.last_comment %}{% if c %}<span class="tc-c"><b>{{ c.author.first }}:</b> {{ c.text|truncatechars:160 }}</span>{% endif %}{% endwith %}</a>
+{% with c=t.last_comment %}{% if c %}<span class="tc-c"><b>{{ c.author.name }}:</b> {{ c.text|truncatechars:160 }}</span>{% endif %}{% endwith %}</a>

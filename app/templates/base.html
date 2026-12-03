@@ -28,6 +28,7 @@
 <nav class="tabs" id="tabs" aria-label="Main">{% include "partials/nav.html" with tabs=True %}</nav>
 {% include "partials/keys.html" %}
 {% endblock %}
+<dialog class="modal ask" id="ask" aria-labelledby="ask-h" aria-describedby="ask-p"><h2 id="ask-h"></h2><p id="ask-p"></p><form method="dialog" class="ask-b"><button class="btn ghost" value="">Cancel</button><button class="btn" value="ok"></button></form></dialog>
 <div class="tpop" id="tpop" role="dialog" aria-label="Choose a time" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"{% for m in messages %} data-msg="{{ m }}"{% endfor %}></div>
 </body>

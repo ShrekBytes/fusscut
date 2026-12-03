@@ -9,9 +9,11 @@ from django.utils import timezone
 
 HUES = ["teal", "plum", "ochre", "violet", "clay", "sage", "steel"]
 # the accent colours a person may pick; each has its hue in app.css
-ACCENTS = [("indigo", "Indigo"), ("blue", "Blue"), ("teal", "Teal"), ("green", "Green"), ("violet", "Violet"),
-           ("plum", "Plum")]
+ACCENTS = [("indigo", "Indigo"), ("violet", "Violet"), ("plum", "Plum"), ("rust", "Rust"), ("bronze", "Bronze"),
+           ("olive", "Olive"), ("green", "Green"), ("pine", "Pine"), ("teal", "Teal"), ("blue", "Blue"),
+           ("slate", "Slate"), ("graphite", "Graphite")]
 AVATARS = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"]  # avatar colour classes in app.css, given out in turn
+TITLES = {"mr", "mrs", "ms", "miss", "mx", "md", "mst", "mohd", "dr", "prof", "engr", "sir"}
 COMMENT_MAX = 2000  # characters in a comment or day note
 TOO_LONG = f"Keep it under {COMMENT_MAX:,} characters."
 
@@ -67,12 +69,11 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.role == self.SUPER
 
     @property
-    def first(self):
-        return self.name.split(" ")[0]
-
-    @property
     def initials(self):
-        return "".join(w[0] for w in self.name.split())[:2]
+        """Two letters for the avatar, passing over titles: "Md. Rahim Uddin" is RU, not MR."""
+        words = self.name.split()
+        named = [w for w in words if w.rstrip(".").lower() not in TITLES]
+        return "".join(w[0] for w in named or words)[:2]
 
     def __str__(self):
         return self.name
@@ -241,7 +242,7 @@ _WORDS = re.compile(r"\{\{|\}\}|\{(who|whose)\}")
 class Activity(models.Model):
     """Feed item. `subject` is the person whose work it is about; members only ever see their own.
 
-    `text` names the subject only through {who} ("Farhan", or "you") and {whose} ("Farhan's", "your", or
+    `text` names the subject only through {who} ("Farhan Islam", or "you") and {whose} ("Farhan Islam's", "your", or
     "their own"/"your own" when people act on their own work), so each viewer reads it from where they stand.
     Typed text inside it goes through `lit`."""
     COMMENT, UNLOCK, LOCK, CHANGE = "comment", "unlock", "lock", "change"
@@ -270,10 +271,10 @@ class Activity(models.Model):
             if m[0] in ("{{", "}}"):
                 return m[0][0]
             if m[1] == "who":
-                return "you" if mine else self.subject.first
+                return "you" if mine else self.subject.name
             if own:
                 return "your own" if mine else "their own"
-            return "your" if mine else f"{self.subject.first}'s"
+            return "your" if mine else f"{self.subject.name}'s"
         return _WORDS.sub(word, self.text)
 
 
