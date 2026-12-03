@@ -106,7 +106,8 @@ RANGE = re.compile(r"^(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a|p)?)\s*(?:-|–|to)\s*
 
 
 def parse_t(s: str):
-    """'9:30', '930', '2:15 pm', '5p', '14:00' -> minutes. Bare 1-7 means afternoon, as in the prototype."""
+    """'9:30', '930', '2:15 pm', '5p', '14:00' -> minutes. Bare 1-7 means afternoon, as in the prototype; a leading
+    zero ('06:00', as the 24-hour format writes it) means exactly that hour."""
     s = re.sub(r"\s+", "", str(s or "").lower())
     m = _T.match(s)
     if not s or not m:
@@ -118,7 +119,7 @@ def parse_t(s: str):
         if not 1 <= h <= 12:
             return None
         h = h % 12 + (12 if m[3][0] == "p" else 0)
-    elif 1 <= h <= 7:
+    elif 1 <= h <= 7 and not m[1].startswith("0"):
         h += 12
     return None if h > 23 else h * 60 + mm
 

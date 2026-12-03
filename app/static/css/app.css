@@ -709,14 +709,29 @@ a.chip:hover{background:color-mix(in oklch,var(--tc0) 20%,#fff)}
   .qerr{grid-column:1}
 }
 
-/* time picker */
-.tpop{position:absolute;z-index:55;width:12.5em;max-height:264px;overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--rule);border-radius:var(--r-control);background:var(--paper);box-shadow:var(--shadow-float)}
-.tpop .to{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 10px;border-radius:var(--r-day);font-size:var(--t-ui);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
-.tpop .to:hover{background:var(--hover-tint)}
-.tpop .to.hi{background:var(--accent-wash)}
-.tpop .to.sel{color:var(--accent);font-weight:600}
-.tpop .to small{color:var(--muted-ink);font-size:var(--t-small)}
-.tpop .to.now small{color:var(--accent)}
+/* time picker: B, soft columns. The chosen hour and minute sit on the accent wash; only Done is filled */
+.tpop{position:absolute;z-index:55;width:15em;padding:var(--s-md);border:1px solid var(--rule);border-radius:var(--r-control);background:var(--paper);box-shadow:var(--shadow-float);font-size:var(--t-ui);font-variant-numeric:tabular-nums;user-select:none}
+.tpop.h24{width:12em}
+.tp-t{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-md);margin:0 2px 10px}
+.tp-t b{font-size:var(--t-lead);line-height:1.3;white-space:nowrap}
+.tp-t span{color:var(--muted-ink);font-size:var(--t-label)}  /* how long, beside an end time */
+.tp-cols{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+/* six whole rows, and scrolling comes to rest on a row */
+.tp-col{--row:34px;position:relative;display:flex;flex-direction:column;gap:2px;height:calc(var(--row) * 6 + 10px);overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none}
+.tp-col button{flex:none;height:var(--row);padding:0;border:0;border-radius:var(--r-day);background:none;scroll-snap-align:start;cursor:pointer}
+.tp-col button:not(:disabled):not([aria-pressed=true]):hover{background:var(--hover-tint-strong)}
+.tp-col button[aria-pressed=true]{background:var(--accent-wash);color:var(--accent-deep);font-weight:600}
+.tp-col button:disabled{color:var(--ink-cal-future);cursor:default}
+.tp-f{display:flex;gap:var(--s-sm);margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline)}
+.tp-f .btn{margin-left:auto}
+.tp-now,.tp-type{min-height:34px;padding:0 10px;border:0;border-radius:var(--r-day);background:var(--soft-surface);font:500 var(--t-label) var(--font);white-space:nowrap;cursor:pointer}
+.tp-now:not(:disabled):hover,.tp-type:hover{background:var(--hover-tint-strong)}
+.tp-now:disabled{opacity:.45;cursor:default}
+.tp-scrim{position:fixed;inset:0;z-index:54;background:oklch(.3 .03 278/.28)}
+.tpop.sheet{position:fixed;inset:auto 0 0 0;width:auto;max-height:100dvh;overflow-y:auto;border-width:1px 0 0;border-radius:16px 16px 0 0;padding:var(--s-lg) var(--s-lg) calc(var(--s-lg) + env(safe-area-inset-bottom));font-size:var(--t-body)}
+.sheet .tp-col{--row:44px;height:calc(var(--row) * 5 + 8px)}
+.sheet .tp-now,.sheet .tp-f .btn,.tp-type{min-height:44px}
+.tp-type{width:100%;margin-top:var(--s-sm)}
 
 /* ============ Side cards ============ */
 /* one style for every side card, in the rail or (the day note on narrow screens) above the entries */

@@ -27,7 +27,7 @@
 <nav class="tabs" id="tabs" aria-label="Main">{% include "partials/nav.html" with tabs=True %}</nav>
 {% include "partials/keys.html" %}
 {% endblock %}
-<div class="tpop" id="tpop" role="listbox" hidden></div>
+<div class="tpop" id="tpop" role="dialog" aria-label="Choose a time" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"{% for m in messages %} data-msg="{{ m }}"{% endfor %}></div>
 </body>
 </html>

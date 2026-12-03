@@ -20,7 +20,6 @@ def page(request, status=200, **extra):
         "newp": {"logs_work": True},
         "holidays": workspace.holidays(me),
         "ws": ws,
-        "starts": [(m, rules.fmt_t(m)) for m in workspace.OFFICE_STARTS],
         "graces": [(m, f"{m} minutes" if m else "No grace") for m in workspace.GRACES],
         "locks": list(rules.LOCKS.items()),
         "zones": workspace.time_zones(),
