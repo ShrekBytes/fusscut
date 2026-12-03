@@ -41,6 +41,8 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - Each person changes their own photo, name, phone, emergency contact and password. Only the super admin
   changes email (it is the sign-in) and designation, including their own.
 - Designation is a label only. It never changes what someone can access.
+- Each person picks their own accent colour (indigo by default, or blue, teal, green, violet, plum). It colours
+  buttons, links and selections on their own screens only; warnings, statuses and avatars never change.
 - Opened from your name or avatar (bottom of the sidebar; top bar on phones). It holds Change password and
   Sign out. Admins open a person's profile from the people list.
 - Only the person and admins can see a profile, phone number or emergency contact. Others see at most name
@@ -120,8 +122,9 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   Team log (the prototype's behaviour). Unlocking and day notes stay on Team log, linked from the open row.
 - Overview also has Open tasks (with how many are open and overdue) and Updates / Activity.
 - Task details open as a full page (brief, time by day, conversation; properties column on the right).
-- New task is a quick composer: title, then pills to pick who and when; Enter creates it.
-- Team log: any person's day, read-only, with comments.
+- New task is a quick composer: title, then pills to pick who (name and designation) and when (a date field
+  with the calendar, a week from today unless changed); Enter creates it.
+- Team log: any person's day, read-only, with comments. The person picker shows names and designations.
 - Tasks, Attendance and CSV export of the work log and tasks (admins only).
 - An admin who logs work also has My day and My tasks.
 
@@ -132,6 +135,9 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   designation, hand over the super admin role.
 - Office name, time zone, weekend days and first day of the week; holidays, office start and grace period,
   lock rule, 12/24-hour time.
+- Office logo (optional): JPG, PNG or WebP up to 5 MB, re-encoded by the server as a small PNG that keeps its
+  shape and transparency. It replaces the square beside the office name and on the sign-in page, and is the
+  browser tab icon. It is the one upload anyone can load without signing in.
 
 ### Holidays
 - The super admin keeps a list of holidays in Workspace: a date and a name. No requests, types or balances.

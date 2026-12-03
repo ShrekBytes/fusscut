@@ -76,7 +76,7 @@ class Pages(TestCase):
     def test_pages_carry_the_office_name_and_time_zone(self):
         html = self.client.get(f"/my-day/{MON.isoformat()}/").content.decode()
         self.assertIn("· Acme Trading</title>", html)
-        self.assertIn('<a class="brand" href="/"><i></i>Acme Trading</a>', html)
+        self.assertIn('<a class="brand" href="/"><i></i><span>Acme Trading</span></a>', html)
         self.assertIn('data-tz="Europe/London"', html)
 
     def test_my_days_week_strip_and_calendar_follow_the_office(self):

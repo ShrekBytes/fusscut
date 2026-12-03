@@ -16,9 +16,11 @@
   color-scheme:light;
 
   /* colour: primary (action and selection only) */
-  --accent:oklch(.54 .105 278);
-  --accent-deep:oklch(.48 .10 278);
-  --accent-wash:oklch(.965 .018 278);
+  --accent-h:278;             /* indigo; a person may pick another accent (below) */
+  --accent-c:.105;
+  --accent:oklch(.54 var(--accent-c) var(--accent-h));
+  --accent-deep:oklch(.48 calc(var(--accent-c) - .005) var(--accent-h));
+  --accent-wash:oklch(.965 .018 var(--accent-h));
   --accent-edge:color-mix(in oklch,var(--accent) 45%,#fff);  /* outline of a form being typed in or edited */
 
   /* colour: neutrals */
@@ -51,8 +53,8 @@
   --track:#ebebf0;            /* empty part of a progress bar */
   --track-strong:#d4d4dc;     /* a switch that is off */
   --locked-paper:#fcfcfd;
-  --timeline:#dfe1ee;
-  --timeline-gap:#c9cce0;
+  --timeline:oklch(.912 .018 var(--accent-h));
+  --timeline-gap:oklch(.847 .028 var(--accent-h));
   --dot-ring:oklch(.80 .01 280);
   --dot-ring-new:oklch(.78 .01 280);
   --no-task:oklch(.82 .01 280);
@@ -82,6 +84,9 @@
   --av-clay:oklch(.55 .085 60);
   --av-violet:oklch(.54 .095 300);
   --av-ochre:oklch(.55 .085 80);
+  --av-plum:oklch(.54 .095 350);
+  --av-sage:oklch(.54 .075 150);
+  --av-steel:oklch(.54 .055 240);
   --hue-rest:oklch(.75 .01 280);  /* the office's weekend days */
 
   /* type: the ten sizes, plus 11 for avatar initials only */
@@ -120,7 +125,7 @@
   --shadow-lift:0 1px 3px rgba(20,20,40,.06);
   --shadow-float:0 10px 28px oklch(.3 .02 278/.14);
   --shadow-toast:0 8px 24px rgba(27,27,31,.2);
-  --shadow-button:0 1px 2px rgba(70,76,140,.18);
+  --shadow-button:0 1px 2px oklch(.43 .1 var(--accent-h)/.18);
   --shadow-ghost:0 1px 2px rgba(20,20,40,.04);
   --focus-ring:0 0 0 3px var(--accent-wash);
 
@@ -130,6 +135,15 @@
 }
 /* weekday colours: the dots in the week strip and on the date tile */
 .d0{--d:var(--hue-teal)}.d1{--d:var(--hue-ochre)}.d2{--d:var(--hue-violet)}.d3{--d:var(--hue-plum)}.d4{--d:var(--hue-sage)}.d5{--d:var(--hue-clay)}.d6{--d:var(--hue-steel)}.dr{--d:var(--hue-rest)}  /* d0 = Sunday; dr = a weekend day */
+
+/* accent colours a person picks on their profile (ACCENTS in core/models.py): each only moves the hue.
+   .a-* is its swatch there. */
+:root[data-accent=blue],.a-blue{--accent-h:248;--accent-c:.095}
+:root[data-accent=teal],.a-teal{--accent-h:205;--accent-c:.08}
+:root[data-accent=green],.a-green{--accent-h:155;--accent-c:.08}
+:root[data-accent=violet],.a-violet{--accent-h:310;--accent-c:.10}
+:root[data-accent=plum],.a-plum{--accent-h:355;--accent-c:.095}
+.a-indigo{--accent-h:278;--accent-c:.105}
 
 /* ============ Base ============ */
 *{box-sizing:border-box;min-width:0}
@@ -192,6 +206,9 @@ a.ib{text-decoration:none}  /* a link that looks like an icon button (Overview p
 .av.p2{--c:var(--av-clay)}
 .av.p3{--c:var(--av-violet)}
 .av.p4{--c:var(--av-ochre)}
+.av.p5{--c:var(--av-plum)}
+.av.p6{--c:var(--av-sage)}
+.av.p7{--c:var(--av-steel)}
 .av.all{background:var(--soft-surface);color:var(--muted-ink)}  /* Everyone */
 .av.own{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .av.s{width:26px;height:26px;font-size:var(--t-initials)}
@@ -230,7 +247,9 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 }
 .brand{display:flex;align-items:center;gap:10px;padding:0 var(--s-md);color:var(--ink);font-weight:700;font-size:var(--t-lead);letter-spacing:-.02em;text-decoration:none}
 .brand:hover{opacity:.72}
-.brand i{width:22px;height:22px;border-radius:7px;background:var(--accent)}
+.brand i{flex:none;width:22px;height:22px;border-radius:7px;background:var(--accent)}
+.brand span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand .logo{flex:none;width:auto;height:28px;max-width:96px;object-fit:contain}  /* the office's own logo */
 @media(max-width:760px){.brand{padding:0}}
 
 .nav{display:grid;gap:2px}
@@ -820,11 +839,12 @@ a.chip:hover{background:color-mix(in oklch,var(--tc0) 20%,#fff)}
 /* the settings rail is taller than the screen, so it scrolls with the page */
 .rail.flow{position:static}
 
-/* people: a hairline table; on phones a compact row per person */
+/* people: a hairline table (no line under the last person); on phones a compact row per person */
 .ptab{width:100%;border-collapse:collapse;font-size:var(--t-ui)}
 .ptab th{padding:var(--s-sm) var(--s-md);border-bottom:1px solid var(--rule);color:var(--muted-ink);font-size:var(--t-label);font-weight:500;text-align:left;white-space:nowrap}
 .ptab td{padding:var(--s-md);border-bottom:1px solid var(--hairline);font-size:var(--t-body-s);vertical-align:middle}
 .ptab td:first-child,.ptab th:first-child{padding-left:0}
+.ptab tbody tr:last-child td{padding-bottom:var(--s-xs);border-bottom:0}
 .ptab .pm{color:var(--muted-ink);overflow-wrap:anywhere}
 .ptab .pp-who b{font-size:var(--t-body-s)}
 .ptab .pm small{display:block;font-size:var(--t-label)}
@@ -841,7 +861,8 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 @media(max-width:1100px){  /* with the actions column the full table needs a wide window */
   .ptab thead{display:none}
   .ptab tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s-md);padding:var(--s-md) 0;border-bottom:1px solid var(--hairline)}
-  .ptab td{padding:0;border:0}
+  .ptab td,.ptab tbody tr:last-child td{padding:0;border:0}
+  .ptab tbody tr:last-child{padding-bottom:0;border-bottom:0}
   .ptab td:nth-child(4){display:none}
   .ptab td:nth-child(1){grid-column:1;grid-row:1}
   .ptab td:nth-child(3){grid-column:2;grid-row:1;text-align:right}
@@ -873,12 +894,12 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 
 /* holidays */
 .hol{display:grid;margin:0 0 var(--s-md);padding:0;list-style:none}
-.hol li{display:flex;align-items:center;justify-content:space-between;gap:var(--s-sm);padding:var(--s-sm) 0;border-bottom:1px solid var(--hairline);font-size:var(--t-body-s)}
+.hol li{display:flex;align-items:center;justify-content:space-between;gap:var(--s-sm);padding:var(--s-sm) 0;font-size:var(--t-body-s)}
 .hol li:first-child{padding-top:0}
 .hol li>span{display:grid;line-height:1.35}
 .hol small{color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
 .hol .ib{width:34px;height:34px}
-.hol .calm{margin:0;border:0}
+.hol .calm{margin:0}
 .holf{display:grid;grid-template-columns:minmax(0,10.5em) minmax(0,1fr) auto;gap:var(--s-sm);align-items:center}  /* date, name, Add on one line */
 .holf .ferr{grid-column:1/-1;margin:0}
 @media(max-width:760px){.holf{grid-template-columns:minmax(0,1fr) auto}.holf .din{grid-column:1/-1}}
@@ -894,14 +915,18 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 .wa .lnk{padding:var(--s-xs) var(--s-sm)}
 .wa .lnk.quiet{color:var(--muted-ink)}
 .wa .you{color:var(--muted-ink);font-size:var(--t-label)}
-.srow{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:20px;align-items:center;padding:14px 0;border-top:1px solid var(--hairline)}
-.srow:first-of-type{padding-top:0;border-top:0}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:20px;align-items:center;padding:10px 0}  /* space, not rules, separates settings */
+.srow:first-of-type{padding-top:0}
 .srow label:not(.seg label),.srl,.srow .seg.days legend{font-size:var(--t-body-s);font-weight:500}
 .srow .hint{margin-top:2px}
 .srow .seg{margin:0}
 .srow.wide{grid-template-columns:minmax(0,1fr)}
 .srow .seg.days legend{margin-bottom:var(--s-sm)}
-.wsave{padding-top:var(--s-md);border-top:1px solid var(--hairline)}
+.wsave{padding-top:var(--s-md)}
+.wlogo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-sm)}
+.wlogo img{width:auto;height:34px;max-width:96px;object-fit:contain}
+.wlogo .lnk.quiet{color:var(--muted-ink)}
+.wcard>.srow{padding:0 0 10px}
 .wbtns{display:flex;flex-wrap:wrap;gap:var(--s-sm);margin-top:var(--s-md)}
 @media(max-width:1100px){.wgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){
@@ -913,15 +938,14 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 /* one-column form pages: add a person, a person's page, temporary password */
 .fpage{max-width:560px;margin:0}
 .back{display:inline-block;margin:0 0 var(--s-md) calc(-1 * var(--s-xs))}
-.fsec{padding:var(--s-xl) 0;border-top:1px solid var(--hairline)}
-.fsec:first-of-type{border-top:0;padding-top:0}
+.fsec{padding:var(--s-lg) 0}
+.fsec:first-of-type{padding-top:0}
 .fsec .sh{margin-bottom:var(--s-md)}
 .fbtns{display:flex;flex-wrap:wrap;gap:var(--s-sm);margin-top:var(--s-md)}
 .sform .fbtns .btn{margin-top:0}
 .srows{display:grid;margin:0;padding:0;list-style:none}
-.srows li{display:flex;align-items:center;justify-content:space-between;gap:var(--s-lg);padding:var(--s-md) 0;border-bottom:1px solid var(--hairline)}
+.srows li{display:flex;align-items:center;justify-content:space-between;gap:var(--s-lg);padding:10px 0}
 .srows li:first-child{padding-top:0}
-.srows li:last-child{border-bottom:0}
 .srows li>span{display:grid;gap:2px;font-size:var(--t-ui)}
 .srows small{color:var(--muted-ink);font-size:var(--t-label)}
 .srows .btn{flex:none}
@@ -968,9 +992,10 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 .pf-who h1{font-weight:700;line-height:1.2;overflow-wrap:anywhere}  /* the prototype sets the profile name bolder than page titles */
 .pf-who small{margin-top:0}
 .pf-photo{display:flex;flex-wrap:wrap;gap:var(--s-sm);margin-top:var(--s-sm)}
-.pf-photo label{position:relative;cursor:pointer}
-.pf-photo label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-.pf-photo input{position:absolute;inset:0;width:100%;min-height:0;opacity:0;cursor:pointer}
+/* a button that picks a file (profile photo, office logo) */
+.filebtn{position:relative;overflow:hidden;cursor:pointer}
+.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.filebtn input{position:absolute;inset:0;width:100%;min-height:0;opacity:0;cursor:pointer}
 .pf-who .ferr{margin:var(--s-xs) 0 0}
 /* the profile page reads as a plain sheet, as on the prototype: no rules between rows or sections */
 .wrap.pf{max-width:680px}
@@ -978,10 +1003,16 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 .pf .av.xl{width:96px;height:96px;font-size:var(--t-headline-s)}
 .pf>.vh{margin-bottom:var(--s-lg)}
 .pf .pf-who small{font-size:var(--t-body);color:var(--muted-ink)}
-.pf .fsec{padding:var(--s-lg) 0 var(--s-md);border-top:0}
+.pf .fsec{padding:var(--s-lg) 0 var(--s-md)}
 .pf .fsec .sh{margin-bottom:var(--s-xs)}
 .pf .prop{border-bottom:0}
 @media(max-width:760px){.pf .av.xl{width:72px;height:72px;font-size:var(--t-lead)}}
+/* accent colour: a row of swatches, saved on picking; the ring marks the one in use */
+.accents{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-md);padding:var(--s-xs) 0}
+.accents label{position:relative;width:30px;height:30px;border-radius:50%;background:oklch(.54 var(--accent-c) var(--accent-h));cursor:pointer}
+.accents label:has(:checked){box-shadow:0 0 0 2px var(--paper),0 0 0 4px oklch(.54 var(--accent-c) var(--accent-h))}
+.accents label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:5px}
+.accents input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
 /* property rows: label, value, pencil; the pencil turns the value into a field with Save and Cancel */
 .props{display:grid}
 .prop{display:grid;grid-template-columns:120px minmax(0,1fr) 38px;align-items:center;gap:var(--s-md);min-height:48px;padding:var(--s-xs) 0;border-bottom:1px solid var(--hairline);font-size:var(--t-body)}
@@ -1119,7 +1150,15 @@ mark{padding:0 1px;border-radius:3px;background:var(--accent-wash);color:inherit
 .menu label:has(>input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
 .menu input[type=radio]{position:absolute;opacity:0;pointer-events:none}
 .menu small{margin-left:auto;color:var(--muted-ink);font-size:var(--t-label);white-space:nowrap}
-.menu .mdate :is(input[type=date],.din){width:9.5em;min-height:32px;margin-left:auto;padding:2px 6px;font-size:var(--t-label)}
+.menu.people{max-height:min(320px,45vh);overflow-y:auto}
+.menu.people label{flex:none}
+.menu .mn{display:grid;line-height:1.35}
+.menu .mn em{color:var(--muted-ink);font-size:var(--t-label);font-style:normal}
+/* due date: the pill is the date field itself, and the calendar opens under it */
+.due-f{padding-right:10px;cursor:text}
+.due-f:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.due-f :is(input[type=date],.din){width:9.5em;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;font-size:var(--t-label);font-weight:500}
+@supports(field-sizing:content){.due-f .din{field-sizing:content;width:auto;min-width:5em}}
 
 /* New task composer: a dialog on the list pages, a plain page without script */
 .comp{width:min(660px,calc(100% - 24px));margin:14vh auto auto;padding:0;overflow:visible;border:0;border-radius:var(--r-surface);background:var(--paper);color:var(--ink);box-shadow:var(--shadow-float)}
@@ -1239,6 +1278,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
 .lg-art p{max-width:30em;margin:0;color:var(--ink-nav);font-size:var(--t-lead)}
 .lg-wm{display:flex;align-items:center;gap:var(--s-lg);font:700 var(--t-display)/1 var(--font);letter-spacing:-.035em}  /* wordmark */
 .lg-wm i{width:.45em;height:.45em;border-radius:.14em;background:var(--accent)}
+.lg-wm .logo{width:auto;height:1.4em;max-width:4em;object-fit:contain}
 .lg-col{align-self:center;justify-self:center;display:grid;gap:14px;width:min(400px,100%);padding:40px var(--s-xl)}
 .lg-form{display:grid;gap:6px}
 .lg-form h1{margin:0 0 14px;font:600 var(--t-headline)/1.1 var(--font);letter-spacing:-.025em}

@@ -36,6 +36,9 @@ colors:
   av-clay: "oklch(.55 .085 60)"
   av-violet: "oklch(.54 .095 300)"
   av-ochre: "oklch(.55 .085 80)"
+  av-plum: "oklch(.54 .095 350)"
+  av-sage: "oklch(.54 .075 150)"
+  av-steel: "oklch(.54 .055 240)"
   bubble: "#f3f3f6"
   track: "#ebebf0"
   track-strong: "#d4d4dc"
@@ -187,6 +190,7 @@ The rejected directions are part of the system: the black-sidebar "poster" look 
 A calm, almost monochrome office palette: ink on white, with soft muted hues that tell things apart without shouting.
 
 ### Primary
+- **Accent choice:** indigo is the default. Each person may pick blue, teal, green, violet or plum on their profile; only the hue and chroma (`--accent-h`, `--accent-c`) move, so lightness and contrast stay (white on every accent is 4.8:1 or better). The wash, the button shadow and the entry timeline follow. Where this document says indigo, it means the person's accent. Signed-out pages stay indigo.
 - **Quiet Indigo** (accent): primary buttons, links, the selected day, the selected calendar date, focus outlines, unread dots and the active tab underline. It also marks the brand square, the Add work button and the small "has entries" dots in the calendar. Nothing else.
 - **Deep Indigo** (accent-deep): hover and pressed state of filled indigo controls.
 - **Indigo Wash** (accent-wash): background of a selected item, such as the picked day in the week strip.
@@ -197,7 +201,7 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 - **Muted Brick** (blocked, blocked-wash): the Blocked task status, errors and overdue. It is a muted red, never a bright one.
 
 ### Tertiary
-- **Identity hues** (hue-teal, hue-plum, hue-ochre, hue-violet, hue-clay, hue-sage, hue-steel): one per task swatch, assigned in order, Avatars use the same hues a step darker (av-teal, av-clay, av-violet, av-ochre; a person's colour class p1 to p4 picks them in that order) so their initials are always white, as on the prototype. Weekday dots use the same family (d0 Sunday to d6 Saturday), with hue-rest on the office's weekend days, whichever they are.
+- **Identity hues** (hue-teal, hue-plum, hue-ochre, hue-violet, hue-clay, hue-sage, hue-steel): one per task swatch, assigned in order, Avatars use the same hues a step darker (av-teal, av-clay, av-violet, av-ochre, av-plum, av-sage, av-steel; a person's colour class p1 to p7 picks them in that order, and new people take them in turn) so their initials are always white. Weekday dots use the same family (d0 Sunday to d6 Saturday), with hue-rest on the office's weekend days, whichever they are.
 - **Status inks** (status-todo, status-doing, status-done): the shaped status icons for To do, In progress and Done.
 
 ### Neutral
@@ -323,11 +327,20 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - Keyboard: type in the field, or step it a minute with the arrows and an hour with Page Up and Down. Esc puts back what was there.
 
 ### Date picker
+- On New task the due date is a pill holding the field itself ("Due Thu 10 Dec"), with no list of shortcuts.
 - The same calendar under every date field: a task's due date (New task and the task page) and a Workspace holiday. The field stays typeable ("16 dec", "tomorrow", "16/12", numbers day first). The My day month calendar is for moving between days and keeps its own solid selection.
 - A Float panel: the month's name and previous and next arrows, one month of days, then Today and a short line. Clicking the month's name shows the twelve months with year arrows. One click on a day picks it and closes.
 - The chosen day sits on accent-wash in accent-deep semibold, today has a ring, weekends and holidays are muted and a holiday has a dot. A due date greys out past days.
 - The footer line describes the day under the pointer (or its holiday's name) and how far off it is, such as "Thu 17 Dec, in 14 days". No fill is drawn between today and that day (rejected as busy).
 - On phones it is a bottom sheet with 44 px days. Without script the browser's own date field remains.
+
+### Person pickers
+- Name with the designation under it: the person tabs on Team log and Attendance and New task's assignee menu.
+
+### Workspace and logo
+- Settings are separated by space, not rules: no lines between settings, above Save, between holidays or on a person's access page. The People table keeps its row hairlines, with none after the last person.
+- An office logo, when uploaded, replaces the accent square beside the office name (28 px tall, up to 96 px wide, never cropped or rounded).
+- The accent colour is a row of 30 px round swatches on your own profile; the one in use has a ring, and picking one applies and saves at once.
 
 ### Navigation
 - Sidebar items are 42 px tall with an icon, 15 px semibold label and an optional count. The current item is a white tile with a hairline outline and the Lift shadow. On phones: a bottom tab bar with icons and 13 px labels, and an indigo dot for unread Updates. The tab bar holds at most five items; admins reach Workspace from a sliders icon beside the avatar in the phone's top bar (indigo while open).

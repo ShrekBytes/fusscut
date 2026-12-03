@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Sign in · {{ brand }}{% endblock %}
 {% block bodyclass %}signin{% endblock %}
-{% block body %}<div class="login"><div class="lg-art"><div class="lg-wm"><i></i>{{ brand }}</div><p>Daily work log, tasks and attendance for the office.</p></div>
+{% block body %}<div class="login"><div class="lg-art"><div class="lg-wm">{% include "partials/mark.html" %}<span>{{ brand }}</span></div><p>Daily work log, tasks and attendance for the office.</p></div>
 <div class="lg-col"><form class="lg-form" method="post" autocomplete="on">{% csrf_token %}<h1>Sign in</h1>
 <label for="l-email">Email</label><input id="l-email" name="username" type="email" autocomplete="username" value="{{ form.username.value|default:'' }}" required autofocus>
 <label for="l-pw">Password</label><span class="pwwrap"><input id="l-pw" name="password" type="password" autocomplete="current-password" placeholder="Your password" required><button type="button" class="pwshow" data-act="pw-show" aria-controls="l-pw" aria-pressed="false" aria-label="Show password">Show</button></span>

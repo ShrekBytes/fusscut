@@ -179,7 +179,7 @@ const dOffice = i => ({ today: fromIso(i.dataset.today), min: fromIso(i.dataset.
   weekend: i.dataset.weekend.split(',').filter(Boolean).map(Number), holidays: JSON.parse(i.dataset.holidays) });
 const fmtDay = (d, o) => `${WSD[d.getDay()]} ${d.getDate()} ${MOS[d.getMonth()]}${d.getFullYear() !== o.today.getFullYear() ? ' ' + d.getFullYear() : ''}`;
 const dAway = (d, o) => { const k = Math.round((d - o.today) / 864e5); return k === 0 ? 'today' : k === 1 ? 'tomorrow' : k === -1 ? 'yesterday' : k > 0 ? `in ${k} days` : `${-k} days ago` };
-/* "today", "tomorrow" (the next working day, as the New task shortcut), "fri", "16", "16 dec", "dec 16 2027", "16/12", ISO.
+/* "today", "tomorrow" (the next working day), "fri", "16", "16 dec", "dec 16 2027", "16/12", ISO.
    Without a year or month it is the next such day from today; numbers read day first, as the app writes them */
 function parseDay(s, o) {
   s = s.trim().toLowerCase(); if (!s) return null;
@@ -240,7 +240,7 @@ function dpPlace() { const p = DP.p; if (!p) return;
   const up = r.bottom + p.offsetHeight + 14 > innerHeight && r.top > p.offsetHeight + 14;
   p.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - p.offsetWidth - 8)) + 'px';
   p.style.top = Math.max(8, up ? r.top - p.offsetHeight - 6 : Math.min(r.bottom + 6, innerHeight - p.offsetHeight - 8)) + 'px' }
-function dpClick(ev) { ev.stopPropagation();  /* a menu or dialog around the field stays open */
+function dpClick(ev) { ev.stopPropagation();  /* a dialog around the field stays open */
   const b = ev.target.closest('button'); if (!b || b.disabled) return;
   const i = DP.i, act = b.dataset.act;
   if (b.dataset.day || act === 'today') dpPick(b.dataset.day || iso(DP.o.today));
@@ -252,8 +252,8 @@ function dpClick(ev) { ev.stopPropagation();  /* a menu or dialog around the fie
 function dpOpen(i) { if (DP.i === i && DP.p) return; dpClose(); tpClose();
   const sheet = phone.matches;
   Object.assign(DP, { i, o: dOffice(i.real), was: i.real.value, nav: false });
-  /* inside the menu or dialog that holds the field, or it could not be clicked; the top layer lets it out of their edges */
-  const host = i.closest('.menu') || i.closest('dialog') || document.body;
+  /* inside the dialog that holds the field, or it could not be clicked; the top layer lets it out of its edges */
+  const host = i.closest('dialog') || document.body;
   const p = DP.p = Object.assign(document.createElement('div'), { className: 'tpop dpop' + (sheet ? ' sheet' : ''), id: 'dpop', popover: 'manual' });
   p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Choose a date');
   p.innerHTML = '<div class="dp-h"><button type="button" class="dp-title" tabindex="-1" data-act="title"></button><span><button type="button" class="dp-step" tabindex="-1" data-act="step" data-k="-1">‹</button><button type="button" class="dp-step" tabindex="-1" data-act="step" data-k="1">›</button></span></div>'
@@ -275,9 +275,9 @@ function dpClose() { const i = DP.i; if (!i) return; dpHide(); DP.i = null;
   i.setAttribute('aria-expanded', 'false'); i.removeAttribute('aria-controls');
   if ('im' in i.dataset) { i.dataset.im ? i.setAttribute('inputmode', i.dataset.im) : i.removeAttribute('inputmode'); delete i.dataset.im }
   const d = fromIso(i.real.value); if (d) i.value = fmtDay(d, dOffice(i.real)) }
-function dpPick(v) { const i = DP.i, sheet = DP.p?.classList.contains('sheet'), menu = i.closest('details.pm');
+function dpPick(v) { const i = DP.i, sheet = DP.p?.classList.contains('sheet');
   dpStore(i, v); dpClose();  /* stored first: closing writes the field from what is stored */
-  if (menu) { menu.open = false; menu.querySelector('summary').focus() } else if (sheet) i.blur() }
+  if (sheet) i.blur() }
 const isDin = i => i.classList && i.classList.contains('din');
 document.addEventListener('focusin', ev => { if (isDin(ev.target) && !DP.hop) dpOpen(ev.target) });
 document.addEventListener('click', ev => { if (isDin(ev.target)) dpOpen(ev.target) });  /* again after a pick or Esc left the cursor here */
@@ -331,14 +331,11 @@ document.addEventListener('click', ev => {
   /* a pill menu closes when you click elsewhere */
   document.querySelectorAll('details.pm[open]').forEach(d => { if (!d.contains(ev.target)) d.open = false });
 });
-/* picking who or when updates the pill and closes its menu */
-document.addEventListener('change', ev => { const t = ev.target, pm = t.closest('details.pm'); if (!pm) return;
-  if (t.hasAttribute('data-dp')) { const x = pm.querySelector('input[value=x]'); if (x) x.checked = true }
-  const r = pm.querySelector('input[type=radio]:checked'); if (!r) return; const sm = pm.querySelector('summary');
-  if (r.name === 'to') { sm.querySelector('.av')?.replaceWith(Object.assign(r.parentNode.querySelector('.av').cloneNode(true), { className: r.parentNode.querySelector('.av').className.replace(/\bs\b/, 'xs') })); sm.querySelector('.pv').textContent = r.dataset.l }
-  else { const v = r.value === 'x' ? fromIso(pm.querySelector('[data-dp]').value) : null;
-    sm.querySelector('.pv').textContent = v ? `Due ${fmtDay(v, dOffice(pm.querySelector('[data-dp]')))}` : r.value === 'x' ? 'Pick a date' : r.dataset.l }
-  if (t.type === 'radio' && t.value !== 'x') pm.open = false });
+/* picking who updates the pill and closes its menu */
+document.addEventListener('change', ev => { const r = ev.target, pm = r.closest('details.pm'); if (!pm || r.name !== 'to') return;
+  const sm = pm.querySelector('summary'), av = r.parentNode.querySelector('.av');
+  sm.querySelector('.av')?.replaceWith(Object.assign(av.cloneNode(true), { className: av.className.replace(/\bs\b/, 'xs') })); sm.querySelector('.pv').textContent = r.dataset.l;
+  pm.open = false });
 document.addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; const d = document.querySelector('details.pm[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); ev.stopPropagation() } }, true);
 /* Updates and Activity: the arrow keys move to the other tab (the inactive one is not in the Tab order) */
 let ftabKey = false;
@@ -353,8 +350,10 @@ htmx.onLoad(el => { const d = el.querySelector?.('.strip .days') || (el.matches?
   if (b && d.scrollWidth > d.clientWidth) d.scrollLeft = b.offsetLeft - d.offsetLeft - (d.clientWidth - b.offsetWidth) / 2 });
 /* autofocus puts the cursor at the end, never selects the text */
 htmx.onLoad(el => { const f = el.querySelector?.('[autofocus]'); if (f && f.setSelectionRange && f.value) try { f.setSelectionRange(f.value.length, f.value.length) } catch { /* email fields have no caret API */ } });
-/* profile photo: picking a file uploads it */
-document.addEventListener('change', ev => { const i = ev.target; if (i.name === 'photo' && i.form?.classList.contains('pf-up') && i.files.length) i.form.submit() });
+/* profile photo and office logo: picking a file uploads it */
+document.addEventListener('change', ev => { const i = ev.target; if (i.type === 'file' && i.form?.classList.contains('autoup') && i.files.length) i.form.submit() });
+/* accent colour: the page takes it at once, while htmx saves it */
+document.addEventListener('change', ev => { if (ev.target.name === 'accent') document.documentElement.dataset.accent = ev.target.value });
 })();
 
 /* ---------- sidebar width: drag the edge, or arrow keys on it; remembered on this computer ---------- */

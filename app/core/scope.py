@@ -11,7 +11,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from . import rules
-from .models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Photo, Task, TaskComment, Unlock,
+from .models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Logo, Photo, Task, TaskComment, Unlock,
                      User, Workspace)
 
 
@@ -165,6 +165,11 @@ def require_own_profile(viewer, person):
     """Photo and password: only ever your own."""
     if not (viewer.is_authenticated and viewer.pk == person.pk):
         raise Http404
+
+
+def logo():
+    """The office's logo. Anyone may have it, signed in or not: the sign-in page shows it."""
+    return bytes(get_object_or_404(Logo, pk=1).data)
 
 
 def holidays():

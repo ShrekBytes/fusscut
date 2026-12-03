@@ -23,6 +23,10 @@
 {% if user.is_super_admin %}<div class="wgrid">
 <div class="wcol">
   <section class="wcard" aria-labelledby="off-h"><h2 class="sh" id="off-h">Office</h2>
+    <div class="srow"><div><span class="srl">Logo</span><p class="hint">Shown beside the office name, on the sign-in page and as the browser tab icon.</p></div>
+      <div class="wlogo">{% if logo %}<img src="/logo/?v={{ logo }}" alt="Current logo">{% endif %}
+        <form method="post" action="/workspace/logo/" enctype="multipart/form-data" class="autoup">{% csrf_token %}<label class="btn ghost sm filebtn">{% if logo %}Change{% else %}Upload logo{% endif %}<input type="file" name="logo" accept="image/jpeg,image/png,image/webp" aria-label="Logo picture"></label><noscript><button class="btn ghost sm">Upload</button></noscript></form>
+        {% if logo %}<form method="post" action="/workspace/logo/remove/">{% csrf_token %}<button class="lnk quiet">Remove</button></form>{% endif %}</div></div>
     <form method="post" action="/workspace/settings/">{% csrf_token %}<input type="hidden" name="weekend_set" value="1">
       <div class="srow"><div><label for="w-name">Office name</label><p class="hint" id="w-name-h">Shown in the sidebar, on the sign-in page and in page titles.</p></div>
         <input id="w-name" name="office_name" value="{{ ws.office_name }}" maxlength="120" placeholder="Office Portal" aria-describedby="w-name-h"></div>
