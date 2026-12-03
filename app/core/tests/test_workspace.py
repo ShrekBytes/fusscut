@@ -224,6 +224,15 @@ def working_day():
 
 
 class Holidays(Base):
+    def test_date_fields_carry_the_offices_calendar_for_the_picker(self):
+        self.client.post("/workspace/holidays/", {"day": "2026-12-16", "name": 'Victory "Day" <b>'})
+        r = self.client.get("/workspace/")
+        # the sample office: weeks from Sunday, Friday and Saturday off (as JavaScript numbers them)
+        self.assertContains(r, 'data-dp data-today=')
+        self.assertContains(r, 'data-first="0" data-weekend="5,6"')
+        self.assertContains(r, 'data-holidays="{&quot;2026-12-16&quot;: &quot;Victory \\&quot;Day\\&quot; &lt;b&gt;&quot;}"')
+        self.assertNotContains(r, "data-min=")  # a holiday may be any date
+
     def test_add_and_remove(self):
         from core.models import Holiday
         self.client.post("/workspace/holidays/", {"day": "2026-12-16", "name": "Victory Day"})

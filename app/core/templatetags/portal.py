@@ -1,3 +1,5 @@
+import json
+
 from django import template
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
@@ -14,6 +16,18 @@ def ic(name, size=20):
         f'<svg class="i" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
         f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>'
     )
+
+
+@register.simple_tag
+def datepicker(from_today=False):
+    """What app.js needs to turn a date field into the app's calendar: today and the weekend as the office
+    counts them, the day its weeks start on, and its holidays. Weekdays are JavaScript's: Sunday=0."""
+    office, today = rules.office(), rules.today().isoformat()
+    names = {d.isoformat(): name for d, name in scope.holiday_names().items()}
+    return format_html('data-dp data-today="{}" data-first="{}" data-weekend="{}" data-holidays="{}"{}',
+                       today, (office.first + 1) % 7, ",".join(str((d + 1) % 7) for d in sorted(office.weekend)),
+                       json.dumps(names, ensure_ascii=False),
+                       format_html(' data-min="{}"', today) if from_today else "")
 
 
 @register.simple_tag(takes_context=True)

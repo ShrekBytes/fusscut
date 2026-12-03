@@ -732,6 +732,33 @@ a.chip:hover{background:color-mix(in oklch,var(--tc0) 20%,#fff)}
 .sheet .tp-col{--row:44px;height:calc(var(--row) * 5 + 8px)}
 .sheet .tp-now,.sheet .tp-f .btn,.tp-type{min-height:44px}
 .tp-type{width:100%;margin-top:var(--s-sm)}
+/* date picker: the soft calendar. The month's name opens months and years */
+.dpop{width:18em}
+.dpop[popover]{position:fixed;inset:auto;margin:0;overflow:auto;color:var(--ink)}
+.dp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s-sm)}
+.dp-title{min-height:32px;padding:0 var(--s-sm);border:0;border-radius:var(--r-day);background:none;font:600 var(--t-body-s) var(--font);cursor:pointer}
+.dp-step{width:32px;height:32px;padding:0;border:0;border-radius:var(--r-day);background:none;color:var(--muted-ink);font:400 var(--t-lead)/1 var(--font);cursor:pointer}
+.dp-title:hover,.dp-step:not(:disabled):hover{background:var(--hover-tint-strong)}
+.dp-step:disabled{color:var(--ink-cal-future);cursor:default}
+.dp-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.dp-grid.months{grid-template-columns:repeat(3,1fr);gap:var(--s-xs);align-content:start}
+.dp-w{padding:var(--s-xs) 0;color:var(--muted-ink);font-size:var(--t-label)}
+.dp-grid button{position:relative;height:34px;padding:0;border:0;border-radius:var(--r-day);background:none;font-size:var(--t-label);font-variant-numeric:tabular-nums;cursor:pointer}
+.dp-grid.months button{height:44px;font-size:var(--t-ui)}
+.dp-grid button.dp-off{color:var(--muted-ink)}
+.dp-grid button.dp-today{box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:600}
+.dp-grid button.dp-hol::after{content:"";position:absolute;left:50%;bottom:var(--s-xs);width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
+.dp-grid button:not(:disabled):not([aria-pressed=true]):hover{background:var(--hover-tint-strong)}
+.dp-grid button[aria-pressed=true]{background:var(--accent-wash);color:var(--accent-deep);font-weight:600}
+.dp-grid button:disabled{color:var(--ink-cal-future);cursor:default}
+.dpop .tp-f{align-items:center;justify-content:space-between}
+.dpop .tp-now{flex:none}
+.dp-say{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--muted-ink);font-size:var(--t-label);line-height:1.3;text-align:right}  /* two lines fit beside Today, so a long holiday name moves nothing */
+.dpop.sheet{inset:auto 0 0 0;width:auto;max-width:none}
+.sheet .dp-grid button{height:44px;font-size:var(--t-body)}
+.sheet .dp-step,.sheet .dp-title{min-height:44px}
+.sheet .dp-step{width:44px}
+.tp-scrim[popover]{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0}
 
 /* ============ Side cards ============ */
 /* one style for every side card, in the rail or (the day note on narrow screens) above the entries */
@@ -854,7 +881,7 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 .hol .calm{margin:0;border:0}
 .holf{display:grid;grid-template-columns:minmax(0,10.5em) minmax(0,1fr) auto;gap:var(--s-sm);align-items:center}  /* date, name, Add on one line */
 .holf .ferr{grid-column:1/-1;margin:0}
-@media(max-width:760px){.holf{grid-template-columns:minmax(0,1fr) auto}.holf input[type=date]{grid-column:1/-1}}
+@media(max-width:760px){.holf{grid-template-columns:minmax(0,1fr) auto}.holf .din{grid-column:1/-1}}
 
 /* Workspace: People across the top, then settings panels in two columns, each setting a row
    with its label and hint on the left and the control on the right (the prototype's layout) */
@@ -1092,7 +1119,7 @@ mark{padding:0 1px;border-radius:3px;background:var(--accent-wash);color:inherit
 .menu label:has(>input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
 .menu input[type=radio]{position:absolute;opacity:0;pointer-events:none}
 .menu small{margin-left:auto;color:var(--muted-ink);font-size:var(--t-label);white-space:nowrap}
-.menu .mdate input[type=date]{width:auto;min-height:32px;margin-left:auto;padding:2px 6px;font-size:var(--t-label)}
+.menu .mdate :is(input[type=date],.din){width:9.5em;min-height:32px;margin-left:auto;padding:2px 6px;font-size:var(--t-label)}
 
 /* New task composer: a dialog on the list pages, a plain page without script */
 .comp{width:min(660px,calc(100% - 24px));margin:14vh auto auto;padding:0;overflow:visible;border:0;border-radius:var(--r-surface);background:var(--paper);color:var(--ink);box-shadow:var(--shadow-float)}
