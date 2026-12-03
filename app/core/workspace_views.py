@@ -9,6 +9,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from . import pictures, rules, scope, workspace
+from .htmx import form_again, go, sent_by_htmx
 
 
 def page(request, status=200, **extra):
@@ -46,6 +47,8 @@ def person_new(request):
         try:
             person, pw = workspace.add_person(request.user, **form)
         except ValidationError as e:
+            if sent_by_htmx(request):
+                return form_again(request, "partials/person_form.html", {"f": form, "err": e.messages[0]})
             return render(request, "person_new.html", {"nav": "workspace", "f": form, "err": e.messages[0]},
                           status=400)
         return temp_password_page(request, person, pw, added=True)
@@ -54,7 +57,11 @@ def person_new(request):
 
 def temp_password_page(request, person, pw, added=False):
     """Shown once, straight from the POST: the password is never stored or put in a URL."""
-    resp = render(request, "temp_password.html", {"nav": "workspace", "person": person, "pw": pw, "added": added})
+    inside = sent_by_htmx(request)  # from the Add person dialog: only the page's content changes
+    resp = render(request, "partials/temp_password.html" if inside else "temp_password.html",
+                  {"nav": "workspace", "person": person, "pw": pw, "added": added})
+    if inside:
+        resp["HX-Retarget"], resp["HX-Reswap"] = "#main", "innerHTML show:window:top"
     resp["Cache-Control"] = "no-store"
     return resp
 

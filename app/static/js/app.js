@@ -23,7 +23,8 @@ document.body.addEventListener('toast', ev => {
   t.innerHTML = ''; const s = document.createElement('span'); s.textContent = msg; t.append(s);
   if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo';
     b.onclick = () => { t.classList.remove('show'); htmx.ajax('POST', undo, { target: '#main' }) }; t.append(b) }
-  t.classList.add('show'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('show'), undo || long ? 6000 : 3200);
+  t.classList.add('show'); if (t.showPopover) { t.popover = 'manual'; if (t.matches(':popover-open')) t.hidePopover(); t.showPopover() }  /* above an open dialog */
+  clearTimeout(tT); tT = setTimeout(() => t.classList.remove('show'), undo || long ? 6000 : 3200);
 });
 
 /* ---------- requests: a failure says so, a slow one shows a line, a form already on its way is not sent again ---------- */
@@ -343,6 +344,99 @@ document.addEventListener('keydown', ev => { const i = ev.target; if (!isDin(i))
 addEventListener('scroll', ev => { if (DP.p && !DP.p.contains(ev.target)) dpPlace() }, true);
 addEventListener('resize', () => { if (DP.p && (!DP.p.classList.contains('sheet') || !phone.matches)) dpClose() });
 document.addEventListener('htmx:beforeSwap', ev => { if (DP.i && ev.detail.target.contains(DP.i)) dpClose() });
+
+/* ---------- dropdowns: the app's own list over each <select>, matching the pickers ----------
+   The select stays in the form and holds the value; picking sets it and raises its change event. Phones and
+   touch screens (see the stylesheet), and pages without script, keep the browser's own list. */
+const DD = { s: null, b: null, p: null, hit: [], at: -1, typed: '', t: 0 };
+const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+/* what an option shows: status icons, a task's swatch and ID, a person's face; otherwise its words */
+function ddParts(s, o, closed) { const d = o.dataset, out = [];
+  if ('st' in d) { if (/^(todo|doing|blocked|done)$/.test(d.st)) out.push(make('span', 'st ' + d.st)); else if (!closed) out.push(make('span', 'dd-gap')) }
+  if (s.closest('.qtask') && !closed) { const sw = make('span', 'dd-sw'); sw.style.background = d.c || ''; out.push(sw) }
+  if (d.code) out.push(make('span', 'dd-id', d.code), make('span', 'dd-t', o.textContent.slice(o.textContent.indexOf('· ') + 2)));
+  else if (d.name) { const face = s.parentNode.parentNode.querySelector(`template[data-face="${o.value}"]`)?.content.firstElementChild.cloneNode(true);
+    if (face) { if (closed) face.classList.replace('s', 'xs'); out.push(face) }
+    const t = make('span', 'dd-t', d.name); if (d.sub && !closed) t.append(make('em', '', d.sub)); out.push(t) }
+  else out.push(make('span', 'dd-t', 'search' in s.dataset ? o.textContent.replace(/_/g, ' ') : o.textContent));
+  return out }
+function ddFace(b, s) { const o = s.selectedOptions[0]; b.textContent = ''; if (!o) return;
+  b.append(...ddParts(s, o, true)); b.setAttribute('aria-label', `${s.dataset.label}: ${o.textContent}`) }
+function ddUpgrade(s) { if (s.parentNode.classList.contains('dd')) return;
+  const label = s.id && document.querySelector(`label[for="${s.id}"]`);
+  s.dataset.label = s.getAttribute('aria-label') || label?.textContent || '';
+  const w = make('span', 'dd'), b = Object.assign(make('button', 'ddb'), { type: 'button', id: `${s.id || 'dd-' + s.name}-b` });
+  b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false');
+  if (s.hasAttribute('aria-describedby')) b.setAttribute('aria-describedby', s.getAttribute('aria-describedby'));
+  s.before(w); w.append(b, s); if (label) label.htmlFor = b.id;
+  b.sel = s; ddFace(b, s); s.addEventListener('change', () => ddFace(b, s));
+  if (s.hasAttribute('autofocus')) setTimeout(() => b.focus(), 30) }
+htmx.onLoad(el => el.querySelectorAll('select').forEach(ddUpgrade));
+const ddHolder = () => DD.p.querySelector('.dd-find') || DD.b;
+function ddMark(i, scroll = true) { const list = DD.p.querySelector('.dd-list'); DD.at = i;
+  [...list.querySelectorAll('.ddo')].forEach((r, k) => r.classList.toggle('at', k === i));
+  const r = list.querySelectorAll('.ddo')[i]; if (!r) { ddHolder().removeAttribute('aria-activedescendant'); return }
+  ddHolder().setAttribute('aria-activedescendant', r.id);
+  if (scroll) { if (r.offsetTop < list.scrollTop) list.scrollTop = r.offsetTop; else if (r.offsetTop + r.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = r.offsetTop + r.offsetHeight - list.clientHeight } }
+const ddText = o => o.textContent.toLowerCase().replace(/_/g, ' ');
+function ddDraw(q = '') { const s = DD.s, list = DD.p.querySelector('.dd-list'); list.textContent = '';
+  DD.hit = [...s.options].filter(o => !q || ddText(o).includes(q.trim().toLowerCase()));
+  DD.hit.forEach((o, k) => { const r = make('div', 'ddo'); r.id = 'ddo-' + k; r.setAttribute('role', 'option'); r.setAttribute('aria-selected', o.selected); r.append(...ddParts(s, o)); list.append(r) });
+  if (!DD.hit.length) list.append(make('p', 'dd-none', s.dataset.none || 'Nothing matches'));
+  ddMark(DD.hit.length ? Math.max(0, DD.hit.findIndex(o => o.selected)) : -1) }
+function ddPlace() { const p = DD.p, r = DD.b.getBoundingClientRect();
+  p.style.minWidth = Math.min(r.width, 360) + 'px';
+  const up = r.bottom + p.offsetHeight + 14 > innerHeight && r.top > p.offsetHeight + 14;
+  p.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - p.offsetWidth - 8)) + 'px';
+  p.style.top = Math.max(8, up ? r.top - p.offsetHeight - 6 : Math.min(r.bottom + 6, innerHeight - p.offsetHeight - 8)) + 'px' }
+function ddOpen(b) { ddClose(); tpClose(); dpClose(); b.focus();
+  const s = b.sel, p = make('div', 'ddm'); p.popover = 'manual'; p.id = 'ddm';
+  if ('search' in s.dataset) { const f = Object.assign(make('input', 'dd-find'), { placeholder: s.dataset.search, autocomplete: 'off' });
+    f.setAttribute('role', 'combobox'); f.setAttribute('aria-expanded', 'true'); f.setAttribute('aria-controls', 'dd-list'); f.setAttribute('aria-label', s.dataset.search);
+    f.addEventListener('input', () => { ddDraw(f.value); ddPlace() }); p.append(f) }
+  const list = make('div', 'dd-list'); list.id = 'dd-list'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', s.dataset.label); p.append(list);
+  p.addEventListener('mousedown', ev => { if (!ev.target.matches('input')) ev.preventDefault() });
+  p.addEventListener('pointermove', ev => { const r = ev.target.closest('.ddo'); if (r) { p.classList.remove('kb'); ddMark([...list.children].indexOf(r), false) } });
+  p.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); const r = ev.target.closest('.ddo'); if (r) ddPick([...list.children].indexOf(r)) });
+  p.addEventListener('focusout', ddLeft);
+  Object.assign(DD, { s, b, p });
+  (b.closest('dialog') || document.body).append(p); p.showPopover(); b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-controls', 'dd-list');
+  ddDraw(); ddPlace(); const r = list.querySelector('.at'); if (r) list.scrollTop = r.offsetTop - (list.clientHeight - r.offsetHeight) / 2;
+  p.querySelector('.dd-find')?.focus() }
+function ddClose(back) { const { b, p } = DD; if (!p) return; DD.p = null;
+  b.setAttribute('aria-expanded', 'false'); b.removeAttribute('aria-controls'); b.removeAttribute('aria-activedescendant');
+  if (back) b.focus(); p.remove() }
+function ddPick(k) { const o = DD.hit[k], s = DD.s; if (!o) return; ddClose(true);
+  if (s.value !== o.value) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })) } }
+function ddLeft(ev) { if (DD.p && ev.relatedTarget !== DD.b && !DD.p.contains(ev.relatedTarget)) ddClose() }
+document.addEventListener('focusout', ev => { if (ev.target === DD.b) ddLeft(ev) });
+document.addEventListener('mousedown', ev => { if (DD.p && !DD.p.contains(ev.target) && !DD.b.contains(ev.target)) ddClose() });  /* Safari gives buttons no focus */
+document.addEventListener('click', ev => { const b = ev.target.closest?.('.ddb'); if (!b) return; ev.preventDefault();
+  if (DD.p && DD.b === b) ddClose(); else ddOpen(b) });
+document.addEventListener('keydown', ev => { const k = ev.key, own = ev.target.closest?.('.ddb'), open = DD.p && (ev.target === DD.b || DD.p.contains(ev.target));
+  if (!own && !open || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const search = ev.target.matches('.dd-find'), letter = k.length === 1 && k !== ' ';
+  const took = () => { ev.preventDefault(); ev.stopPropagation() };
+  if (!open) { if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(k)) { took(); ddOpen(own); DD.p.classList.add('kb'); return }
+    if (k === 'ArrowLeft' || k === 'ArrowRight') { ev.stopPropagation(); return }
+    if (!letter) return; ddOpen(own) }
+  DD.p.classList.add('kb');
+  const last = DD.hit.length - 1, to = { ArrowDown: Math.min(last, DD.at + 1), ArrowUp: Math.max(0, DD.at - 1), PageDown: Math.min(last, DD.at + 6), PageUp: Math.max(0, DD.at - 6) }[k]
+    ?? (search ? undefined : { Home: 0, End: last }[k]);
+  if (to !== undefined) { took(); ddMark(to) }
+  else if (k === 'Enter' || k === ' ' && !search) { took(); ddPick(DD.at) }
+  else if (k === 'Escape') { took(); ddClose(true) }
+  else if (k === 'Tab') ddClose(true)
+  else if (letter && !DD.p.querySelector('.dd-find')) { took(); clearTimeout(DD.t); DD.typed += k.toLowerCase(); DD.t = setTimeout(() => DD.typed = '', 700);
+    const i = DD.hit.findIndex(o => ddText(o).startsWith(DD.typed)); if (i >= 0) ddMark(i) }
+  else if (letter || k === ' ') ev.stopPropagation() }, true);
+addEventListener('scroll', ev => { if (DD.p && !DD.p.contains(ev.target)) ddPlace() }, true);
+addEventListener('resize', () => ddClose());
+document.addEventListener('htmx:beforeSwap', ev => { if (DD.p && ev.detail.target.contains(DD.b)) ddClose() });
+/* htmx puts focus back before the new buttons exist, so a dropdown's is put back once they do */
+let ddKeep = null;
+document.addEventListener('htmx:beforeSwap', ev => { const a = document.activeElement; if (a?.classList.contains('ddb') && ev.detail.target.contains(a)) ddKeep = a.id });
+document.addEventListener('htmx:afterSettle', () => { if (!ddKeep) return; document.getElementById(ddKeep)?.focus(); ddKeep = null });
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown', ev => {
