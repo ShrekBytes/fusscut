@@ -1,5 +1,9 @@
+from urllib.parse import urlencode, urlsplit
+
+from django.contrib.auth.middleware import LoginRequiredMiddleware
 from django.http import HttpResponse
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 
@@ -7,6 +11,22 @@ from . import rules
 from .models import Workspace
 
 OPEN = ("/set-password/", "/sign-out/", "/static/", "/logo/")
+
+
+class SignInRequired(LoginRequiredMiddleware):
+    """Signed out in the middle of a page (the session ran out, or they signed out in another tab): an in-page
+    request moves the whole page to sign-in, never putting the sign-in page inside the app."""
+
+    def handle_no_permission(self, request, view_func):
+        h = request.headers
+        # Back and forward (history restore) takes the ordinary redirect: htmx ignores HX-Redirect there
+        if not h.get("HX-Request") or h.get("HX-History-Restore-Request"):
+            return super().handle_no_permission(request, view_func)
+        page = urlsplit(h.get("HX-Current-URL", ""))
+        back = page.path + (f"?{page.query}" if page.query else "")
+        resp = HttpResponse(status=204)
+        resp["HX-Redirect"] = reverse("login") + (f"?{urlencode({'next': back}, safe='/')}" if back else "")
+        return resp
 
 
 class FirstPassword:
