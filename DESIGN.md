@@ -342,7 +342,7 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 
 ### Workspace and logo
 - Settings are separated by space, not rules: no lines between settings, above Save, between holidays or on a person's access page. The People table keeps its row hairlines, with none after the last person.
-- An office logo, when uploaded, replaces the accent square beside the office name (28 px tall, up to 96 px wide, never cropped or rounded).
+- An office logo, when uploaded, replaces the accent square beside the office name (28 px tall, up to 96 px wide, never cropped or rounded). In the sidebar and tab icon it is carried inside the page, so it never appears after the rest.
 - The accent colour is a row of 30 px round swatches on your own profile; the one in use has a ring, and picking one applies and saves at once.
 
 ### Overview lists

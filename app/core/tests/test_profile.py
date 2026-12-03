@@ -15,11 +15,9 @@ class Base(TestCase):
         cls.md = User.objects.create_user(email="md@x.example", password=PW, name="Kamal Uddin", role=User.ADMIN,
                                           logs_work=False)
         cls.emp = User.objects.create_user(email="emp@x.example", password=PW, name="Farhan Ali",
-                                           designation="Sales", phone="01711 000111",
-                                           emergency_name="Rina Ali", emergency_phone="01811 222333")
+                                           designation="Sales", phone="01711 000111")
         cls.other = User.objects.create_user(email="nadia@x.example", password=PW, name="Nadia Rahman",
-                                             phone="01999 444555", emergency_name="Sami Rahman",
-                                             emergency_phone="01555 666777")
+                                             phone="01999 444555")
 
     def setUp(self):
         self.client.force_login(self.emp)
@@ -28,7 +26,7 @@ class Base(TestCase):
 class Opening(Base):
     def test_own_profile_shows_every_field(self):
         r = self.client.get("/profile/")
-        for text in ("Farhan Ali", "Sales", "emp@x.example", "01711 000111", "Rina Ali", "01811 222333", "Sign out",
+        for text in ("Farhan Ali", "Sales", "emp@x.example", "01711 000111", "Sign out",
                      "Change password"):
             self.assertContains(r, text)
 
@@ -43,7 +41,6 @@ class Opening(Base):
             with self.subTest(who=who.name):
                 r = self.client.get(f"/profile/{self.emp.pk}/")
                 self.assertContains(r, "01711 000111")
-                self.assertContains(r, "Rina Ali")
 
     def test_an_employee_gets_not_found_for_another_persons_profile(self):
         self.assertEqual(self.client.get(f"/profile/{self.other.pk}/").status_code, 404)
@@ -58,12 +55,11 @@ class EditingYourOwn(Base):
     def save(self, field, pk=None, **data):
         return self.client.post(f"/profile/{pk or self.emp.pk}/{field}/", data)
 
-    def test_change_name_phone_and_emergency_contact(self):
+    def test_change_name_and_phone(self):
         self.assertRedirects(self.save("name", v="Farhan Ahmed Ali"), "/profile/", fetch_redirect_response=False)
         self.save("phone", v="+880 1711-999888")
-        self.save("emergency", v="Mita Ali", v2="01822 333444")
         r = self.client.get("/profile/")
-        for text in ("Farhan Ahmed Ali", "+880 1711-999888", "Mita Ali", "01822 333444"):
+        for text in ("Farhan Ahmed Ali", "+880 1711-999888"):
             self.assertContains(r, text)
 
     def test_pencil_opens_the_field_with_save_and_cancel(self):
@@ -71,12 +67,6 @@ class EditingYourOwn(Base):
         self.assertContains(r, 'value="01711 000111"')
         self.assertContains(r, "Save")
         self.assertContains(r, "Cancel")
-
-    def test_emergency_contact_is_optional_and_cleared_together(self):
-        self.save("emergency", v="", v2="")
-        self.assertNotContains(self.client.get("/profile/"), "Rina Ali")
-        r = self.save("emergency", v="Mita Ali", v2="")
-        self.assertContains(r, "Add both a name and a phone number", status_code=400)
 
     def test_bad_values_are_refused_with_the_reason(self):
         self.assertContains(self.save("name", v="  "), "Add your name", status_code=400)
@@ -93,9 +83,9 @@ class EditingYourOwn(Base):
     def test_nobody_changes_another_persons_own_fields(self):
         for who in (self.emp, self.md, self.boss):
             self.client.force_login(who)
-            for field in ("name", "phone", "emergency"):
+            for field in ("name", "phone"):
                 with self.subTest(who=who.name, field=field):
-                    self.assertEqual(self.save(field, pk=self.other.pk, v="Hacked", v2="0123456").status_code, 404)
+                    self.assertEqual(self.save(field, pk=self.other.pk, v="Hacked").status_code, 404)
         self.other.refresh_from_db()
         self.assertEqual(self.other.name, "Nadia Rahman")
 
@@ -209,7 +199,7 @@ class Photos(Base):
 
 
 class EmployeeGetsNotFound(Base):
-    """The acceptance check: another person's profile, phone, emergency contact and photo are not found."""
+    """The acceptance check: another person's profile, phone and photo are not found."""
 
     def test_every_profile_url_of_another_person(self):
         self.client.force_login(self.other)
@@ -218,12 +208,11 @@ class EmployeeGetsNotFound(Base):
         pk = self.other.pk
         for method, url in [("get", f"/profile/{pk}/"), ("get", f"/profile/{pk}/?edit=phone"),
                             ("get", f"/profile/{pk}/photo/"), ("post", f"/profile/{pk}/phone/"),
-                            ("post", f"/profile/{pk}/emergency/"), ("post", f"/profile/{pk}/name/")]:
+                            ("post", f"/profile/{pk}/name/")]:
             with self.subTest(url=url, method=method):
                 r = getattr(self.client, method)(url, {"v": "x"} if method == "post" else None)
                 self.assertEqual(r.status_code, 404)
                 self.assertNotContains(r, "01999 444555", status_code=404)
-                self.assertNotContains(r, "Sami Rahman", status_code=404)
 
 
 class ChangePassword(Base):
@@ -284,7 +273,7 @@ class InPlaceEditing(Base):
                              fetch_redirect_response=False)
 
     def test_an_employee_gets_not_found_for_another_persons_rows(self):
-        for url in (f"/profile/{self.other.pk}/phone/", f"/profile/{self.other.pk}/emergency/?edit=1"):
+        for url in (f"/profile/{self.other.pk}/phone/", f"/profile/{self.other.pk}/name/?edit=1"):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url, **self.HX).status_code, 404)
 

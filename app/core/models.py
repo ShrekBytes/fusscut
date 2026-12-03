@@ -46,8 +46,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     colour = models.CharField(max_length=8, default="p1")  # avatar colour class from the prototype
     accent = models.CharField(max_length=8, choices=ACCENTS, default="indigo")  # their own screens only
     phone = models.CharField(max_length=30, blank=True)
-    emergency_name = models.CharField(max_length=120, blank=True)  # optional emergency contact
-    emergency_phone = models.CharField(max_length=30, blank=True)
     photo_v = models.PositiveIntegerField(default=0)  # 0: no photo; bumped on each upload so the URL changes
     is_active = models.BooleanField(default=True)
     must_change_password = models.BooleanField(default=False)  # set by a temporary password

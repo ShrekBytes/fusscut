@@ -128,7 +128,7 @@ def require_super_admin(viewer):
 
 
 def may_see_profile(viewer, person_pk):
-    """A profile, with its phone, emergency contact and photo: your own, or anyone's for admins."""
+    """A profile, with its phone and photo: your own, or anyone's for admins."""
     return viewer.is_authenticated and (viewer.is_admin or viewer.pk == person_pk)
 
 
@@ -144,7 +144,7 @@ def photo(viewer, pk):
     return bytes(ph.data)
 
 
-PROFILE_OWN = ("name", "phone", "emergency")  # only the person themselves
+PROFILE_OWN = ("name", "phone")  # only the person themselves
 PROFILE_SUPER = ("email", "designation")  # only the super admin, anyone's including their own
 
 

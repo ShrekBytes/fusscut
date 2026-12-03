@@ -1,7 +1,7 @@
 {% load portal %}{% if r.editing %}<form class="prop ed" method="post" action="/profile/{{ p.pk }}/{{ r.f }}/" hx-post="/profile/{{ p.pk }}/{{ r.f }}/" hx-target="this" hx-swap="outerHTML" novalidate>{% csrf_token %}
   <span class="pf-l" id="pr-{{ r.f }}">{{ r.label }}</span>
   <div class="pf-in">{% for n, label, v, typ, ac in r.inputs %}<input name="{{ n }}" type="{{ typ }}" value="{{ v }}" aria-label="{{ label }}" placeholder="{{ label }}" maxlength="{% if typ == 'tel' %}20{% else %}120{% endif %}" autocomplete="{{ ac }}"{% if forloop.first %} autofocus{% endif %}{% if err %} aria-invalid="true" aria-describedby="pf-err"{% endif %}>{% endfor %}
-  {% if r.f == 'emergency' %}<p class="hint">Optional. Clear both to remove it.</p>{% elif r.f == 'email' %}<p class="hint">{% if self %}You sign in{% else %}They sign in{% endif %} with this.</p>{% endif %}
+  {% if r.f == 'email' %}<p class="hint">{% if self %}You sign in{% else %}They sign in{% endif %} with this.</p>{% endif %}
   {% if err %}<p class="ferr" id="pf-err" role="alert">{{ err }}</p>{% endif %}
   <div class="fbtns"><button class="btn sm">Save</button><a class="btn ghost sm" href="?" hx-get="/profile/{{ p.pk }}/{{ r.f }}/" hx-target="closest .prop" hx-swap="outerHTML" data-act="cancel">Cancel</a></div></div>
 </form>{% else %}<div class="prop">

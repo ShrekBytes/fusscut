@@ -424,7 +424,7 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 @container (max-width:1000px){.atf .rc-t:has(.stk){grid-template-areas:"n n" "b b" "s s";align-content:start}.atf .stk{padding-left:0}}
 .stk.none{color:var(--muted-ink);font-size:var(--t-label);white-space:nowrap}  /* "Nobody", or Attendance's "usual 9:05 am" */
 .rc-we{margin:0 0 28px;padding:14px 18px;border-radius:var(--r-control);background:var(--soft-surface);color:var(--muted-ink);font-size:var(--t-ui)}  /* weekend or holiday */
-/* one compact row per person: who, in and out, the day's timeline, time logged; it opens their day in Team log */
+/* one compact row per person: who, in and out, the day's timeline, time logged; it opens in place to their day */
 .rc{margin-bottom:var(--s-xl)}
 .rc .calm{padding:var(--s-lg) 0}
 .rc-row{display:grid;grid-template-columns:minmax(150px,1.15fr) 8.6em minmax(120px,2fr) 5em 18px;gap:var(--s-lg);align-items:center;padding:10px var(--s-md);border-top:1px solid var(--hairline);color:inherit;text-decoration:none}
@@ -455,8 +455,6 @@ a.rc-row:hover{background:var(--hover-tint)}
 .ovday>.notes[hidden]{display:none}
 .px-brk{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--hairline);color:var(--muted-ink);font-size:var(--t-label)}
 .px-brk::before,.px-brk::after{content:"";flex:1;border-top:1px dashed var(--timeline-gap)}
-.rc-xl{margin:var(--s-sm) 0 0}
-.rc-xl .lnk{padding-inline:0}
 @media(max-width:1100px){.rc-x{padding:0 0 var(--s-lg)}.ovday>.notes{padding-left:0}}  /* the entries need the full width */
 .rc-head{padding-block:var(--s-xs) 6px;border-top:0;color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
 .rc-head .ticks{position:relative;height:18px}

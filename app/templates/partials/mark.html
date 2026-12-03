@@ -1,1 +1,1 @@
-{% if logo %}<img class="logo" src="/logo/?v={{ logo }}" alt="">{% else %}<i></i>{% endif %}
+{% load portal %}{% if logo %}<img class="logo" src="{% if inline %}{% logo_inline logo %}{% else %}/logo/?v={{ logo }}{% endif %}" alt="" decoding="sync">{% else %}<i></i>{% endif %}

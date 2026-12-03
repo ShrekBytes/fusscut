@@ -1,10 +1,11 @@
 import json
+from functools import lru_cache
 
 from django import template
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
-from .. import rules, scope
+from .. import pictures, rules, scope
 from ..icons import ICONS
 
 register = template.Library()
@@ -16,6 +17,14 @@ def ic(name, size=20):
         f'<svg class="i" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
         f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>'
     )
+
+
+@register.simple_tag
+@lru_cache(maxsize=4)
+def logo_inline(version):
+    """The office logo for the sidebar and tab icon, inside the page itself: fetched as a file, it showed a
+    moment after the rest of each new page. Twice the size it is shown at; `version` changes with the picture."""
+    return pictures.data_uri(scope.logo(), (192, 56))
 
 
 @register.simple_tag
