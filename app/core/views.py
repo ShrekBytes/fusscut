@@ -105,7 +105,7 @@ class DayView:
     def _items(self, es):
         out, mx = [], -1
         for i, c in enumerate(rules.clusters(es)):
-            if i and c[0].start - mx >= 20:
+            if i and c[0].start - mx >= rules.BREAK_MIN:
                 out.append({"kind": "gap", "mins": c[0].start - mx, "s": mx, "e": c[0].start})
             mx = max([mx] + [x.end for x in c])
             if len(c) == 1:
@@ -352,7 +352,7 @@ def read_entry_form(post, day):
         s_raw, e_raw, text = m[1], m[2], m[3].strip()
     form = {"s": s_raw, "e": e_raw, "d": text, "k": post.get("k", "")}
     s = rules.parse_t(s_raw)
-    e = rules.parse_t(e_raw) if e_raw else (rules.now_min() if day == rules.today() and not post.get("id") else None)
+    e = rules.parse_t(e_raw, after=s) if e_raw else (rules.now_min() if day == rules.today() and not post.get("id") else None)
     if not text:
         return form, "Write what you did. A few words is enough.", "d"
     if s is None:
@@ -384,7 +384,7 @@ def entry_add(request, day):
                              task=pick_task(request.user, form["k"]))
     note_unlocked(request.user, d, "added an entry")
     msg = f"Added {rules.fmt_d(e.minutes)}" + (f" to {e.task.code}" if e.task else "")
-    return toast(page(request, day_ctx(request, d, form={"focus": "e", "s": rules.fmt_t(e.end)})), msg)
+    return toast(page(request, day_ctx(request, d, form={"s": rules.fmt_t(e.end)})), msg)
 
 
 @logs_work_only
@@ -546,7 +546,7 @@ def team_daynote(request, pk, day):
 def team_unlock(request, pk, day):
     person, d = scope.team_person(request.user, pk), parse_day(day)
     scope.unlock(request.user, person, d)
-    whose = "You" if person == request.user else person.first
+    whose = "You" if person == request.user else person.name
     return toast(page(request, team_ctx(request, person, d)), f"{whose} can edit {rules.short(d)} again")
 
 
@@ -641,19 +641,19 @@ def attendance_set(request, day):
     if which not in ("i", "o"):
         raise Http404
     raw = request.POST.get("v", "").strip()
-    if request.POST.get("now") and d != rules.today():
-        raise Http404  # Now is only for today
-    m = rules.now_min() if request.POST.get("now") else (rules.parse_t(raw) if raw else None)
+    a = Attendance.objects.filter(user=request.user, day=d).first() or Attendance(user=request.user, day=d)
+    if which == "i":
+        m = rules.parse_t(raw, arrival=True)
+    else:
+        m = rules.parse_t(raw, after=max(a.time_in or 0, rules.OFFICE_OPENS), leaving=True)
     if raw and m is None:
         return toast(page(request, day_ctx(request, d)), "Use a time like 9:05 or 6:30 pm")
-    a = Attendance.objects.filter(user=request.user, day=d).first() or Attendance(user=request.user, day=d)
     setattr(a, "time_in" if which == "i" else "time_out", m)
     if a.time_in is not None and a.time_out is not None and a.time_out <= a.time_in:
         return toast(page(request, day_ctx(request, d)), "Office out needs to be after office in")
     a.save()
     note_unlocked(request.user, d, "changed office time")
-    msg = "Saved" if not request.POST.get("now") else ("Office in saved" if which == "i" else "Office out saved")
-    return toast(page(request, day_ctx(request, d)), msg)
+    return toast(page(request, day_ctx(request, d)), "Saved")
 
 
 # ---------- feed ----------

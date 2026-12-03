@@ -2,7 +2,7 @@
 <header class="tp-head"><nav class="crumb"><a class="lnk" href="{{ v.back }}">{% ic 'l' 16 %}{{ v.back_label }}</a><span class="tid">{{ t.code }}</span>{% if t.self_added and user.is_admin %}<span class="selft">Self-added</span>{% endif %}</nav>
 {% if v.editing == 'title' %}<form class="tp-form" method="post" action="/tasks/{{ t.pk }}/title/" hx-post="/tasks/{{ t.pk }}/title/" hx-target="#main">{% csrf_token %}<input class="tp-title-in" name="v" value="{% if v.typed is not None %}{{ v.typed }}{% else %}{{ t.title }}{% endif %}" maxlength="200" required aria-label="Task title" autofocus{% if v.err %} aria-invalid="true" aria-describedby="tp-err"{% endif %}>{% if v.err %}<p class="ferr" id="tp-err" role="alert">{{ v.err }}</p>{% endif %}<div class="fbtns"><button class="btn sm">Save</button><a class="btn ghost sm" href="/tasks/{{ t.pk }}/" hx-get="/tasks/{{ t.pk }}/" hx-target="#main" data-act="cancel">Cancel</a></div></form>
 {% else %}<div class="tp-ed"><h1 class="tp-title">{{ t.title }}</h1>{% if 'title' in r %}<a class="ib" href="?edit=title" hx-get="/tasks/{{ t.pk }}/?edit=title" hx-target="#main" aria-label="Edit title" title="Edit">{% ic 'pen' 18 %}</a>{% endif %}</div>{% endif %}
-<p class="tp-cr">Created {{ t.created|date:'d M' }} by {% if t.created_by_id == user.id %}you{% else %}{{ t.created_by.first }}{% endif %}</p></header>
+<p class="tp-cr">Created {{ t.created|date:'d M' }} by {% if t.created_by_id == user.id %}you{% else %}{{ t.created_by.name }}{% endif %}</p></header>
 
 <article class="tp-main">
 <section class="tp-sec" aria-labelledby="tb-h"><h2 class="sh" id="tb-h">Brief</h2>
@@ -35,5 +35,5 @@
 {% else %}<span class="pb {{ t.status }}"><i style="width:{{ t.progress }}%"></i></span>{% endif %}
 {% if v.err and not v.editing %}<p class="ferr" role="alert">{{ v.err }}</p>{% endif %}
 {% if v.locked_fields %}<p class="lockline">{% ic 'lock' 16 %}Only an admin can change the title, brief, due date and assignee.</p>{% endif %}
-{% if 'delete' in r %}<form class="tp-del" method="post" action="/tasks/{{ t.pk }}/delete/" hx-post="/tasks/{{ t.pk }}/delete/" hx-confirm="Delete {{ t.code }}? Time logged on it stays on the entries." data-confirm="Delete {{ t.code }}? Time logged on it stays on the entries.">{% csrf_token %}<button class="btn ghost sm danger">{% ic 'bin' 16 %}Delete task</button></form>{% endif %}
+{% if 'delete' in r %}<form class="tp-del" method="post" action="/tasks/{{ t.pk }}/delete/" hx-post="/tasks/{{ t.pk }}/delete/" hx-confirm="Delete {{ t.code }}? Time logged on it stays on the entries." data-ok="Delete task" data-danger>{% csrf_token %}<button class="btn ghost sm danger">{% ic 'bin' 16 %}Delete task</button></form>{% endif %}
 </section></aside></div></div>{% endwith %}

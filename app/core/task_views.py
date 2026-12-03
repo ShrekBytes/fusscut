@@ -54,7 +54,7 @@ def new(request):
                    **side_ctx(me)}
             return render(request, "task_new.html", ctx, status=400)
         messages.success(request, f"{t.code} added to your tasks" if t.self_added and t.assignee == me
-                         else f"{t.code} assigned to {t.assignee.first}")
+                         else f"{t.code} assigned to {t.assignee.name}")
         return redirect(back_to(request, me))
     ctx = {"nav": nav_for(me), "c": composer_ctx(request), **side_ctx(me)}
     return render(request, "task_new.html", ctx)

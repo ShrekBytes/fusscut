@@ -63,9 +63,15 @@ class OfficeTime(Base):
         self.set("i", "6 pm")
         self.assertIsNone(Attendance.objects.get(user=self.emp, day=self.today).time_in)
 
-    def test_now_is_only_for_today(self):
-        y = self.today - timedelta(days=1)
-        self.assertEqual(self.set("i", "", day=y, now="1").status_code, 404)
+    def test_a_bare_office_out_up_to_nine_is_in_the_evening(self):
+        for typed, m in [("5", 17 * 60), ("9", 21 * 60), ("10", 10 * 60), ("11", 11 * 60), ("12", 12 * 60),
+                         ("9am", 9 * 60)]:
+            self.set("o", typed)
+            self.assertEqual(Attendance.objects.get(user=self.emp, day=self.today).time_out, m, typed)
+
+    def test_a_bare_seven_is_a_morning_arrival(self):
+        self.set("i", "7:45")
+        self.assertEqual(Attendance.objects.get(user=self.emp, day=self.today).time_in, 7 * 60 + 45)
 
     def test_cleared_office_times_do_not_count_as_a_worked_day_for_the_lock(self):
         Workspace.objects.update_or_create(pk=1, defaults={"lock_days": 1})
@@ -96,13 +102,20 @@ class OddInput(Base):
         self.assertEqual(self.client.get(f"/entries/{e.pk}/").status_code, 404)
 
 
+class Names(Base):
+    def test_avatar_initials_pass_over_titles(self):
+        for name, initials in [("Md. Rahim Uddin", "RU"), ("Dr Ayesha Siddiqua", "AS"), ("Farhan Ali", "FA"),
+                               ("Md.", "M")]:
+            self.assertEqual(User(name=name).initials, initials, name)
+
+
 class FeedWording(Base):
     def a(self, actor, subject, text):
         return Activity.objects.create(actor=actor, subject=subject, kind=Activity.COMMENT, text=text)
 
     def test_each_viewer_reads_it_from_where_they_stand(self):
         a = self.a(self.md, self.emp, "commented on {whose} entry")
-        self.assertEqual(a.wording(self.it), "commented on Farhan's entry")
+        self.assertEqual(a.wording(self.it), "commented on Farhan Ali's entry")
         self.assertEqual(a.wording(self.emp), "commented on your entry")
         own = self.a(self.emp, self.emp, "commented on {whose} day")
         self.assertEqual(own.wording(self.md), "commented on their own day")
@@ -111,7 +124,7 @@ class FeedWording(Base):
     def test_people_sharing_a_first_name_are_not_mixed_up(self):
         twin = User.objects.create_user(email="f2@x.example", password=PW, name="Farhan Kabir")
         a = self.a(self.md, twin, "commented on {whose} entry")
-        self.assertEqual(a.wording(self.emp), "commented on Farhan's entry")  # not "your"
+        self.assertEqual(a.wording(self.emp), "commented on Farhan Kabir's entry")  # not "your"
 
     def test_braces_in_a_task_title_stay_as_typed(self):
         t = tasks.create(self.md, "Fix {who} label", self.emp.pk, self.today)

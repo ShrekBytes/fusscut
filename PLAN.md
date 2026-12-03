@@ -91,7 +91,7 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - Comments are optional; nothing waits for approval.
 
 ### Attendance
-- Everyone who logs work types their own office in and out time each day (or taps Now).
+- Everyone who logs work types their own office in and out time each day (or taps Now in the time picker).
 - The office also keeps a physical notebook; an admin compares it with the Attendance page at
   month end, outside the app (no check column, to keep the page clean).
 - Only the person can enter or correct their times. Admins read them.

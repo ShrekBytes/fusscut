@@ -14,8 +14,8 @@
       <td class="pm">{{ p.get_role_display }}{% if p.logs_work %}<small>Logs work</small>{% endif %}{% if not p.is_active %}<small class="tag">Deactivated</small>{% endif %}</td>
       <td class="pm n">{% if p.last_login %}{{ p.last_login|at }}{% else %}Never{% endif %}</td>
       {% if user.is_super_admin %}<td class="wa">{% if p == user %}<span class="you">You</span>{% elif p.is_active %}
-        <form method="post" action="/workspace/people/{{ p.pk }}/reset-password/" data-confirm="Reset {{ p.first }}'s password?">{% csrf_token %}<button class="lnk">Reset password</button></form>
-        <form method="post" action="/workspace/people/{{ p.pk }}/deactivate/" data-confirm="Deactivate {{ p.first }}? They are signed out at once.">{% csrf_token %}<input type="hidden" name="from" value="workspace"><button class="lnk quiet">Deactivate</button></form>
+        <form method="post" action="/workspace/people/{{ p.pk }}/reset-password/" data-confirm="Reset {{ p.name }}'s password?" data-ok="Reset password">{% csrf_token %}<button class="lnk">Reset password</button></form>
+        <form method="post" action="/workspace/people/{{ p.pk }}/deactivate/" data-confirm="Deactivate {{ p.name }}? They are signed out at once." data-ok="Deactivate" data-danger>{% csrf_token %}<input type="hidden" name="from" value="workspace"><button class="lnk quiet">Deactivate</button></form>
       {% else %}<form method="post" action="/workspace/people/{{ p.pk }}/reactivate/">{% csrf_token %}<input type="hidden" name="from" value="workspace"><button class="lnk">Reactivate</button></form>{% endif %}</td>{% endif %}
     </tr>{% endfor %}</tbody>
   </table>
@@ -70,7 +70,7 @@
   <section class="wcard" aria-labelledby="hol-h"><h2 class="sh" id="hol-h">Holidays <span>{{ holidays|length }}</span></h2>
     <ul class="hol">{% for h in holidays %}
       <li><span><b>{{ h.name }}</b><small>{{ h.day|longday }} {{ h.day.year }}</small></span>
-        <form method="post" action="/workspace/holidays/{{ h.pk }}/delete/" data-confirm="Remove {{ h.name }}? Past days on that date count as working days again.">{% csrf_token %}<button class="ib" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</button></form></li>
+        <form method="post" action="/workspace/holidays/{{ h.pk }}/delete/" data-confirm="Remove {{ h.name }}? Past days on that date count as working days again." data-ok="Remove" data-danger>{% csrf_token %}<button class="ib" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</button></form></li>
     {% empty %}<li class="calm">No holidays added.</li>{% endfor %}</ul>
     <form class="holf" method="post" action="/workspace/holidays/" autocomplete="off">{% csrf_token %}
       <input type="date" name="day" aria-label="Holiday date" value="{{ hol.day|default:'' }}" {% datepicker %} required>

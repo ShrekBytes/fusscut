@@ -107,33 +107,33 @@ def reset_password(request, p):
 @action
 def deactivate(request, p):
     workspace.set_active(request.user, p, False)
-    return done(request, p, f"{p.first} is deactivated", to=back(request))
+    return done(request, p, f"{p.name} is deactivated", to=back(request))
 
 
 @action
 def reactivate(request, p):
     workspace.set_active(request.user, p, True)
-    return done(request, p, f"{p.first} is active again", to=back(request))
+    return done(request, p, f"{p.name} is active again", to=back(request))
 
 
 @action
 def role(request, p):
     admin = request.POST.get("admin") == "1"
     workspace.set_admin(request.user, p, admin)
-    return done(request, p, f"{p.first} is now an admin" if admin else f"{p.first} is no longer an admin")
+    return done(request, p, f"{p.name} is now an admin" if admin else f"{p.name} is no longer an admin")
 
 
 @action
 def logs_work(request, p):
     on = request.POST.get("on") == "1"
     workspace.set_logs_work(request.user, p, on)
-    return done(request, p, f"{p.first} logs work" if on else f"{p.first} no longer logs work")
+    return done(request, p, f"{p.name} logs work" if on else f"{p.name} no longer logs work")
 
 
 @action
 def hand_over(request, p):
     workspace.hand_over(request.user, p)
-    return done(request, p, f"{p.first} is now the super admin", to="/")
+    return done(request, p, f"{p.name} is now the super admin", to="/")
 
 
 @require_POST

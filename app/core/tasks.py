@@ -90,7 +90,7 @@ def change(actor, t, field, v):
         t.assignee = who
         t.save(update_fields=["assignee"])
         _log(actor, t, Activity.TASK, f"reassigned {t.code} to {{who}}")  # only the new assignee hears of it
-        return f"{t.code} moved to {who.first}"
+        return f"{t.code} moved to {who.name}"
     if field == "status":
         if v not in STATUS:
             raise ValidationError("Pick a status.")

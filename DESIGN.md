@@ -190,7 +190,7 @@ The rejected directions are part of the system: the black-sidebar "poster" look 
 A calm, almost monochrome office palette: ink on white, with soft muted hues that tell things apart without shouting.
 
 ### Primary
-- **Accent choice:** indigo is the default. Each person may pick blue, teal, green, violet or plum on their profile; only the hue and chroma (`--accent-h`, `--accent-c`) move, so lightness and contrast stay (white on every accent is 4.8:1 or better). The wash, the button shadow and the entry timeline follow. Where this document says indigo, it means the person's accent. Signed-out pages stay indigo.
+- **Accent choice:** indigo is the default. Each person may pick violet, plum, rust, bronze, olive, green, pine, teal, blue, slate or graphite on their profile; only the hue and chroma (`--accent-h`, `--accent-c`) move, so lightness and contrast stay (white on every accent is 4.8:1 or better). The wash, the button shadow and the entry timeline follow. Where this document says indigo, it means the person's accent. Signed-out pages stay indigo.
 - **Quiet Indigo** (accent): primary buttons, links, the selected day, the selected calendar date, focus outlines, unread dots and the active tab underline. It also marks the brand square, the Add work button and the small "has entries" dots in the calendar. Nothing else.
 - **Deep Indigo** (accent-deep): hover and pressed state of filled indigo controls.
 - **Indigo Wash** (accent-wash): background of a selected item, such as the picked day in the week strip.
@@ -289,7 +289,7 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - **Shape:** rounded (12 px), 34 px tall in forms, 42 px for main actions.
 - **Primary:** Quiet Indigo fill, white medium text (15 px; 14 px at the 34 px form size), the Button shadow. One per area.
 - **Ghost:** white with a 1 px rule outline and ink text, used for Cancel and secondary actions.
-- **Quiet:** soft-surface fill, no outline, muted text (the Now button).
+- **Quiet:** soft-surface fill, no outline, muted text.
 - **Hover / Focus:** filled buttons darken; quiet buttons tint. Selected and disabled controls do not react to hover. Focus shows the indigo outline.
 
 ### Icon buttons
@@ -316,12 +316,14 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 ### Dialogs
 - Short forms open over the page: New task, Add person, Change password. White, 16 px corners, the Float shadow, a faint indigo-grey backdrop.
 - Add person and Change password: 540 px wide, a 22 px heading, 14 px labels over the fields, Cancel then the main button at the bottom right. Without script the same form is its own page, with the main button first.
-- New task: no field boxes; a bare title over a bare brief with a hairline between them, the assignee and due date as pills, and a grey footer holding the Enter hint, Cancel and the main button.
+- New task: no field boxes; a bare title over a bare brief with a hairline between them, the assignee and due date as pills, and a grey footer holding Cancel and the main button at the right. Both pills light up the same way, open or focused: accent-wash with an accent outline.
+- Asking "are you sure?" uses the app's own dialog, never the browser's: 420 px, the question as its heading, one muted line of consequence, then Cancel (focused, so Enter cancels) and a button named for the action, red when it removes something or takes access away.
 
 ### Time picker
 - The same picker under every time field: the entry form's From and To, Office time's In and Out, and the Workspace's "Office starts at". The field stays typeable; the picker never replaces it.
 - A Float panel with 12 px corners: the chosen time at the top (an end time also shows how long beside it), then scrolling columns for hour (1 to 12, or 00 to 23), every minute, and am or pm. The chosen cell sits on accent-wash in accent-deep semibold; the only filled button is Done. "Now · 10:48 am" appears only on today.
 - Picking never moves a column. An end time greys out what is not after its start.
+- A time without am or pm is read the same way typed or picked: 8 to 11 are morning and 12 to 7 afternoon (an office arrival at 7 is morning too). Office Out on the 12-hour clock reads 1 to 9 as pm always. Other end times take the first reading after their start; 10 pm or later is only guessed after a start at 6 pm or later. Tapping am or pm in the picker wins over the guess.
 - It opens below the field, or above when there is no room, and stays clear of both From and To.
 - On phones it is a bottom sheet with 44 px rows; the keyboard stays down until "Type".
 - Keyboard: type in the field, or step it a minute with the arrows and an hour with Page Up and Down. Esc puts back what was there.
@@ -336,6 +338,7 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 
 ### Person pickers
 - Name with the designation under it: the person tabs on Team log and Attendance and New task's assignee menu.
+- People are always named in full; in many places a name starts with a title. Avatar initials pass over titles such as Md. or Dr.
 
 ### Workspace and logo
 - Settings are separated by space, not rules: no lines between settings, above Save, between holidays or on a person's access page. The People table keeps its row hairlines, with none after the last person.
@@ -353,9 +356,9 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 The heart of the app: one block of work.
 - A white row with a hairline outline and 12 px corners. The big start time hangs on the left (15 px semibold, with "to 10:15 am" under it in muted 13 px), then the duration, then the text and an optional task chip.
 - A timeline runs down the left edge, with a dot per entry coloured by its task.
-- Overlapping entries sit side by side under a "Parallel work" heading. Breaks of 20 minutes or more show as a dashed gap with "Add work".
+- Overlapping entries sit side by side under a "Parallel work" heading. Breaks of 5 minutes or more show as a dashed gap with "Add work".
 - Row actions (comment, edit, delete) appear on hover or keyboard focus; on touch they are always visible.
-- The new-entry form at the bottom has a dashed outline: From, To (with Now), "What did you work on?", and a task picker.
+- The new-entry form at the bottom has a dashed outline: From, To, "What did you work on?", and a task picker. After adding an entry no time field takes the cursor.
 
 ### Comments
 - Soft grey bubbles (bubble) with the author's avatar, placed below the entry card, with no border around them and no divider. Collapsed by default behind a quiet toggle: a comment icon, the count, an unread dot and a chevron, with no words. The day note is a separate side card above Office time.
