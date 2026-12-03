@@ -162,6 +162,142 @@ document.addEventListener('keydown', ev => { const i = ev.target; if (!isTin(i))
 addEventListener('resize', () => { if (TP.i && (!TP.sheet || !phone.matches)) tpClose() });  /* a phone's own bars resize the window */
 document.addEventListener('htmx:beforeSwap', ev => { if (TP.i && ev.detail.target.contains(TP.i)) tpClose(false) });
 
+/* ---------- date picker: one month under any date field (input[data-dp]) ----------
+   Without script the field stays the browser's own. With it, the field becomes one you can type in
+   ("16 dec", "tomorrow"), and a hidden input of the same name carries the ISO date the server reads;
+   text that is not a date goes as typed, for the server to refuse. One click picks and closes.
+   The month's name switches to months and years. The footer describes the day under the pointer. */
+const DP = { i: null, o: null, p: null, scrim: null, at: null, months: false, was: '', nav: false, hop: false };
+const WSD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MOS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MOL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const dDay = (y, m, d) => new Date(y, m, d, 12);  /* noon, so daylight saving never moves a day */
+const dAdd = (d, k) => dDay(d.getFullYear(), d.getMonth(), d.getDate() + k);
+const dMonths = (d, k) => dDay(d.getFullYear(), d.getMonth() + k, Math.min(d.getDate(), dDay(d.getFullYear(), d.getMonth() + k + 1, 0).getDate()));
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromIso = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); if (!m) return null; const d = dDay(+m[1], m[2] - 1, +m[3]); return iso(d) === s ? d : null };
+const dOffice = i => ({ today: fromIso(i.dataset.today), min: fromIso(i.dataset.min), first: +i.dataset.first,
+  weekend: i.dataset.weekend.split(',').filter(Boolean).map(Number), holidays: JSON.parse(i.dataset.holidays) });
+const fmtDay = (d, o) => `${WSD[d.getDay()]} ${d.getDate()} ${MOS[d.getMonth()]}${d.getFullYear() !== o.today.getFullYear() ? ' ' + d.getFullYear() : ''}`;
+const dAway = (d, o) => { const k = Math.round((d - o.today) / 864e5); return k === 0 ? 'today' : k === 1 ? 'tomorrow' : k === -1 ? 'yesterday' : k > 0 ? `in ${k} days` : `${-k} days ago` };
+/* "today", "tomorrow" (the next working day, as the New task shortcut), "fri", "16", "16 dec", "dec 16 2027", "16/12", ISO.
+   Without a year or month it is the next such day from today; numbers read day first, as the app writes them */
+function parseDay(s, o) {
+  s = s.trim().toLowerCase(); if (!s) return null;
+  if (fromIso(s)) return fromIso(s);
+  if (s === 'today') return o.today;
+  if (s === 'tomorrow') { let d = o.today; for (let k = 0; k < 60; k++) { d = dAdd(d, 1); if (!o.weekend.includes(d.getDay()) && !(iso(d) in o.holidays)) break } return d }
+  const rest = s.replace(/\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*/g, '').replace(/(\d)(st|nd|rd|th)\b/g, '$1');
+  const nums = rest.match(/\d+/g)?.map(Number) || [], words = rest.match(/[a-z]+/g) || [];
+  const wd = WSD.findIndex(x => new RegExp(`\\b${x.toLowerCase()}`).test(s));
+  if (!nums.length) return wd >= 0 && !words.length ? dAdd(o.today, (wd - o.today.getDay() + 7) % 7 || 7) : null;
+  const mi = words.length ? MOL.findIndex(x => words[0].length > 2 && x.toLowerCase().startsWith(words[0])) : -1;
+  if (words.length > 1 || (words.length && mi < 0) || nums.length > (mi >= 0 ? 2 : 3)) return null;
+  const d = nums[0], month = mi >= 0 ? mi : nums.length > 1 ? nums[1] - 1 : null, given = nums[mi >= 0 ? 1 : 2];
+  const y = given == null ? o.today.getFullYear() : given < 100 ? 2000 + given : given;
+  const make = (y, m) => { const x = dDay(y, m, d); return m >= 0 && m < 12 && x.getDate() === d ? x : null };
+  const out = make(y, month ?? o.today.getMonth());
+  if (given != null || (out && out >= o.today)) return out;
+  return month != null ? make(y + 1, month) : make(y, o.today.getMonth() + 1) || (o.today.getMonth() === 11 ? make(y + 1, 0) : null) }
+
+/* the field people see, in front of the input the form sends */
+function dpUpgrade(src) { if (src.type !== 'date') return;
+  const o = dOffice(src), raw = src.getAttribute('value') || '', d = fromIso(raw);
+  const i = Object.assign(document.createElement('input'), { className: 'din', value: d ? fmtDay(d, o) : raw, placeholder: '16 Dec', autocomplete: 'off', required: src.required });
+  i.setAttribute('aria-label', src.getAttribute('aria-label')); i.setAttribute('aria-haspopup', 'dialog'); i.setAttribute('aria-expanded', 'false');
+  const focus = src.hasAttribute('autofocus'); src.removeAttribute('autofocus'); src.required = false;
+  src.type = 'hidden'; src.value = raw; i.real = src;  /* not .src, which an input already has */ src.before(i); if (focus) i.focus() }
+htmx.onLoad(el => el.querySelectorAll('input[type=date][data-dp]').forEach(dpUpgrade));
+
+const dpValue = () => fromIso(DP.i.real.value);
+function dpStore(i, v) { if (i.real.value === v) return; i.real.value = v; i.real.dispatchEvent(new Event('change', { bubbles: true })) }
+function dpSay(d) { const o = DP.o, v = dpValue(), name = d && o.holidays[iso(d)];
+  const text = !d ? '' : v && iso(v) === iso(d) ? name || (o.weekend.includes(d.getDay()) ? 'Weekend' : dAway(d, o)) : `${name || fmtDay(d, o)}, ${dAway(d, o)}`;
+  const s = DP.p.querySelector('.dp-say'); s.textContent = text; s.title = text }
+function dpDraw() { const o = DP.o, p = DP.p, v = dpValue(), at = DP.at, y = at.getFullYear(), min = o.min;
+  const grid = p.querySelector('.dp-grid'), title = p.querySelector('.dp-title');
+  const [prev, next] = p.querySelectorAll('.dp-step');
+  title.textContent = DP.months ? y : `${MOL[at.getMonth()]} ${y}`;
+  title.setAttribute('aria-label', `${title.textContent}, ${DP.months ? 'back to days' : 'choose month and year'}`);
+  prev.setAttribute('aria-label', DP.months ? 'Previous year' : 'Previous month'); next.setAttribute('aria-label', DP.months ? 'Next year' : 'Next month');
+  prev.disabled = !!min && (DP.months ? y <= min.getFullYear() : at <= min);
+  const height = grid.offsetHeight;
+  grid.textContent = ''; grid.className = 'dp-grid' + (DP.months ? ' months' : ''); grid.style.minHeight = DP.months && height ? height + 'px' : '';
+  const cell = (text, cls, data) => { const b = Object.assign(document.createElement('button'), { type: 'button', tabIndex: -1, textContent: text, className: cls }); Object.assign(b.dataset, data); grid.append(b); return b };
+  if (DP.months) MOS.forEach((m, k) => { const b = cell(m, '', { month: k }); b.disabled = !!min && dDay(y, k + 1, 0) < min; b.setAttribute('aria-pressed', !!v && v.getFullYear() === y && v.getMonth() === k) });
+  else {
+    for (let k = 0; k < 7; k++) grid.append(Object.assign(document.createElement('span'), { className: 'dp-w', textContent: WSD[(o.first + k) % 7][0] }));
+    for (let k = 0; k < (at.getDay() - o.first + 7) % 7; k++) grid.append(document.createElement('span'));
+    for (let d = at; d.getMonth() === at.getMonth(); d = dAdd(d, 1)) {
+      const key = iso(d), name = o.holidays[key];
+      const b = cell(d.getDate(), [o.weekend.includes(d.getDay()) || name ? 'dp-off' : '', name ? 'dp-hol' : '', key === iso(o.today) ? 'dp-today' : ''].join(' ').trim(), { day: key });
+      b.disabled = !!min && d < min; b.setAttribute('aria-pressed', !!v && key === iso(v)); b.setAttribute('aria-label', fmtDay(d, o) + (name ? ', ' + name : '')) }
+  }
+  dpSay(v) }
+function dpShow() { const v = dpValue() || DP.o.today, m = DP.o.min && v < DP.o.min ? DP.o.min : v; DP.at = dDay(m.getFullYear(), m.getMonth(), 1); DP.months = false; dpDraw() }
+function dpPlace() { const p = DP.p; if (!p) return;
+  if (p.classList.contains('sheet')) return;
+  const r = DP.i.getBoundingClientRect();
+  const up = r.bottom + p.offsetHeight + 14 > innerHeight && r.top > p.offsetHeight + 14;
+  p.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - p.offsetWidth - 8)) + 'px';
+  p.style.top = Math.max(8, up ? r.top - p.offsetHeight - 6 : Math.min(r.bottom + 6, innerHeight - p.offsetHeight - 8)) + 'px' }
+function dpClick(ev) { ev.stopPropagation();  /* a menu or dialog around the field stays open */
+  const b = ev.target.closest('button'); if (!b || b.disabled) return;
+  const i = DP.i, act = b.dataset.act;
+  if (b.dataset.day || act === 'today') dpPick(b.dataset.day || iso(DP.o.today));
+  else if (act === 'title') { DP.months = !DP.months; dpDraw() }
+  else if (act === 'step') { DP.at = dMonths(DP.at, +b.dataset.k * (DP.months ? 12 : 1)); dpDraw() }
+  else if (b.dataset.month) { DP.at = dDay(DP.at.getFullYear(), +b.dataset.month, 1); DP.months = false; dpDraw() }
+  else if (act === 'type') { dpHide(); DP.hop = true; i.setAttribute('inputmode', 'text'); i.blur(); i.focus(); DP.hop = false }
+  if (DP.i && DP.p) dpPlace() }
+function dpOpen(i) { if (DP.i === i && DP.p) return; dpClose(); tpClose();
+  const sheet = phone.matches;
+  Object.assign(DP, { i, o: dOffice(i.real), was: i.real.value, nav: false });
+  /* inside the menu or dialog that holds the field, or it could not be clicked; the top layer lets it out of their edges */
+  const host = i.closest('.menu') || i.closest('dialog') || document.body;
+  const p = DP.p = Object.assign(document.createElement('div'), { className: 'tpop dpop' + (sheet ? ' sheet' : ''), id: 'dpop', popover: 'manual' });
+  p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Choose a date');
+  p.innerHTML = '<div class="dp-h"><button type="button" class="dp-title" tabindex="-1" data-act="title"></button><span><button type="button" class="dp-step" tabindex="-1" data-act="step" data-k="-1">‹</button><button type="button" class="dp-step" tabindex="-1" data-act="step" data-k="1">›</button></span></div>'
+    + '<div class="dp-grid"></div><div class="tp-f"><button type="button" class="tp-now" tabindex="-1" data-act="today">Today</button><span class="dp-say" aria-live="polite"></span></div>'
+    + (sheet ? '<button type="button" class="tp-type" data-act="type">Type</button>' : '');
+  p.addEventListener('click', dpClick);
+  p.addEventListener('mousedown', ev => ev.preventDefault());
+  p.addEventListener('pointerover', ev => { const b = ev.target.closest('[data-day]'); if (b) dpSay(fromIso(b.dataset.day)) });
+  p.addEventListener('pointerout', ev => { if (ev.target.closest('[data-day]') && !ev.relatedTarget?.closest?.('[data-day]')) dpSay(dpValue()) });
+  if (sheet) { i.dataset.im = i.getAttribute('inputmode') || ''; i.setAttribute('inputmode', 'none');
+    DP.scrim = Object.assign(document.createElement('div'), { className: 'tp-scrim', popover: 'manual' });
+    DP.scrim.addEventListener('mousedown', ev => ev.preventDefault());
+    DP.scrim.addEventListener('click', ev => { ev.stopPropagation(); i.blur(); dpClose() });
+    host.append(DP.scrim); DP.scrim.showPopover() }
+  host.append(p); p.showPopover(); i.setAttribute('aria-expanded', 'true'); i.setAttribute('aria-controls', 'dpop');
+  dpShow(); if (sheet) { document.body.style.paddingBottom = p.offsetHeight + 'px'; scrollBy({ top: i.getBoundingClientRect().top - 72, behavior: 'instant' }) } else dpPlace() }
+function dpHide() { DP.p?.remove(); DP.scrim?.remove(); DP.p = DP.scrim = null; document.body.style.paddingBottom = '' }
+function dpClose() { const i = DP.i; if (!i) return; dpHide(); DP.i = null;
+  i.setAttribute('aria-expanded', 'false'); i.removeAttribute('aria-controls');
+  if ('im' in i.dataset) { i.dataset.im ? i.setAttribute('inputmode', i.dataset.im) : i.removeAttribute('inputmode'); delete i.dataset.im }
+  const d = fromIso(i.real.value); if (d) i.value = fmtDay(d, dOffice(i.real)) }
+function dpPick(v) { const i = DP.i, sheet = DP.p?.classList.contains('sheet'), menu = i.closest('details.pm');
+  dpStore(i, v); dpClose();  /* stored first: closing writes the field from what is stored */
+  if (menu) { menu.open = false; menu.querySelector('summary').focus() } else if (sheet) i.blur() }
+const isDin = i => i.classList && i.classList.contains('din');
+document.addEventListener('focusin', ev => { if (isDin(ev.target) && !DP.hop) dpOpen(ev.target) });
+document.addEventListener('click', ev => { if (isDin(ev.target)) dpOpen(ev.target) });  /* again after a pick or Esc left the cursor here */
+document.addEventListener('focusout', ev => { if (ev.target === DP.i && !DP.hop) dpClose() });
+document.addEventListener('input', ev => { const i = ev.target; if (!isDin(i)) return;
+  const o = dOffice(i.real), d = parseDay(i.value, o); DP.nav = false;
+  dpStore(i, d ? iso(d) : i.value.trim()); if (DP.i === i && DP.p) { dpShow(); dpPlace() } });
+document.addEventListener('keydown', ev => { const i = ev.target; if (!isDin(i)) return;
+  const step = { ArrowDown: d => dAdd(d, 1), ArrowUp: d => dAdd(d, -1), PageDown: d => dMonths(d, 1), PageUp: d => dMonths(d, -1) }[ev.key];
+  if (DP.i !== i || !DP.p) { if (ev.key === 'ArrowDown') { ev.preventDefault(); DP.i = null; dpOpen(i) } return }
+  if (step) { ev.preventDefault(); const v = dpValue(); let d = v ? step(v) : DP.o.today; if (DP.o.min && d < DP.o.min) d = DP.o.min;
+    DP.nav = true; i.value = fmtDay(d, DP.o); dpStore(i, iso(d)); dpShow(); dpPlace() }
+  else if (ev.key === 'Enter' && DP.nav) { ev.preventDefault(); ev.stopImmediatePropagation(); dpPick(i.real.value) }
+  else if (ev.key === 'Enter') dpClose();  /* and the form takes the Enter */
+  else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation();
+    const d = fromIso(DP.was); i.value = d ? fmtDay(d, DP.o) : DP.was; dpStore(i, DP.was); dpClose() } }, true);
+addEventListener('scroll', ev => { if (DP.p && !DP.p.contains(ev.target)) dpPlace() }, true);
+addEventListener('resize', () => { if (DP.p && (!DP.p.classList.contains('sheet') || !phone.matches)) dpClose() });
+document.addEventListener('htmx:beforeSwap', ev => { if (DP.i && ev.detail.target.contains(DP.i)) dpClose() });
+
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { const f = ev.target.closest?.('.qa'); if (f) {
@@ -197,11 +333,11 @@ document.addEventListener('click', ev => {
 });
 /* picking who or when updates the pill and closes its menu */
 document.addEventListener('change', ev => { const t = ev.target, pm = t.closest('details.pm'); if (!pm) return;
-  if (t.type === 'date') { const x = pm.querySelector('input[value=x]'); if (x) x.checked = true }
+  if (t.hasAttribute('data-dp')) { const x = pm.querySelector('input[value=x]'); if (x) x.checked = true }
   const r = pm.querySelector('input[type=radio]:checked'); if (!r) return; const sm = pm.querySelector('summary');
   if (r.name === 'to') { sm.querySelector('.av')?.replaceWith(Object.assign(r.parentNode.querySelector('.av').cloneNode(true), { className: r.parentNode.querySelector('.av').className.replace(/\bs\b/, 'xs') })); sm.querySelector('.pv').textContent = r.dataset.l }
-  else { const v = r.value === 'x' ? pm.querySelector('input[type=date]').value : null;
-    sm.querySelector('.pv').textContent = v ? `Due ${new Date(v + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' }).replace(',', '')}` : r.dataset.l }
+  else { const v = r.value === 'x' ? fromIso(pm.querySelector('[data-dp]').value) : null;
+    sm.querySelector('.pv').textContent = v ? `Due ${fmtDay(v, dOffice(pm.querySelector('[data-dp]')))}` : r.value === 'x' ? 'Pick a date' : r.dataset.l }
   if (t.type === 'radio' && t.value !== 'x') pm.open = false });
 document.addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; const d = document.querySelector('details.pm[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); ev.stopPropagation() } }, true);
 /* Updates and Activity: the arrow keys move to the other tab (the inactive one is not in the Tab order) */

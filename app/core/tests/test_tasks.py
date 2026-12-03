@@ -32,6 +32,13 @@ class Base(TestCase):
 
 
 class AdminRunsTasks(Base):
+    def test_due_date_fields_start_the_calendar_today(self):
+        self.assign()
+        t = Task.objects.latest("pk")
+        for url in ("/tasks/new/", f"/tasks/{t.pk}/?edit=due"):
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), f'data-min="{self.today.isoformat()}"')
+
     def test_admin_creates_and_assigns_a_task(self):
         r = self.assign(brief="Sizes are in the email")
         t = Task.objects.get(title="Quote for Rahim Textiles")

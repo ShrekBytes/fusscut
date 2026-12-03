@@ -322,6 +322,13 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - On phones it is a bottom sheet with 44 px rows; the keyboard stays down until "Type".
 - Keyboard: type in the field, or step it a minute with the arrows and an hour with Page Up and Down. Esc puts back what was there.
 
+### Date picker
+- The same calendar under every date field: a task's due date (New task and the task page) and a Workspace holiday. The field stays typeable ("16 dec", "tomorrow", "16/12", numbers day first). The My day month calendar is for moving between days and keeps its own solid selection.
+- A Float panel: the month's name and previous and next arrows, one month of days, then Today and a short line. Clicking the month's name shows the twelve months with year arrows. One click on a day picks it and closes.
+- The chosen day sits on accent-wash in accent-deep semibold, today has a ring, weekends and holidays are muted and a holiday has a dot. A due date greys out past days.
+- The footer line describes the day under the pointer (or its holiday's name) and how far off it is, such as "Thu 17 Dec, in 14 days". No fill is drawn between today and that day (rejected as busy).
+- On phones it is a bottom sheet with 44 px days. Without script the browser's own date field remains.
+
 ### Navigation
 - Sidebar items are 42 px tall with an icon, 15 px semibold label and an optional count. The current item is a white tile with a hairline outline and the Lift shadow. On phones: a bottom tab bar with icons and 13 px labels, and an indigo dot for unread Updates. The tab bar holds at most five items; admins reach Workspace from a sliders icon beside the avatar in the phone's top bar (indigo while open).
 - Keyboard shortcuts: `?` opens their list as a dialog (the Add person dialog's look, with each key as a `kbd` chip); `/` focuses the page's search box; `1` to the number of sidebar items opens them in sidebar order. None fire while typing in a field or with a dialog open.

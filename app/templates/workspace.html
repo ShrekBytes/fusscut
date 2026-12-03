@@ -69,7 +69,7 @@
         <form method="post" action="/workspace/holidays/{{ h.pk }}/delete/" data-confirm="Remove {{ h.name }}? Past days on that date count as working days again.">{% csrf_token %}<button class="ib" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</button></form></li>
     {% empty %}<li class="calm">No holidays added.</li>{% endfor %}</ul>
     <form class="holf" method="post" action="/workspace/holidays/" autocomplete="off">{% csrf_token %}
-      <input type="date" name="day" aria-label="Holiday date" value="{{ hol.day|default:'' }}" required>
+      <input type="date" name="day" aria-label="Holiday date" value="{{ hol.day|default:'' }}" {% datepicker %} required>
       <input name="name" placeholder="Holiday name" aria-label="Holiday name" maxlength="120" value="{{ hol.name|default:'' }}" required>
       <button class="btn sm">Add</button>
       {% if hol.err %}<p class="ferr" role="alert">{{ hol.err }}</p>{% endif %}
