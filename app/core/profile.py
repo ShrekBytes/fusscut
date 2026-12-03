@@ -1,4 +1,4 @@
-"""Profile changes. Each person changes their own name, phone, emergency contact, photo and password; only the
+"""Profile changes. Each person changes their own name, phone, photo and password; only the
 super admin changes email (the sign-in) and designation, anyone's including their own.
 
 Every action takes the person acting first; core/scope.py raises Http404 for a change they may not make.
@@ -23,8 +23,8 @@ def clean_phone(v):
     return v
 
 
-def edit(actor, person, field, v, v2=""):
-    """Saves one field. `v2` is the emergency contact's phone."""
+def edit(actor, person, field, v):
+    """Saves one field."""
     scope.require_profile_field(actor, person, field)
     v = (v or "").strip()
     if field == "name":
@@ -35,12 +35,6 @@ def edit(actor, person, field, v, v2=""):
     elif field == "phone":
         person.phone = clean_phone(v)
         person.save(update_fields=["phone"])
-    elif field == "emergency":
-        phone = clean_phone(v2)
-        if bool(v) != bool(phone):
-            raise ValidationError("Add both a name and a phone number, or clear both to remove the contact.")
-        person.emergency_name, person.emergency_phone = v[:120], phone
-        person.save(update_fields=["emergency_name", "emergency_phone"])
     elif field == "email":
         workspace.edit_details(actor, person, email=v, designation=person.designation)
     else:

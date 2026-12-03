@@ -37,15 +37,15 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 ## v1 (launch)
 
 ### Profile
-- Fields: photo, name, designation, email, phone, and an optional emergency contact (name and phone).
-- Each person changes their own photo, name, phone, emergency contact and password. Only the super admin
+- Fields: photo, name, designation, email and phone.
+- Each person changes their own photo, name, phone and password. Only the super admin
   changes email (it is the sign-in) and designation, including their own.
 - Designation is a label only. It never changes what someone can access.
-- Each person picks their own accent colour (indigo by default, or blue, teal, green, violet, plum). It colours
+- Each person picks their own accent colour (indigo by default; the full list is in `DESIGN.md`). It colours
   buttons, links and selections on their own screens only; warnings, statuses and avatars never change.
 - Opened from your name or avatar (bottom of the sidebar; top bar on phones). It holds Change password and
   Sign out. Admins open a person's profile from the people list.
-- Only the person and admins can see a profile, phone number or emergency contact. Others see at most name
+- Only the person and admins can see a profile or phone number. Others see at most name
   and photo, where the app already shows them. Enforced on the server and covered by tests.
 - Photos: JPG, PNG or WebP up to 5 MB. The server checks the file, re-encodes it as a small square (removing
   camera and location data) and serves it only to signed-in users allowed to see it. No photo shows initials.

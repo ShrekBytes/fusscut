@@ -13,8 +13,7 @@ from . import pictures, profile, scope
 from .models import ACCENTS
 from .views import is_htmx, side_ctx
 
-LABELS = {"name": "Name", "designation": "Designation", "email": "Email", "phone": "Phone",
-          "emergency": "Contact"}
+LABELS = {"name": "Name", "designation": "Designation", "email": "Email", "phone": "Phone"}
 
 
 def rows(p, editing, typed):
@@ -23,12 +22,9 @@ def rows(p, editing, typed):
     vals = {"name": [("v", "Full name", p.name, "text", "name")],
             "designation": [("v", "Designation", p.designation, "text", "off")],
             "email": [("v", "Email", p.email, "email", "off")],
-            "phone": [("v", "Phone number", p.phone, "tel", "tel")],
-            "emergency": [("v", "Contact name", p.emergency_name, "text", "off"),
-                          ("v2", "Contact phone number", p.emergency_phone, "tel", "off")]}
-    # inputs: (form name, label, value, input type, autocomplete); v2 is the contact's phone
-    shown = {"name": p.name, "designation": p.designation, "email": p.email, "phone": p.phone,
-             "emergency": f"{p.emergency_name} · {p.emergency_phone}" if p.emergency_name else ""}
+            "phone": [("v", "Phone number", p.phone, "tel", "tel")]}
+    # inputs: (form name, label, value, input type, autocomplete)
+    shown = {"name": p.name, "designation": p.designation, "email": p.email, "phone": p.phone}
     out = {}
     for f, inputs in vals.items():
         if f == editing:
@@ -44,7 +40,7 @@ def page(request, person, status=200, editing=None, typed=None, err=None, photo_
         editing = None
     r = rows(person, editing, typed)
     ctx = {"nav": "profile" if person == me else None, "p": person, "self": person == me, "can": can,
-           "details": [r["name"], r["designation"], r["email"], r["phone"]], "emergency": r["emergency"],
+           "details": [r["name"], r["designation"], r["email"], r["phone"]],
            "err": err, "photo_err": photo_err, "accents": ACCENTS, **side_ctx(me)}
     return render(request, "profile.html", ctx, status=status)
 
@@ -84,12 +80,12 @@ def field(request, pk, field):
 
 
 def save(request, p, field):
-    v, v2 = request.POST.get("v", ""), request.POST.get("v2", "")
+    v = request.POST.get("v", "")
     try:
-        profile.edit(request.user, p, field, v, v2)
+        profile.edit(request.user, p, field, v)
     except ValidationError as e:
         p.refresh_from_db()
-        typed, err = {"v": v, "v2": v2}, e.messages[0]
+        typed, err = {"v": v}, e.messages[0]
         if is_htmx(request):  # 200: htmx swaps only 2xx answers
             return row(request, p, field, editing=True, typed=typed, err=err)
         return page(request, p, status=400, editing=field, typed=typed, err=err)

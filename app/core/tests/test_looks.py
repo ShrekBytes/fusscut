@@ -34,7 +34,9 @@ class OfficeLogo(Base):
         self.client.force_login(self.boss)
         self.assertEqual(self.upload(picture()).status_code, 302)
         v = Workspace.get().logo_v
-        self.assertContains(self.client.get("/attendance/"), f'<img class="logo" src="/logo/?v={v}" alt="">')
+        page = self.client.get("/attendance/")
+        self.assertContains(page, '<img class="logo" src="data:image/png;base64,')  # no fetch, so no flash
+        self.assertNotContains(page, "/logo/?v=")
         self.client.logout()
         self.assertContains(self.client.get("/sign-in/"), f"/logo/?v={v}")
         r = self.client.get("/logo/")

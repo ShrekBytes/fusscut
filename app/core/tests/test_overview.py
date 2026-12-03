@@ -132,7 +132,7 @@ class PickingADay(Base):
         html = self.client.get(f"/overview/{d}/?f=all&open={self.tanvir.pk}", **HX).content.decode()
         self.assertIn("Bank reconciliation</p>", html)  # the entry, as on Team log
         self.assertIn('aria-expanded="true"', html)
-        self.assertIn(f'href="/team-log/{self.tanvir.pk}/{d}/"', html)  # unlocking and day notes stay there
+        self.assertNotIn(f'href="/team-log/{self.tanvir.pk}/{d}/"', html)  # the entries are enough: no link under them
         self.assertIn('name="in" value="ov"', html)  # a comment from here comes back here
 
     def test_a_comment_from_an_open_row_comes_back_to_the_overview(self):
