@@ -183,7 +183,7 @@ class DayView:
             by.setdefault(e.task, 0)
             by[e.task] += e.minutes
         rows = sorted(by.items(), key=lambda kv: -kv[1])
-        return [{"task": t, "mins": v, "pct": v / self.total * 100 if self.total else 0} for t, v in rows]
+        return [{"task": t, "mins": v, "pct": min(100, v / self.total * 100) if self.total else 0} for t, v in rows]
 
     @cached_property
     def notes(self):

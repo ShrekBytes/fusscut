@@ -7,5 +7,5 @@
 <label for="l-pw">Password</label><span class="pwwrap"><input id="l-pw" name="password" type="password" autocomplete="current-password" placeholder="Your password" required><button type="button" class="pwshow" data-act="pw-show" aria-controls="l-pw" aria-pressed="false" aria-label="Show password">Show</button></span>
 <label class="chk"><input type="checkbox" name="keep" value="1" checked>Keep me signed in on this computer for 30 days</label>
 <p class="lerr" aria-live="polite">{% if form.errors %}That email and password don't match. Check them, or ask an admin to reset your password.{% endif %}</p>
-<button class="btn red">Sign in</button>
+<button class="btn">Sign in</button>
 <p class="fine">Forgot your password? Ask an admin to reset it.</p></form></div></div>{% endblock %}

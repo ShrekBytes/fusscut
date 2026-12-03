@@ -6,6 +6,7 @@
 <meta name="htmx-config" content='{"defaultSwapStyle":"innerHTML","historyCacheSize":0,"scrollIntoViewOnBoost":false,"globalViewTransitions":true}'>
 <title>{% block title %}{{ brand }}{% endblock %}</title>
 {% if logo %}<link rel="icon" type="image/png" href="{% logo_inline logo %}">
+{% else %}<link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
 {% endif %}<link rel="stylesheet" href="{% static 'css/app.css' %}">
 <script>try{const w=+localStorage.getItem('officeportal.sideW');if(w)document.documentElement.style.setProperty('--side-w',Math.max(200,Math.min(420,w))+'px')}catch(_){}</script>
 <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
@@ -30,6 +31,7 @@
 {% endblock %}
 <dialog class="modal ask" id="ask" aria-labelledby="ask-h" aria-describedby="ask-p"><h2 id="ask-h"></h2><p id="ask-p"></p><form method="dialog" class="ask-b"><button class="btn ghost" value="">Cancel</button><button class="btn" value="ok"></button></form></dialog>
 <div class="tpop" id="tpop" role="dialog" aria-label="Choose a time" hidden></div>
+<div class="busy" id="busy" aria-hidden="true" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"{% for m in messages %} data-msg="{{ m }}"{% endfor %}></div>
 </body>
 </html>

@@ -19,12 +19,31 @@ const isToday = () => $('#myday')?.dataset.today === '1';
 /* ---------- toast with undo ---------- */
 let tT;
 document.body.addEventListener('toast', ev => {
-  const { msg, undo } = ev.detail; const t = $('#toast');
+  const { msg, undo, long } = ev.detail; const t = $('#toast');
   t.innerHTML = ''; const s = document.createElement('span'); s.textContent = msg; t.append(s);
   if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo';
     b.onclick = () => { t.classList.remove('show'); htmx.ajax('POST', undo, { target: '#main' }) }; t.append(b) }
-  t.classList.add('show'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('show'), undo ? 6000 : 3200);
+  t.classList.add('show'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('show'), undo || long ? 6000 : 3200);
 });
+
+/* ---------- requests: a failure says so, a slow one shows a line, a form already on its way is not sent again ---------- */
+const sorry = msg => document.body.dispatchEvent(new CustomEvent('toast', { detail: { msg, long: true } }));
+const offline = () => sorry('Couldn’t reach the server. Check your connection and try again.');
+document.addEventListener('htmx:sendError', offline);
+document.addEventListener('htmx:timeout', offline);
+document.addEventListener('htmx:responseError', ev => { const s = ev.detail.xhr.status;
+  sorry(s === 403 ? 'This page is out of date. Reload it, then try again.'
+    : s === 404 ? 'That isn’t there any more. Reload the page.' : 'Something went wrong. Try again.') });
+let flying = 0;
+document.addEventListener('htmx:beforeSend', ev => { const { elt, xhr, requestConfig } = ev.detail, bar = $('#busy');
+  const form = elt.tagName === 'FORM' && requestConfig.verb === 'post' ? elt : null;
+  if (form) form.dataset.sending = '';
+  flying++; bar.hidden = false;
+  xhr.addEventListener('loadend', () => { if (form) delete form.dataset.sending; bar.hidden = !--flying }) });
+document.addEventListener('submit', ev => { if ('sending' in ev.target.dataset) { ev.preventDefault(); ev.stopImmediatePropagation() } }, true);
+/* a plain form is on its way once nothing (a confirm dialog) has held it back */
+addEventListener('submit', ev => { if (!ev.defaultPrevented && ev.target.method === 'post') ev.target.dataset.sending = '' });
+addEventListener('pageshow', () => document.querySelectorAll('form[data-sending]').forEach(f => delete f.dataset.sending));
 
 /* htmx keeps no page copies (historyCacheSize 0); the sign-in page also drops any left from before, so
    Back after signing out never shows the last person's pages */

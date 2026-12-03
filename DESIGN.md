@@ -319,6 +319,14 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - New task: no field boxes; a bare title over a bare brief with a hairline between them, the assignee and due date as pills, and a grey footer holding Cancel and the main button at the right. Both pills light up the same way, open or focused: accent-wash with an accent outline.
 - Asking "are you sure?" uses the app's own dialog, never the browser's: 420 px, the question as its heading, one muted line of consequence, then Cancel (focused, so Enter cancels) and a button named for the action, red when it removes something or takes access away.
 
+### Waiting and failures
+- No skeletons: pages arrive filled. An in-page request that takes longer than 300 ms shows a 2 px indigo line moving across the top (still, under reduced motion).
+- A form already on its way is not sent again.
+- A failed in-page request says so in the toast, which stays 6 seconds: no connection, an out-of-date page, something gone, or a server error.
+- Signed out mid-page, the whole page moves to sign-in, then back.
+- Error pages (not found, not allowed, out of date, server error): centred on white, a 26 px heading, one muted line and one primary button to the start page. No sidebar.
+- An office without a logo has the accent square as its tab icon.
+
 ### Time picker
 - The same picker under every time field: the entry form's From and To, Office time's In and Out, and the Workspace's "Office starts at". The field stays typeable; the picker never replaces it.
 - A Float panel with 12 px corners: the chosen time at the top (an end time also shows how long beside it), then scrolling columns for hour (1 to 12, or 00 to 23), every minute, and am or pm. The chosen cell sits on accent-wash in accent-deep semibold; the only filled button is Done. "Now · 10:48 am" appears only on today.
