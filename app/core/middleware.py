@@ -6,7 +6,7 @@ from django.utils.cache import add_never_cache_headers
 from . import rules
 from .models import Workspace
 
-OPEN = ("/set-password/", "/sign-out/", "/static/")
+OPEN = ("/set-password/", "/sign-out/", "/static/", "/logo/")
 
 
 class FirstPassword:
@@ -37,7 +37,7 @@ class OfficeSettings:
         ws = Workspace.get()
         office = ws.office()
         h12, cal = rules.H12.set(ws.h12), rules.OFFICE.set(office)
-        request.office_name = ws.office_name
+        request.office_name, request.office_logo = ws.office_name, ws.logo_v
         timezone.activate(office.tz)
         try:
             return self.get_response(request)

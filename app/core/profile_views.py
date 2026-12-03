@@ -9,7 +9,8 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from . import profile, scope
+from . import pictures, profile, scope
+from .models import ACCENTS
 from .views import is_htmx, side_ctx
 
 LABELS = {"name": "Name", "designation": "Designation", "email": "Email", "phone": "Phone",
@@ -44,7 +45,7 @@ def page(request, person, status=200, editing=None, typed=None, err=None, photo_
     r = rows(person, editing, typed)
     ctx = {"nav": "profile" if person == me else None, "p": person, "self": person == me, "can": can,
            "details": [r["name"], r["designation"], r["email"], r["phone"]], "emergency": r["emergency"],
-           "err": err, "photo_err": photo_err, **side_ctx(me)}
+           "err": err, "photo_err": photo_err, "accents": ACCENTS, **side_ctx(me)}
     return render(request, "profile.html", ctx, status=status)
 
 
@@ -103,11 +104,25 @@ def save(request, p, field):
 
 
 @require_POST
+def accent(request):
+    """Saved as soon as a colour is picked (the page recolours itself); without script, from the Save button."""
+    try:
+        profile.set_accent(request.user, request.user, request.POST.get("accent", ""))
+    except ValidationError as e:
+        return HttpResponse(e.messages[0], status=400)
+    if is_htmx(request):
+        resp = HttpResponse(status=204)
+        resp["HX-Trigger"] = json.dumps({"toast": {"msg": "Saved"}})
+        return resp
+    messages.success(request, "Saved")
+    return redirect("/profile/")
+
+
+@require_POST
 def photo_upload(request):
     me = request.user
     try:
-        # a body far over the limit is refused before it is read into memory or a temporary file
-        if int(request.META.get("CONTENT_LENGTH") or 0) > profile.PHOTO_MAX + 64 * 1024:
+        if pictures.too_big(request):
             raise ValidationError(profile.NOT_A_PHOTO)
         profile.set_photo(me, me, request.FILES.get("photo"))
     except ValidationError as e:

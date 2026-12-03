@@ -10,8 +10,8 @@ from django.core.exceptions import ValidationError
 from django.db.models import F
 from PIL import Image, ImageOps
 
-from . import scope, workspace
-from .models import Photo
+from . import pictures, scope, workspace
+from .models import ACCENTS, Photo
 
 PHONE = re.compile(r"^\+?[\d\s().-]{4,30}$")  # any country: digits, spaces, ( ) . - and a leading +
 
@@ -47,33 +47,30 @@ def edit(actor, person, field, v, v2=""):
         workspace.edit_details(actor, person, email=person.email, designation=v[:120])
 
 
+def set_accent(actor, person, v):
+    """The colour of buttons, links and selections, on their own screens."""
+    scope.require_own_profile(actor, person)
+    if v not in dict(ACCENTS):
+        raise ValidationError("Pick one of the colours.")
+    person.accent = v
+    person.save(update_fields=["accent"])
+
+
 # ---------- photo ----------
 
-PHOTO_MAX = 5 * 1024 * 1024
 PHOTO_SIDE = 256
-PHOTO_PIXELS = 40_000_000  # refuse anything bigger before decoding it
 NOT_A_PHOTO = "Choose a JPG, PNG or WebP picture under 5 MB."
 
 
 def reencode(f):
-    """The upload as a small square JPEG. Only pixels survive: camera, location and every other tag are dropped."""
-    if f is None or f.size > PHOTO_MAX:
-        raise ValidationError(NOT_A_PHOTO)
-    try:
-        with Image.open(f) as im:
-            if im.format not in ("JPEG", "PNG", "WEBP") or im.width * im.height > PHOTO_PIXELS:
-                raise ValidationError(NOT_A_PHOTO)
-            im.load()
-            im = ImageOps.exif_transpose(im)  # keep the way the phone held it, then forget the tags
-            im = im.convert("RGBA")
-            flat = Image.new("RGB", im.size, (255, 255, 255))
-            flat.paste(im, mask=im.getchannel("A"))
-            side = min(PHOTO_SIDE, *flat.size)
-            square = ImageOps.fit(flat, (side, side), Image.Resampling.LANCZOS)
-            out = BytesIO()
-            square.save(out, "JPEG", quality=85, optimize=True)
-    except (OSError, ValueError, Image.DecompressionBombError):
-        raise ValidationError(NOT_A_PHOTO)
+    """The upload as a small square JPEG."""
+    im = pictures.load(f, NOT_A_PHOTO)
+    flat = Image.new("RGB", im.size, (255, 255, 255))
+    flat.paste(im, mask=im.getchannel("A"))
+    side = min(PHOTO_SIDE, *flat.size)
+    square = ImageOps.fit(flat, (side, side), Image.Resampling.LANCZOS)
+    out = BytesIO()
+    square.save(out, "JPEG", quality=85, optimize=True)
     return out.getvalue()
 
 

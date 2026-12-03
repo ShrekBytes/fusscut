@@ -2,11 +2,13 @@
 from functools import wraps
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ValidationError
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from . import rules, workspace
+from . import pictures, rules, scope, workspace
 
 
 def page(request, status=200, **extra):
@@ -142,6 +144,33 @@ def settings(request):
         return page(request, status=400, err=e.messages[0])
     messages.success(request, "Settings saved")
     return redirect("workspace")
+
+
+@require_POST
+def logo_upload(request):
+    workspace.require_super(request.user)
+    try:
+        if pictures.too_big(request):
+            raise ValidationError(workspace.NOT_A_LOGO)
+        workspace.set_logo(request.user, request.FILES.get("logo"))
+    except ValidationError as e:
+        return page(request, status=400, err=e.messages[0])
+    messages.success(request, "Logo updated")
+    return redirect("workspace")
+
+
+@require_POST
+def logo_remove(request):
+    workspace.remove_logo(request.user)
+    messages.success(request, "Logo removed")
+    return redirect("workspace")
+
+
+@login_not_required
+def logo(request):
+    resp = HttpResponse(scope.logo(), content_type="image/png")
+    resp["Cache-Control"] = "public, max-age=31536000, immutable"  # a new logo has a new address
+    return resp
 
 
 @require_POST

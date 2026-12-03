@@ -8,6 +8,10 @@ from django.db.models import Q
 from django.utils import timezone
 
 HUES = ["teal", "plum", "ochre", "violet", "clay", "sage", "steel"]
+# the accent colours a person may pick; each has its hue in app.css
+ACCENTS = [("indigo", "Indigo"), ("blue", "Blue"), ("teal", "Teal"), ("green", "Green"), ("violet", "Violet"),
+           ("plum", "Plum")]
+AVATARS = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"]  # avatar colour classes in app.css, given out in turn
 COMMENT_MAX = 2000  # characters in a comment or day note
 TOO_LONG = f"Keep it under {COMMENT_MAX:,} characters."
 
@@ -38,6 +42,7 @@ class User(AbstractBaseUser, PermissionsMixin):
                             default=EMPLOYEE)
     logs_work = models.BooleanField(default=True)
     colour = models.CharField(max_length=8, default="p1")  # avatar colour class from the prototype
+    accent = models.CharField(max_length=8, choices=ACCENTS, default="indigo")  # their own screens only
     phone = models.CharField(max_length=30, blank=True)
     emergency_name = models.CharField(max_length=120, blank=True)  # optional emergency contact
     emergency_phone = models.CharField(max_length=30, blank=True)
@@ -76,6 +81,11 @@ class User(AbstractBaseUser, PermissionsMixin):
 class Photo(models.Model):
     """A person's profile photo, re-encoded by the server. Kept apart so loading a User never loads the image."""
     user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, related_name="photo")
+    data = models.BinaryField()
+
+
+class Logo(models.Model):
+    """The office's logo (one row), re-encoded by the server. Kept apart so reading the settings never loads it."""
     data = models.BinaryField()
 
 
@@ -202,6 +212,7 @@ class Workspace(models.Model):
     office_start = models.PositiveSmallIntegerField(default=540)
     grace = models.PositiveSmallIntegerField(default=15)
     h12 = models.BooleanField(default=True)
+    logo_v = models.CharField(max_length=12, blank=True)  # a hash of the logo, "" without one: its address
 
     @classmethod
     def get(cls):

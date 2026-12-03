@@ -209,15 +209,11 @@ class DayView:
 
     @property
     def people(self):
-        """Team log picker: everyone who logs work, with what they have logged today."""
+        """Team log picker: everyone who logs work."""
         ppl = list(scope.loggers())
         if self.user not in ppl:
             ppl.append(self.user)  # a deactivated person's history opened by its address
-        by = {}
-        for e in scope.entries(self.viewer).filter(day=self.today, user__in=ppl):
-            by.setdefault(e.user_id, []).append(e)
         for p in ppl:
-            p.today_mins = rules.clock_sum(by.get(p.pk, []))
             p.sel = p == self.user
         return ppl
 

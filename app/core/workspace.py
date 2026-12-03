@@ -6,6 +6,8 @@ Workspace is indistinguishable from a page that does not exist. Views call these
 import secrets
 from datetime import date
 from functools import cache
+from hashlib import sha256
+from io import BytesIO
 from zoneinfo import available_timezones
 
 from django.core.exceptions import ValidationError
@@ -13,10 +15,11 @@ from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from PIL import Image
 
-from . import rules
+from . import pictures, rules
 from .scope import require_admin, require_super_admin as require_super
-from .models import Holiday, User, Workspace
+from .models import AVATARS, Holiday, Logo, User, Workspace
 
 
 def people(actor):
@@ -70,9 +73,8 @@ def add_person(actor, *, name, email, designation="", logs_work=True):
     if not name:
         raise ValidationError("Add their name.")
     email = clean_email(email)
-    colours = ["p1", "p2", "p3", "p4"]
     person = User(email=email, name=name, designation=(designation or "").strip(), logs_work=logs_work,
-                  colour=colours[User.objects.count() % len(colours)])
+                  colour=AVATARS[User.objects.count() % len(AVATARS)])
     pw = issue_temp_password(person)
     person.save()
     return person, pw
@@ -196,6 +198,37 @@ def save_settings(actor, data):
         setattr(ws, field, bool(v) if field == "h12" else v)
     ws.save()
     return ws
+
+
+# ---------- logo ----------
+
+LOGO_SIDE = 256  # the longer side, in pixels
+NOT_A_LOGO = "Choose a JPG, PNG or WebP picture under 5 MB."
+
+
+def set_logo(actor, f):
+    """The office's logo as a small PNG: its own shape and transparency kept, every tag dropped."""
+    require_super(actor)
+    im = pictures.load(f, NOT_A_LOGO)
+    im.thumbnail((LOGO_SIDE, LOGO_SIDE), Image.Resampling.LANCZOS)
+    im.info = {}
+    out = BytesIO()
+    im.save(out, "PNG", optimize=True)
+    data = out.getvalue()
+    Logo.objects.update_or_create(pk=1, defaults={"data": data})
+    _logo_v(sha256(data).hexdigest()[:12])
+
+
+def remove_logo(actor):
+    require_super(actor)
+    Logo.objects.all().delete()
+    _logo_v("")
+
+
+def _logo_v(v):
+    ws = Workspace.get()
+    ws.logo_v = v
+    ws.save(update_fields=["logo_v"])
 
 
 def add_holiday(actor, day, name):

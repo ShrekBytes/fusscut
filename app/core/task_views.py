@@ -31,23 +31,14 @@ def back_to(request, user):
     return nxt if nxt in BACK else home_list(user)
 
 
-def due_choices():
-    """The composer's quick picks: the next working day, a week and two weeks from today."""
-    t = rules.today()
-    return [(rules.step(t, 1, scope.holidays()), "Tomorrow"), (t + timedelta(days=7), "Next week"),
-            (t + timedelta(days=14), "In 2 weeks")]
-
-
 def composer_ctx(request, typed=None, err=None, to=None):
     me = request.user
     people = list(scope.assignees(me))
     typed = typed or {}
     pick = str(typed.get("to") or to or (me.pk if me in people else (people[0].pk if people else "")))
-    choices = due_choices()
-    due = typed.get("due") or choices[1][0].isoformat()
-    return {"people": people, "pick_to": pick, "choices": choices, "pick_due": due, "typed": typed, "err": err,
-            "next": back_to(request, me), "today_iso": rules.today().isoformat(),
-            "due_pick": typed.get("due_pick") or (rules.today() + timedelta(days=3)).isoformat()}
+    due = typed.get("due", (rules.today() + timedelta(days=7)).isoformat())  # a week unless changed
+    return {"people": people, "pick_to": pick, "due": due, "typed": typed, "err": err,
+            "next": back_to(request, me), "today_iso": rules.today().isoformat()}
 
 
 def new(request):
@@ -56,9 +47,8 @@ def new(request):
     scope.require_task_maker(me)
     if request.method == "POST":
         p = request.POST
-        due = p.get("due_pick") if p.get("due") == "x" else p.get("due")
         try:
-            t = tasks.create(me, p.get("title"), p.get("to"), due, p.get("brief"))
+            t = tasks.create(me, p.get("title"), p.get("to"), p.get("due"), p.get("brief"))
         except ValidationError as e:
             ctx = {"nav": nav_for(me), "c": composer_ctx(request, p.dict(), e.messages[0]),
                    **side_ctx(me)}
