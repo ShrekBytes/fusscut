@@ -65,11 +65,53 @@ A working day on which the person has any office time or any entry.
 An office-in time after office start plus the grace period. Judged only from a typed office-in time.
 
 **Absent**:
-A working day on which the person has no office time and no entries.
-_Avoid_: Day off, leave (leave will be a separate thing later)
+A working day on which the person has no office time, no entries and no leave. Today only counts once the absent time has passed.
+_Avoid_: Day off, leave (leave is a separate thing)
+
+**Not in yet**:
+Today, before the absent time, for a person with no office time, no entries and no leave.
+_Avoid_: Pending, expected, late
+
+**Absent time**:
+The time of day, set in Workspace, after which someone not yet in counts as absent today.
 
 **Working day**:
 A day that is neither one of the office's weekend days (set in Workspace) nor a holiday.
+
+## Leave
+
+**Leave request**:
+A person asking for time off: a leave type, one or more dates, full or half day, and a reason. Only people who log work can make one.
+_Avoid_: Application, apply (as a noun), leave form
+
+**Leave type**:
+Casual, annual, sick or other. Casual, annual and sick draw from an allowance; other does not.
+
+**Other leave**:
+Leave outside the allowance, where the person says what it is for. It has no limit and still needs approval.
+_Avoid_: Unpaid leave, special leave (unless the person writes that)
+
+**Allowance**:
+The number of casual, annual or sick days a person may take in a calendar year, set per person by the super admin. Nothing carries over.
+_Avoid_: Quota, entitlement, allocation
+
+**Balance**:
+What is left of an allowance this year.
+
+**Half day**:
+Leave for the first half or the second half of one working day. Counts as half a day.
+
+**Reviewer**:
+The admin the super admin chooses to check leave requests first. Can reject a request or forward it to approvers, never approve it. Their own requests skip review and go straight to approvers they pick.
+_Avoid_: Main reviewer, checker
+
+**Approver**:
+An admin the reviewer forwards a request to. A request may go to several; the first one to approve or reject settles it.
+_Avoid_: Main approver, final reviewer
+
+**On leave**:
+A working day covered by approved leave. Never counted as absent.
+_Avoid_: Off, away, absent
 
 ## Tasks
 
