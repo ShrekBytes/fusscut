@@ -1,10 +1,10 @@
-"""Replace all of the portal's data with a backup made by `manage.py backup`. Stop the portal first.
+"""Replace all of Fusscut's data with a backup made by `manage.py backup`. Stop Fusscut first.
 
     manage.py restore /path/fusscut-2026-12-01.sqlite3 --yes
     manage.py restore --yes < fusscut-2026-12-01.sqlite3      # no path, or -, reads the backup from standard input
 
 The backup is checked before anything is replaced. A backup from an older version is brought up to date by
-the migrations the portal runs when it starts.
+the migrations Fusscut runs when it starts.
 """
 import shutil
 import sys
@@ -19,7 +19,7 @@ from core.backups import is_sound_backup, open_read_only
 
 
 class Command(BaseCommand):
-    help = "Replace all data with a backup (stop the portal first)."
+    help = "Replace all data with a backup (stop Fusscut first)."
 
     def add_arguments(self, parser):
         parser.add_argument("path", nargs="?", default="-", help="The backup file (- for standard input)")
@@ -42,4 +42,4 @@ class Command(BaseCommand):
             connection.ensure_connection()
             with closing(open_read_only(source)) as src:
                 src.backup(connection.connection)
-        self.stdout.write("Restored. Start the portal again.")
+        self.stdout.write("Restored. Start Fusscut again.")

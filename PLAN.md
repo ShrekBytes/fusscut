@@ -7,7 +7,7 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 
 ## Basics
 
-- People: one super admin (the IT person who sets the portal up), admins (say, the managing director and a
+- People: one super admin (the IT person who sets Fusscut up), admins (say, the managing director and a
   manager) and employees; built for a small office, readable at about ten people who log work. One employee is a manager; the designation gives no extra access.
 - Roles:
   - **Employee**: sees and changes only their own work.

@@ -10,7 +10,7 @@ web
 
 - **Employees** (a small office, up to about ten; one may be a manager): log what they worked on through the day, keep their own tasks moving, and type their office in and out times. They work at office computers; phones are a fallback.
 - **Admins** (say, the managing director and a manager): read everyone's work, comment, assign tasks and check attendance. They use office computers too.
-- **Super admin** (the IT person who runs the server): sets the portal up, adds people, grants admin rights and keeps the Workspace settings. Also logs their own work.
+- **Super admin** (the IT person who runs the server): sets Fusscut up, adds people, grants admin rights and keeps the Workspace settings. Also logs their own work.
 
 Terms are defined in `GLOSSARY.md`.
 

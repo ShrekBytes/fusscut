@@ -1,4 +1,4 @@
-"""Copy the whole database, safely while the portal is running (SQLite's online backup, never a file copy).
+"""Copy the whole database, safely while Fusscut is running (SQLite's online backup, never a file copy).
 
     manage.py backup /path/fusscut-2026-12-01.sqlite3
     manage.py backup > fusscut-2026-12-01.sqlite3      # no path, or -, writes the copy to standard output
@@ -20,7 +20,7 @@ from core.backups import is_sound_backup
 
 
 class Command(BaseCommand):
-    help = "Back up the database while the portal runs, to a file or standard output."
+    help = "Back up the database while Fusscut runs, to a file or standard output."
 
     def add_arguments(self, parser):
         parser.add_argument("path", nargs="?", default="-", help="Where to write the copy (- for standard output)")

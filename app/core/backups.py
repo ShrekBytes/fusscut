@@ -1,4 +1,4 @@
-"""What the backup and restore commands share: opening a copy read-only, and checking it is a sound portal database."""
+"""What the backup and restore commands share: opening a copy read-only, and checking it is a sound Fusscut database."""
 import sqlite3
 from contextlib import closing
 from pathlib import Path
