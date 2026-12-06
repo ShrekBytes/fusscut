@@ -202,9 +202,9 @@ a.ib{text-decoration:none}  /* a link that looks like an icon button (Overview p
 /* ============ Pill ============ */
 /* Absent; never a border */
 .pill{display:inline-block;padding:1px 9px;border-radius:var(--r-pill);font-size:var(--t-label);font-weight:500;white-space:nowrap}
-.pill:is(.abs,.absent){background:var(--absent-wash);color:var(--absent)}
+.pill:is(.abs,.absent,.leave){background:var(--absent-wash);color:var(--absent)}  /* leave is mauve too (DESIGN.md) */
 .pill.late{background:var(--warm-wash);color:var(--warm)}
-.pill:is(.weekend,.holiday){background:var(--bubble);color:var(--muted-ink)}
+.pill:is(.weekend,.holiday,.notin){background:var(--bubble);color:var(--muted-ink)}
 
 /* ============ Screen readers only ============ */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -407,8 +407,8 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 /* ============ Overview (admins): the roll call ============ */
 .rc-vh{align-items:center}
 .rc-nav{display:flex;align-items:center;gap:var(--s-sm)}
-/* four cards that count and filter: In, Late, Absent, Everyone */
-.rc-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 28px}
+/* cards that count and filter: the Overview's In, Late, Not in yet, Absent, Everyone; Attendance's five tiles */
+.rc-tabs{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:10px;margin:0 0 28px}
 .rc-t{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n n" "b s";align-items:end;gap:6px 10px;min-height:88px;padding:var(--s-md) 14px;border:1px solid var(--rule);border-radius:var(--r-surface);background:var(--paper);color:var(--ink);text-align:left;cursor:pointer}
 .rc-t:not([aria-pressed=true]):hover{border-color:var(--hover-edge);background:var(--hover-tint)}
 .rc-t[aria-pressed=true]{background:var(--accent-wash);border-color:var(--accent-edge);box-shadow:0 0 0 1px var(--accent-edge)}
@@ -423,12 +423,12 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .stk .more{margin-left:var(--s-xs);color:var(--muted-ink);font-size:var(--t-label);font-weight:600}
 .av.dchip{font-variant-numeric:tabular-nums}
 .av.dchip.late{background:var(--warm-wash);color:var(--warm)}
-.av.dchip.absent{background:var(--absent-wash);color:var(--absent)}
+.av.dchip:is(.absent,.leave){background:var(--absent-wash);color:var(--absent)}
 .rc-t .stk .av.dchip{margin-left:var(--s-xs)}
 .atf .stk .av.dchip:first-child{margin-left:0}
-/* Attendance tiles: when narrow, the day chips and "usual" go under the number, as on the prototype */
-.atf{container-type:inline-size}
-@container (max-width:1000px){.atf .rc-t:has(.stk){grid-template-areas:"n n" "b b" "s s";align-content:start}.atf .stk{padding-left:0}}
+/* when the cards are narrow, the avatars, day chips and "usual" go under the number, as on the prototype */
+.rc-tabs{container-type:inline-size}
+@container (max-width:1200px){.rc-t:has(.stk){grid-template-areas:"n n" "b b" "s s";align-content:start}.rc-t:not(:has(.stk)){align-content:start}.rc-t .stk{padding-left:0}.rc-t .stk .av:first-child{margin-left:0}}
 .stk.none{color:var(--muted-ink);font-size:var(--t-label);white-space:nowrap}  /* "Nobody", or Attendance's "usual 9:05 am" */
 .rc-we{margin:0 0 28px;padding:14px 18px;border-radius:var(--r-control);background:var(--soft-surface);color:var(--muted-ink);font-size:var(--t-ui)}  /* weekend or holiday */
 /* one compact row per person: who, in and out, the day's timeline, time logged; it opens in place to their day */
@@ -475,6 +475,10 @@ a.rc-row:hover{background:var(--hover-tint)}
 .io b.lt{color:var(--warm)}
 .io b.mu{color:var(--muted-ink);font-size:var(--t-label);font-weight:400}
 .io em{color:var(--warm);font-size:var(--t-small);font-style:normal;font-weight:600;white-space:nowrap}  /* minutes late */
+/* leave on the roll call: the On leave pill with its type under it, or just the type under the office times */
+.lvs{display:inline-grid;justify-items:start;gap:2px}
+:is(.lvs,.rc-s) small{color:var(--muted-ink);font-size:var(--t-small);white-space:nowrap}
+.rc-s .lvn{display:block;margin-top:2px}
 .rc-tl .track{position:relative;display:block;height:30px;overflow:hidden;border-radius:var(--r-day);background:var(--soft-surface)}
 .rc-tl .track s{position:absolute;top:0;bottom:0;width:1px;background:var(--hairline)}  /* hour grid */
 .rc-tl .track i{position:absolute;top:6px;bottom:6px;border-radius:5px;background:var(--tc,var(--no-task))}  /* each entry in its task's hue; grey with no task */
@@ -483,7 +487,7 @@ a.rc-row:hover{background:var(--hover-tint)}
 .rc-tl .track em{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted-ink);font-size:var(--t-label);font-style:normal}
 .rc-h b{display:block;font-size:var(--t-body-s);font-variant-numeric:tabular-nums}
 .rc-h small{display:block;color:var(--muted-ink);font-size:var(--t-label)}
-@media(max-width:900px){.rc-tabs{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.rc-tabs{grid-auto-flow:row;grid-template-columns:1fr 1fr}.rc-t:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:760px){
   .rc-head{display:none}
   .rc-row{grid-template-columns:minmax(0,1fr) auto 18px;grid-template-areas:"p s c" "tl tl tl" "h h h";gap:10px var(--s-md);padding:12px 14px}
@@ -516,7 +520,7 @@ a.rc-row:hover{background:var(--hover-tint)}
 .alist .calm{padding:var(--s-lg) 0}
 .alist .sh span{font-weight:400}
 .al-row,.al-head{display:grid;grid-template-columns:minmax(0,24fr) repeat(4,minmax(0,19fr));gap:var(--s-lg);align-items:center;padding:11px 12px;border-top:1px solid var(--hairline);color:inherit;text-decoration:none;font-size:var(--t-body-s);font-variant-numeric:tabular-nums}
-.al-row.sum,.al-head.sum{grid-template-columns:minmax(170px,1.6fr) repeat(5,minmax(70px,1fr))}
+.al-row.sum,.al-head.sum{grid-template-columns:minmax(170px,1.6fr) repeat(6,minmax(64px,1fr))}
 .al-row.sum{padding-block:14px}
 .al-head{padding-block:var(--s-xs) 6px;border-top:0;color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
 button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);background:none;font:inherit;font-size:var(--t-body-s);text-align:left;cursor:pointer}
@@ -531,15 +535,16 @@ button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);backgroun
 /* a day with nothing in it: one wide pill centred across In and Out */
 .al-rest{grid-column:2/4;display:flex;justify-content:center}
 .al-rest .pill{min-width:140px;padding:5px 18px;text-align:center}
+.al-why{display:none}  /* the type and half of a day of leave: under the weekday, or under the pill on phones */
 .al-v.mu{color:var(--muted-ink)}
 .al-row:is(.weekend,.holiday) .dtile{background:var(--bubble)}  /* the row stays white; only the tile goes grey */
 
-.al-row:is(.weekend,.holiday,.absent) .al-d>span:last-child{color:var(--muted-ink);font-weight:400}
-.al-row.absent .dtile{background:var(--absent-wash);border-color:transparent}
-.al-row.absent .dtile :is(b,span){color:var(--absent)}
+.al-row:is(.weekend,.holiday,.absent,.leave,.notin) .al-d>span:last-child{color:var(--muted-ink);font-weight:400}
+.al-row:is(.absent,.lv) .dtile{background:var(--absent-wash);border-color:transparent}  /* absent and leave are mauve */
+.al-row:is(.absent,.lv) .dtile :is(b,span){color:var(--absent)}
 .al-tot{border-top-color:var(--rule);font-weight:600}
 .al-tot .al-d{grid-column:1/4;font-weight:600}
-@media(max-width:900px){.al-row.sum,.al-head.sum{grid-template-columns:minmax(150px,1.4fr) repeat(5,minmax(60px,1fr))}}
+@media(max-width:900px){.al-row.sum,.al-head.sum{grid-template-columns:minmax(150px,1.4fr) repeat(6,minmax(52px,1fr))}}
 /* phones: a person's month stays a table (Day, In, Out, In office) as on the prototype; Logged is left to the wide screens.
    The Everyone summary has no header and each value carries its own small label. */
 @media(max-width:760px){
@@ -551,7 +556,8 @@ button.al-row{width:100%;border:0;border-top:1px solid var(--hairline);backgroun
   .al-v[data-l="In office"]{text-align:right}
   .al-d>span:last-child{display:none}  /* the weekday: the tile's dot and the day number are enough */
   .al-v .pill{display:table;margin:4px 0 0}
-  .al-rest{grid-column:2/4}
+  .al-rest{grid-column:2/4;flex-direction:column;align-items:center;gap:2px}
+  .al-why{display:block;color:var(--muted-ink);font-size:var(--t-small)}
   .al-row:not(.in)>.al-v.mu{display:none}
   .al-tot .al-d{grid-column:1/4}
   .al-tot{font-size:var(--t-ui)}

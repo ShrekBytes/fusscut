@@ -4,11 +4,12 @@
 {% if v.admin %}<div class="ptabs" role="group" aria-label="Person">{% for o in v.picker %}<button type="button" hx-get="{{ o.url }}" hx-target="#main" aria-pressed="{{ o.sel|yesno:'true,false' }}">{% if o.person %}{% av o.person %}<span><b>{{ o.person.name }}</b>{% if o.person.designation %}<small>{{ o.person.designation }}</small>{% endif %}</span>{% else %}<span class="av all" aria-hidden="true">{% ic 'users' 18 %}</span><span><b>Everyone</b><small>{{ v.people|length }} {% if v.people|length == 1 %}person{% else %}people{% endif %}</small></span>{% endif %}</button>{% endfor %}</div>{% endif %}
 {% if v.person is None %}
 <section class="alist" aria-labelledby="al-h"><h2 class="sh" id="al-h">Month summary</h2>
-{% if v.everyone %}<div class="al-head sum" aria-hidden="true"><span>Person</span><span class="n">Days in office</span><span class="n">Late</span><span class="n">Absent</span><span class="n">Usual arrival</span><span class="n">Usual leaving</span></div>
+{% if v.everyone %}<div class="al-head sum" aria-hidden="true"><span>Person</span><span class="n">Days in office</span><span class="n">Late</span><span class="n">On leave</span><span class="n">Absent</span><span class="n">Usual arrival</span><span class="n">Usual leaving</span></div>
 {% for r in v.everyone %}<button type="button" class="al-row sum" hx-get="{{ r.url }}" hx-target="#main">
 <span class="rc-p">{% av r.person %}<span><b>{{ r.person.name }}</b>{% if r.person.designation %}<small>{{ r.person.designation }}</small>{% endif %}</span></span>
 <span class="n" data-l="Days in office">{{ r.groups.in|length }}<small> of {{ r.of }}</small></span>
 <span class="n" data-l="Late">{% if r.groups.late %}<small class="pill late">{{ r.groups.late|length }}</small>{% else %}0{% endif %}</span>
+<span class="n" data-l="On leave">{{ r.groups.leave|length }}</span>
 <span class="n" data-l="Absent">{% if r.groups.absent %}<small class="pill absent">{{ r.groups.absent|length }}</small>{% else %}0{% endif %}</span>
 <span class="n" data-l="Usual arrival">{% if r.usual_in is not None %}{{ r.usual_in|t }}{% else %}–{% endif %}</span>
 <span class="n" data-l="Usual leaving">{% if r.usual_out is not None %}{{ r.usual_out|t }}{% else %}–{% endif %}</span></button>
@@ -17,13 +18,13 @@
 <div class="rc-tabs atf" role="group" aria-label="Show days">{% for c in v.tiles %}<button type="button" class="rc-t{% if c.tone %} {{ c.tone }}{% endif %}" hx-get="{{ c.url }}" hx-target="#main" aria-pressed="{{ c.sel|yesno:'true,false' }}"><span class="rc-tn">{{ c.label }}</span><b>{{ c.n }}{% if c.of is not None %}<small> of {{ c.of }} day{{ c.of|pluralize }}</small>{% endif %}</b>{% if c.usual is not None %}<span class="stk none">usual {{ c.usual|t }}</span>{% elif c.chips %}{% if c.chips.days %}<span class="stk">{% for d in c.chips.days %}<span class="av s dchip {{ c.key }}" title="{{ d|date:'D d M' }}">{{ d|date:'d' }}</span>{% endfor %}{% if c.chips.more %}<span class="more">+{{ c.chips.more }}</span>{% endif %}</span>{% else %}<span class="stk none">None</span>{% endif %}{% endif %}</button>{% endfor %}</div>
 <section class="alist" aria-labelledby="al-h"><h2 class="sh" id="al-h">{{ v.heading }}{% if v.admin %}<span>{{ v.person.name }}</span>{% endif %}</h2>
 {% if v.rows %}<div class="al-head" aria-hidden="true"><span>Day</span><span>In</span><span>Out</span><span>In office</span><span>Logged</span></div>
-<div hx-boost="true">{% for d in v.rows %}{% if d.href %}<a class="al-row in" href="{{ d.href }}" title="Open this day's log">{% else %}<div class="al-row {{ d.kind }}">{% endif %}
-<span class="al-d"><span class="dtile s {{ d.dcls }}"><b>{{ d.d|date:"d" }}</b><span>{{ d.mon }}</span></span><span>{{ d.weekday }}{% if d.worked and d.tag %}<small>{% if d.holiday %}{{ d.holiday }}{% else %}{{ d.tag }}{% endif %}</small>{% endif %}</span></span>
+<div hx-boost="true">{% for d in v.rows %}{% if d.href %}<a class="al-row in{% if d.leave %} lv{% endif %}" href="{{ d.href }}" title="Open this day's log">{% else %}<div class="al-row {{ d.kind }}{% if d.leave %} lv{% endif %}">{% endif %}
+<span class="al-d"><span class="dtile s {{ d.dcls }}"><b>{{ d.d|date:"d" }}</b><span>{{ d.mon }}</span></span><span>{{ d.weekday }}{% if d.leave_label %}<small>{{ d.leave_label }}</small>{% elif d.worked %}{% if d.tag %}<small>{% if d.holiday %}{{ d.holiday }}{% else %}{{ d.tag }}{% endif %}</small>{% endif %}{% endif %}</span></span>
 {% if d.worked %}<span class="al-v" data-l="In">{% if d.time_in is not None %}<em>{{ d.time_in|t }}</em>{% else %}<em class="mu">{% if d.is_today %}–{% else %}Not entered{% endif %}</em>{% endif %}{% if d.late %} <small class="pill late">{{ d.late|dur }} late</small>{% endif %}</span>
 <span class="al-v" data-l="Out">{% if d.time_out is not None %}<em>{{ d.time_out|t }}</em>{% else %}<em class="mu">{% if d.is_today %}–{% else %}Not entered{% endif %}</em>{% endif %}</span>
 <span class="al-v" data-l="In office">{% if d.office is not None %}{{ d.office|dur }}{% else %}–{% endif %}</span>
 <span class="al-v" data-l="Logged">{% if d.mins %}{{ d.mins|dur }}{% else %}–{% endif %}</span></a>
-{% else %}<span class="al-rest"><small class="pill {{ d.kind }}">{% if d.holiday %}{{ d.holiday }}{% else %}{{ d.tag }}{% endif %}</small></span><span class="al-v mu" data-l="In office">–</span><span class="al-v mu" data-l="Logged">–</span></div>{% endif %}
+{% else %}<span class="al-rest"><small class="pill {{ d.kind }}">{% if d.holiday %}{{ d.holiday }}{% else %}{{ d.tag }}{% endif %}</small>{% if d.leave_label %}<small class="al-why">{{ d.leave_label }}</small>{% endif %}</span><span class="al-v mu" data-l="In office">–</span><span class="al-v mu" data-l="Logged">–</span></div>{% endif %}
 {% endfor %}</div>
 {% if v.f == 'all' %}<div class="al-tot al-row"><span class="al-d">Total</span><span class="al-v" data-l="In office">{{ r.office|dur }}</span><span class="al-v" data-l="Logged">{{ r.logged|dur }}</span></div>{% endif %}
 {% else %}<p class="calm">{{ v.empty }}</p>{% endif %}</section>{% endwith %}{% endif %}</div>

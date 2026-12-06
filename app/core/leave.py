@@ -64,6 +64,12 @@ def kind_label(req_or_kind, other_what=""):
     return f"Other leave: {what}" if k == "other" and what else f"{KINDS[k]} leave"
 
 
+def day_label(leave_day):
+    """A day of leave as Attendance and the Overview name it: 'Casual leave', 'Annual leave, first half'."""
+    what = kind_label(leave_day.request)
+    return what if leave_day.part == LeaveDay.FULL else f"{what}, {PARTS[leave_day.part].lower()}"
+
+
 # ---------- balance ----------
 
 @dataclass

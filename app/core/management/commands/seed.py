@@ -201,6 +201,8 @@ class Command(BaseCommand):
         # Kamal reviews and forwards; Walid approves. The reviewer never approves.
         ask(farhan, "casual", [(back(9), "full")], "Family event in Cumilla.", "approved", back(14), walid
             ).approvers.set([walid])
+        for M in (Entry, Attendance):  # he was away, so Attendance shows On leave
+            M.objects.filter(user=farhan, day=back(9)).delete()
         ask(farhan, "annual", [(fwd(6), "full"), (fwd(7), "full")], "Trip home for my cousin's wedding.", "approved",
             back(3), walid).approvers.set([walid])
         ask(tanvir, "sick", [(back(2), "second")], "Fever in the afternoon.", "approved", back(2), walid

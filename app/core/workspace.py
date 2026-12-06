@@ -182,11 +182,12 @@ def save_settings(actor, data):
     require_super(actor)
     ws = Workspace.get()
     _office(ws, data)
-    if "office_start" in data:  # typed or picked: any minute, as offices and shifts start at all times
-        start = rules.parse_t(data["office_start"], arrival=True)
-        if start is None:
-            raise ValidationError("Couldn't read the start time. Try 9:30 or 2:15 pm.")
-        ws.office_start = start
+    for field, what in (("office_start", "start"), ("absent_at", "absent")):
+        if field in data:  # typed or picked: any minute, as offices and shifts start at all times
+            m = rules.parse_t(data[field], arrival=True)
+            if m is None:
+                raise ValidationError(f"Couldn't read the {what} time. Try 9:30 or 2:15 pm.")
+            setattr(ws, field, m)
     pick = {"grace": GRACES, "lock_days": list(rules.LOCKS), "h12": [0, 1]}
     for field, allowed in pick.items():
         if field not in data:

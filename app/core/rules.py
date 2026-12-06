@@ -221,15 +221,29 @@ def late_minutes(time_in, office_start: int, grace: int):
     return time_in - office_start
 
 
-def day_status(d: date, in_office: bool, time_in, office_start: int, grace: int, holidays: set):
-    """('weekend'|'holiday'|'in'|'absent', minutes late or None). Nobody is expected on a weekend or holiday."""
+def day_status(d: date, in_office: bool, time_in, office_start: int, grace: int, holidays: set, *, leave=None,
+               absent_at=None, now=None):
+    """('weekend'|'holiday'|'leave'|'in'|'notin'|'absent', minutes late or None).
+
+    Nobody is expected on a weekend, a holiday or a full day of approved leave (`leave` is the approved part:
+    'full', 'first' or 'second'), even if they came in. On a half day the other half is in office if they came;
+    a first-half day has no late check. Today, before `absent_at`, someone with nothing yet is 'notin'.
+    `now` is (day, minute), the office's clock unless given."""
     if d in holidays:
         return "holiday", None
     if is_weekend(d):
         return "weekend", None
-    if not in_office:
-        return "absent", None
-    return "in", late_minutes(time_in, office_start, grace)
+    if leave == "full":
+        return "leave", None
+    if in_office:
+        return "in", None if leave == "first" else late_minutes(time_in, office_start, grace)
+    if leave:
+        return "leave", None
+    if absent_at is not None:
+        day, minute = now or (today(), now_min())
+        if d == day and minute < absent_at:
+            return "notin", None
+    return "absent", None
 
 
 # ---------- month calendar ----------
