@@ -1,7 +1,7 @@
 {
  "schemaVersion": 2,
  "generatedAt": "2026-11-29T10:24:45.937381+00:00",
- "title": "Design System: Office Portal",
+ "title": "Design System: Fusscut",
  "extensions": {
   "colorMeta": {
    "accent": {
@@ -579,7 +579,7 @@
  ],
  "narrative": {
   "northStar": "The Well-Kept Desk",
-  "overview": "**Creative North Star: \"The Well-Kept Desk\"**\n\nOffice Portal should feel like a clean shared desk at the start of the day: everything in its place, nothing left lying around, and the day's work easy to pick up. It is light office software, not a dashboard and not a poster. White paper, a pale sidebar, ink text, and one soft indigo used only where you act or what you have picked. Everything else that carries colour (people, tasks, weekdays, warnings) uses the same muted, low-chroma family, so the page feels soothing even when it is full.\n\nComponents are soft but exact: gently rounded corners, faint 1 px outlines and barely-there shadows, with precision coming from exact alignment, times set in tabular numerals and a strict type scale rather than from hard edges or strong contrast. Density is moderate. People spend all day with this app, so structure comes from typography, spacing and hairlines, never from boxes inside boxes. When something needs to look cleaner, remove captions and repeated labels; never remove data, columns or features.\n\nThe rejected directions are part of the system: the black-sidebar \"poster\" look with heavy ink rules, a grey canvas filled with identical white shadowed cards, bright Tailwind blue with Inter, and anything that reads as generic AI output (coloured stripes on card edges, tinted pills with dots, decorative chevrons).",
+  "overview": "**Creative North Star: \"The Well-Kept Desk\"**\n\nFusscut should feel like a clean shared desk at the start of the day: everything in its place, nothing left lying around, and the day's work easy to pick up. It is light office software, not a dashboard and not a poster. White paper, a pale sidebar, ink text, and one soft indigo used only where you act or what you have picked. Everything else that carries colour (people, tasks, weekdays, warnings) uses the same muted, low-chroma family, so the page feels soothing even when it is full.\n\nComponents are soft but exact: gently rounded corners, faint 1 px outlines and barely-there shadows, with precision coming from exact alignment, times set in tabular numerals and a strict type scale rather than from hard edges or strong contrast. Density is moderate. People spend all day with this app, so structure comes from typography, spacing and hairlines, never from boxes inside boxes. When something needs to look cleaner, remove captions and repeated labels; never remove data, columns or features.\n\nThe rejected directions are part of the system: the black-sidebar \"poster\" look with heavy ink rules, a grey canvas filled with identical white shadowed cards, bright Tailwind blue with Inter, and anything that reads as generic AI output (coloured stripes on card edges, tinted pills with dots, decorative chevrons).",
   "keyCharacteristics": [
    "White paper, pale sidebar, ink text; one soft indigo for action and selection only",
    "One low-chroma OKLCH family for every other colour; nothing bright or saturated",

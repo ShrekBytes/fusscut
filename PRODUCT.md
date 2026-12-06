@@ -16,7 +16,7 @@ Terms are defined in `GLOSSARY.md`.
 
 ## Product Purpose
 
-Office Portal is the office's own work log, task list and attendance record. It replaces a shared spreadsheet in which everyone could see everyone else's work.
+Fusscut is the office's own work log, task list and attendance record. It replaces a shared spreadsheet in which everyone could see everyone else's work.
 
 Success, a few months after launch:
 - Everyone logs their work daily, because entering it is quick.
@@ -47,7 +47,7 @@ A small, private, self-hosted record that follows each office's own rules (its w
 
 ## Brand Commitments
 
-- Name: **Office Portal** for now (earlier working name "Daybook", retired); the public name is chosen before publishing. Each install shows its own office's name.
+- Name: **Fusscut** (earlier names "Daybook" and "Office Portal", retired). Each install shows its own office's name.
 - No logo or brand assets yet.
 
 ## Evidence on Hand

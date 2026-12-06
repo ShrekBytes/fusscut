@@ -100,7 +100,7 @@ class Restore(TransactionTestCase):
             db.execute("create table notes (x)")
         for bad in (junk, other):
             with self.subTest(bad.name), self.assertRaisesMessage(
-                    CommandError, f"{bad} is not an Office Portal backup, or it is damaged. Nothing was replaced."):
+                    CommandError, f"{bad} is not a Fusscut backup, or it is damaged. Nothing was replaced."):
                 call_command("restore", str(bad), "--yes")
         self.assertEqual(list(User.objects.values_list("name", flat=True)), ["Farhan Ali"])
 
@@ -109,7 +109,7 @@ class Restore(TransactionTestCase):
         with mock.patch("sys.stdin", stdin), self.assertRaises(CommandError) as refused:
             call_command("restore", "--yes")
         self.assertEqual(str(refused.exception),
-                         "The backup on standard input is not an Office Portal backup, or it is damaged. "
+                         "The backup on standard input is not a Fusscut backup, or it is damaged. "
                          "Nothing was replaced.")
         self.assertEqual(User.objects.count(), 1)
 

@@ -9,7 +9,7 @@ def open_read_only(path):
 
 
 def is_sound_backup(path):
-    """Whether path is an undamaged Office Portal database."""
+    """Whether path is an undamaged Fusscut database."""
     try:
         with closing(open_read_only(path)) as db:
             return bool(db.execute("pragma integrity_check").fetchone()[0] == "ok"

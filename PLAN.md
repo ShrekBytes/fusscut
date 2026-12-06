@@ -1,4 +1,4 @@
-# Office Portal plan
+# Fusscut plan
 
 Internal work log, task and attendance app for an office, replacing a shared spreadsheet. Self-hosted: each
 office runs its own install with its own database, and nothing about one office is in the code (see "Office

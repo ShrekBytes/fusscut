@@ -1,4 +1,4 @@
-# Office Portal: one install per office. See README.md for setup, HTTPS, upgrades and backups.
+# Fusscut: one install per office. See README.md for setup, HTTPS, upgrades and backups.
 FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

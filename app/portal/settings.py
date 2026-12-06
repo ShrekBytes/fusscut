@@ -1,4 +1,4 @@
-"""Office Portal settings. Everything about one office lives in its Workspace; only the server is set here."""
+"""Fusscut settings. Everything about one office lives in its Workspace; only the server is set here."""
 import os
 from pathlib import Path
 

@@ -71,7 +71,7 @@ jobs:
         with:
           context: .
           load: true
-          tags: office-portal:ci
+          tags: fusscut:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -80,7 +80,7 @@ jobs:
         run: |
           docker run -d --name portal -p 8000:8000 \
             -e PORTAL_SECRET_KEY="$(openssl rand -hex 32)" -e PORTAL_ORIGIN=http://127.0.0.1:8000 \
-            office-portal:ci
+            fusscut:ci
           for _ in $(seq 45); do  # the first health check runs 30 s after the start
             status=$(docker inspect -f '{{.State.Health.Status}}' portal)
             [ "$status" = healthy ] && break

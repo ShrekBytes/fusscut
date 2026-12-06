@@ -29,7 +29,7 @@
         {% if logo %}<form method="post" action="/workspace/logo/remove/">{% csrf_token %}<button class="lnk quiet">Remove</button></form>{% endif %}</div></div>
     <form method="post" action="/workspace/settings/">{% csrf_token %}<input type="hidden" name="weekend_set" value="1">
       <div class="srow"><div><label for="w-name">Office name</label><p class="hint" id="w-name-h">Shown in the sidebar, on the sign-in page and in page titles.</p></div>
-        <input id="w-name" name="office_name" value="{{ ws.office_name }}" maxlength="120" placeholder="Office Portal" aria-describedby="w-name-h"></div>
+        <input id="w-name" name="office_name" value="{{ ws.office_name }}" maxlength="120" placeholder="Fusscut" aria-describedby="w-name-h"></div>
       <div class="srow"><div><label for="w-tz">Time zone</label></div>
         <select id="w-tz" name="time_zone" data-search="Search time zones" data-none="No time zone matches">{% for z in zones %}<option{% if z == ws.time_zone %} selected{% endif %}>{{ z }}</option>{% endfor %}</select></div>
       <div class="srow wide"><fieldset class="seg days"><legend>Weekend</legend>

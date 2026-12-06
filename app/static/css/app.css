@@ -1,4 +1,4 @@
-/* Office Portal stylesheet. DESIGN.md is the source of truth: its tokens are the custom properties below,
+/* Fusscut stylesheet. DESIGN.md is the source of truth: its tokens are the custom properties below,
    and each component has one rule set (its phone and narrow-window variants sit inside its own section).
    Breakpoints: 1100px (rail drops below), 1000px (parallel work stacks), 760px (phone layout). */
 

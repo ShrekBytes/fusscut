@@ -1,4 +1,4 @@
-# Office Portal
+# Fusscut
 
 A work log, task and attendance app for one office. Each office runs its own install on its own server, with
 its own data. Free software under the AGPL-3.0 (`LICENSE`).
@@ -10,8 +10,8 @@ Developing the app itself: see `app/README.md`.
 ## 1. First setup
 
 ```sh
-git clone https://github.com/ShrekBytes/office-portal.git /opt/office-portal
-cd /opt/office-portal
+git clone https://github.com/ShrekBytes/fusscut.git /opt/fusscut
+cd /opt/fusscut
 cp .env.example .env
 ```
 
@@ -79,7 +79,7 @@ The portal answers only to the host names in `PORTAL_ORIGIN`; to add others, lis
 Back up first (section 5), then:
 
 ```sh
-cd /opt/office-portal
+cd /opt/fusscut
 git pull
 docker compose pull
 docker compose up -d
@@ -109,7 +109,7 @@ portal's own backup, which is safe while it runs and checked before it is kept:
 Run it nightly from the host's crontab (`crontab -e`):
 
 ```
-30 2 * * * /opt/office-portal/backup.sh
+30 2 * * * /opt/fusscut/backup.sh
 ```
 
 Backups hold everyone's records: keep them as private as the server, and copy them off it as well (to
@@ -120,7 +120,7 @@ another machine or offline storage), or a lost server takes them too.
 This replaces all current data with the backup:
 
 ```sh
-cd /opt/office-portal
+cd /opt/fusscut
 docker compose stop portal
 docker compose run --rm -T portal python manage.py restore --yes < backups/portal-2026-12-01.sqlite3
 docker compose start portal

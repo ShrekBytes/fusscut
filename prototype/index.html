@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Office Portal prototype</title>
+<title>Fusscut prototype</title>
 <style>
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-400.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-500.woff2) format("woff2")}
@@ -764,7 +764,7 @@ tr.awe td::before{display:none}
 .day .notes:last-child::before,.day .notes:has(+ .qa)::before{bottom:auto;height:0}
 @media(max-width:760px){.day .notes{padding-left:46px}.day .notes::before{left:17px}}
 
-/* ===== Office Portal colour system =====
+/* ===== Fusscut colour system =====
    indigo = action + selection only · status = pill with dot · people = round avatar · task = square swatch
    people and tasks draw from one calm hue set (same lightness and chroma) so nothing shouts */
 :root{
@@ -1948,7 +1948,7 @@ function badge(r){
   if(r==='tasks'){const n=S.tasks.filter(t=>t.st!=='done').length;return`<span class="bd">${n}</span>`}return''}
 function renderSide(){const me=who(S.me);const it=navItems();
   const nav=it.map(([r,l,i])=>`<a href="#${r}"${S.route===r?' aria-current="page"':''}>${ic(i)}<span>${l}</span>${badge(r)}</a>`).join('');
-  $('#side').innerHTML=`<a class="brand" href="#${it[0][0]}"><i></i>Office Portal</a><nav class="nav" aria-label="Main">${nav}</nav>${!isAdmin()&&S.route!=='updates'?`<div class="sfeed">${feed(4)}</div>`:''}<div class="me"><a class="me-p" href="#profile" title="Your profile"${S.route==='profile'&&!S.profileId?' aria-current="page"':''}>${av(me)}<span><b>${esc(me.name)}</b><span class="j">${esc(me.role==='admin'?S.set.title:me.job)}</span></span></a></div><a class="acct" href="#profile" aria-label="Your profile">${av(me)}</a>`;
+  $('#side').innerHTML=`<a class="brand" href="#${it[0][0]}"><i></i>Fusscut</a><nav class="nav" aria-label="Main">${nav}</nav>${!isAdmin()&&S.route!=='updates'?`<div class="sfeed">${feed(4)}</div>`:''}<div class="me"><a class="me-p" href="#profile" title="Your profile"${S.route==='profile'&&!S.profileId?' aria-current="page"':''}>${av(me)}<span><b>${esc(me.name)}</b><span class="j">${esc(me.role==='admin'?S.set.title:me.job)}</span></span></a></div><a class="acct" href="#profile" aria-label="Your profile">${av(me)}</a>`;
   const tabs=isAdmin()?it:[...it,['updates','Updates','bell']];const nUp=isAdmin()?0:feedData().unread.length;
   $('#tabs').innerHTML=tabs.map(([r,l,i])=>`<a href="#${r}"${S.route===r?' aria-current="page"':''}>${ic(i,22)}<span>${l}</span>${r==='updates'&&nUp?`<span class="dot" role="img" aria-label="${nUp} unread"></span>`:''}</a>`).join('');}
 function renderProto(){$('#as').innerHTML=S.users.filter(u=>u.active!==false).map(u=>`<option value="${u.id}"${u.id===S.me?' selected':''}>${esc(u.name)} · ${esc(u.role==='admin'?S.set.title:u.job)}</option>`).join('')}
@@ -2154,7 +2154,7 @@ function vWorkspace(){const st=S.set;const o=owner();
   </div>`}
 function denyTask(){$('#main').innerHTML=`<div class="wrap"><div class="deny">${ic('lock',40)}<h1>You can't open this task</h1><p>You can open only the tasks assigned to you. The real app checks this on the server too.</p><a class="btn" href="#my-tasks">Back to My tasks</a></div></div>`}
 function deny(r){$('#main').innerHTML=`<div class="wrap"><div class="deny">${ic('lock',40)}<h1>This page is for ${esc(ownerLabel())}</h1><p>Your account can open your own log and your own tasks. The server refuses <code>#${esc(r)}</code> for team members as well, so changing the address doesn't get around it.</p><a class="btn" href="#my-day">Back to My day</a></div></div>`}
-function vLogin(){$('#login').innerHTML=`<div class="lg-art"><div class="lg-wm"><i></i>Office Portal</div><p>Daily work log, tasks and attendance for the office.</p></div>
+function vLogin(){$('#login').innerHTML=`<div class="lg-art"><div class="lg-wm"><i></i>Fusscut</div><p>Daily work log, tasks and attendance for the office.</p></div>
   <div class="lg-col"><form class="lg-form" id="lform" autocomplete="on"><h1>Sign in</h1><label for="l-email">Email</label><input id="l-email" type="email" autocomplete="username" value="${esc(who(S.me).email)}"><label for="l-pw">Password</label><span class="pwwrap"><input id="l-pw" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" class="pwshow" data-act="pw-show" aria-controls="l-pw" aria-pressed="false" aria-label="Show password">Show</button></span>
   <label class="chk"><input type="checkbox" id="l-keep" checked>Keep me signed in on this computer for 30 days</label><p class="lerr" id="lerr" aria-live="polite"></p><button class="btn red">Sign in</button>
   <p class="fine">Forgot your password? Ask ${esc(first(owner()))} to reset it.</p></form>
@@ -2500,7 +2500,7 @@ renderProto();route();
 new MutationObserver(()=>{const d=document.querySelector('.strip .days');const b=d&&d.querySelector('[aria-pressed=true]');if(b&&d.scrollWidth>d.clientWidth&&!d.dataset.c){d.dataset.c=1;d.scrollLeft=b.offsetLeft-d.offsetLeft-(d.clientWidth-b.offsetWidth)/2}}).observe(document.getElementById('main'),{childList:true,subtree:true});
 
 /* ---------- sidebar width ---------- */
-(()=>{const h=document.getElementById('rsz'),DEF=272,MIN=200,KEY='officeportal.sideW';
+(()=>{const h=document.getElementById('rsz'),DEF=272,MIN=200,KEY='fusscut.sideW';
   const max=()=>Math.max(236,Math.min(420,innerWidth-760));
   let want=DEF;try{want=+localStorage.getItem(KEY)||DEF}catch(_){}
   // "want" is the chosen width; a narrow window shows less without forgetting it

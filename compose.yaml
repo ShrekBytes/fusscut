@@ -1,9 +1,9 @@
-# Office Portal for one office. Settings: copy .env.example to .env first (see README.md).
+# Fusscut for one office. Settings: copy .env.example to .env first (see README.md).
 services:
   portal:
     # The published image (built and tested by CI). Default latest is the newest release;
     # PORTAL_VERSION in .env pins one, e.g. 1.2.
-    image: ghcr.io/shrekbytes/office-portal:${PORTAL_VERSION:-latest}
+    image: ghcr.io/shrekbytes/fusscut:${PORTAL_VERSION:-latest}
     build: .  # used only with `--build`: runs this checkout instead
     restart: unless-stopped
     env_file: .env

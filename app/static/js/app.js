@@ -1,4 +1,4 @@
-/* Office Portal: small client behaviours. Everything that changes data goes to the server through htmx. */
+/* Fusscut: small client behaviours. Everything that changes data goes to the server through htmx. */
 (() => {
 const $ = s => document.querySelector(s);
 const H12 = document.body.dataset.h12 !== '0';  /* Workspace time format */
@@ -499,7 +499,7 @@ document.addEventListener('change', ev => { if (ev.target.name === 'accent') doc
 })();
 
 /* ---------- sidebar width: drag the edge, or arrow keys on it; remembered on this computer ---------- */
-(() => { const h = document.getElementById('rsz'); if (!h) return; const DEF = 272, MIN = 200, KEY = 'officeportal.sideW';
+(() => { const h = document.getElementById('rsz'); if (!h) return; const DEF = 272, MIN = 200, KEY = 'fusscut.sideW';
   const max = () => Math.max(236, Math.min(420, innerWidth - 760));
   let want = DEF; try { want = +localStorage.getItem(KEY) || DEF } catch (_) {}
   /* "want" is the chosen width; a narrow window shows less without forgetting it */

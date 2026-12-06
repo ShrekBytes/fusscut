@@ -38,7 +38,7 @@ class Command(BaseCommand):
             elif not source.is_file():
                 raise CommandError(f"There is no file {path}. Nothing was replaced.")
             if not is_sound_backup(source):
-                raise CommandError(f"{name} is not an Office Portal backup, or it is damaged. Nothing was replaced.")
+                raise CommandError(f"{name} is not a Fusscut backup, or it is damaged. Nothing was replaced.")
             connection.ensure_connection()
             with closing(open_read_only(source)) as src:
                 src.backup(connection.connection)

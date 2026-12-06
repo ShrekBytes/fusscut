@@ -1,4 +1,4 @@
-"""Office Portal data. Times of day are stored as minutes after midnight, in the office's time zone."""
+"""Fusscut data. Times of day are stored as minutes after midnight, in the office's time zone."""
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 import re

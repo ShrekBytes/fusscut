@@ -1,6 +1,6 @@
 #!/bin/sh
-# Nightly backup of an Office Portal install, safe while it runs. Keeps the last 14 days in ./backups.
-# Run from cron on the host, e.g.:  30 2 * * *  /opt/office-portal/backup.sh
+# Nightly backup of a Fusscut install, safe while it runs. Keeps the last 14 days in ./backups.
+# Run from cron on the host, e.g.:  30 2 * * *  /opt/fusscut/backup.sh
 set -eu
 cd "$(dirname "$0")"
 umask 077  # backups hold everyone's records: readable by this user only

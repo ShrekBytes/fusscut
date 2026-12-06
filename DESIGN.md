@@ -1,5 +1,5 @@
 ---
-name: Office Portal
+name: Fusscut
 description: The office's private work log, task list and attendance record.
 colors:
   accent: "oklch(.54 .105 278)"
@@ -164,7 +164,7 @@ components:
     height: "42px"
 ---
 
-# Design System: Office Portal
+# Design System: Fusscut
 
 The stylesheet is `app/static/css/app.css`. Its custom properties are these tokens with the same names (`--accent`, `--hue-teal`, `--r-control` and so on); type sizes are `--t-*` (see Typography). Change a value here and there together.
 
@@ -172,7 +172,7 @@ The stylesheet is `app/static/css/app.css`. Its custom properties are these toke
 
 **Creative North Star: "The Well-Kept Desk"**
 
-Office Portal should feel like a clean shared desk at the start of the day: everything in its place, nothing left lying around, and the day's work easy to pick up. It is light office software, not a dashboard and not a poster. White paper, a pale sidebar, ink text, and one soft indigo used only where you act or what you have picked. Everything else that carries colour (people, tasks, weekdays, warnings) uses the same muted, low-chroma family, so the page feels soothing even when it is full.
+Fusscut should feel like a clean shared desk at the start of the day: everything in its place, nothing left lying around, and the day's work easy to pick up. It is light office software, not a dashboard and not a poster. White paper, a pale sidebar, ink text, and one soft indigo used only where you act or what you have picked. Everything else that carries colour (people, tasks, weekdays, warnings) uses the same muted, low-chroma family, so the page feels soothing even when it is full.
 
 Components are soft but exact: gently rounded corners, faint 1 px outlines and barely-there shadows, with precision coming from exact alignment, times set in tabular numerals and a strict type scale rather than from hard edges or strong contrast. Density is moderate. People spend all day with this app, so structure comes from typography, spacing and hairlines, never from boxes inside boxes. When something needs to look cleaner, remove captions and repeated labels; never remove data, columns or features.
 
