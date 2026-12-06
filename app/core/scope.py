@@ -110,9 +110,14 @@ def feed(viewer):
 
 def updates(viewer):
     """What others did that the viewer should know about. Employees: everything an admin did on their work.
-    Admins: other people's comments, blocked and self-added tasks, and unlocks; the rest is only in Activity."""
+    Admins: other people's comments, blocked and self-added tasks, and unlocks; the rest is only in Activity.
+    Leave is an Update only for the people each step names (`Activity.notify`)."""
     others = feed(viewer).exclude(actor=viewer)
-    return others.filter(kind__in=Activity.ADMIN_UPDATES) if viewer.is_admin else others
+    leave = Q(kind=Activity.LEAVE, notify=viewer)
+    rest = others.exclude(kind=Activity.LEAVE)
+    if viewer.is_admin:
+        rest = rest.filter(kind__in=Activity.ADMIN_UPDATES)
+    return others.filter(Q(pk__in=rest) | leave).distinct()
 
 
 def require_admin(viewer):
@@ -404,7 +409,12 @@ def own_leave(viewer):
 
 
 def may_open_leave(viewer, req):
-    """A request, with its files: the person, the reviewer, and the approvers it was forwarded to."""
+    """A request's page: the person, and admins, who see everyone's leave. Its reason and files: `may_read_leave`."""
+    return viewer.is_authenticated and (req.user_id == viewer.pk or viewer.is_admin)
+
+
+def may_read_leave(viewer, req):
+    """A request's reason and files: the person, the reviewer, and the approvers it was forwarded to."""
     if not viewer.is_authenticated:
         return False
     if req.user_id == viewer.pk:
@@ -421,11 +431,34 @@ def leave_request(viewer, pk):
 
 
 def leave_file(viewer, pk):
-    """A file sent with a request, only to those who may open the request."""
+    """A file sent with a request, only to those who may read the request."""
     f = get_object_or_404(LeaveFile.objects.select_related("request"), pk=pk)
-    if not may_open_leave(viewer, f.request):
+    if not may_read_leave(viewer, f.request):
         raise Http404
     return f
+
+
+def leave_requests(viewer):
+    """Everyone's requests: the admins' Leave page (waiting on them, the month, balances)."""
+    require_admin(viewer)
+    return LeaveRequest.objects.all()
+
+
+def leave_people(viewer, year):
+    """The admins' balances for `year`: everyone active who logs work, and anyone else with leave that year
+    (their history stays)."""
+    require_admin(viewer)
+    had = LeaveRequest.objects.filter(status__in=LeaveRequest.HOLDS, days__day__year=year).values("user")
+    return User.objects.filter(Q(is_active=True, logs_work=True) | Q(pk__in=had)).order_by("name")
+
+
+def leave_person(viewer, pk):
+    """Whose year an admin reads: anyone who logs work, or anyone who ever asked for leave (history stays)."""
+    require_admin(viewer)
+    person = get_object_or_404(User, pk=pk)
+    if not (person.logs_work or LeaveRequest.objects.filter(user=person).exists()):
+        raise Http404
+    return person
 
 
 def require_allowances(viewer):

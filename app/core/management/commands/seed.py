@@ -198,9 +198,13 @@ class Command(BaseCommand):
                 LeaveDay.objects.create(request=r, day=d, part=part)
             return r
 
-        ask(farhan, "casual", [(back(9), "full")], "Family event in Cumilla.", "approved", back(14), kamal)
+        # Kamal reviews and forwards; Walid approves. The reviewer never approves.
+        ask(farhan, "casual", [(back(9), "full")], "Family event in Cumilla.", "approved", back(14), walid
+            ).approvers.set([walid])
         ask(farhan, "annual", [(fwd(6), "full"), (fwd(7), "full")], "Trip home for my cousin's wedding.", "approved",
-            back(3), kamal)
+            back(3), walid).approvers.set([walid])
+        ask(tanvir, "sick", [(back(2), "second")], "Fever in the afternoon.", "approved", back(2), walid
+            ).approvers.set([walid])
         ask(farhan, "sick", [(fwd(2), "first")], "Dentist appointment in the morning.", "review", y)
         ask(farhan, "other", [(back(4), "full")], "Course exam at the university.", "rejected", back(6), kamal,
             other_what="Exam", reject_reason="Month-end close that day. Please pick another date.")

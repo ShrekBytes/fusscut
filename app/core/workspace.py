@@ -296,7 +296,7 @@ def set_allowances(actor, year, data):
             said = ", ".join(f"{k} {fmt_days(new[p.pk][k])}" for k in changed)
             text = (f"set {{whose}} {changed[0]} allowance for {year} to {days_word(new[p.pk][changed[0]])}"
                     if len(changed) == 1 else f"set {{whose}} leave allowances for {year}: {said}")
-            Activity.objects.create(actor=actor, subject=p, kind=Activity.LEAVE, text=text)
+            Activity.objects.create(actor=actor, subject=p, kind=Activity.LEAVE, text=text).notify.add(p)
 
 
 def year_of(v):

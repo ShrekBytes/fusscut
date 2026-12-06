@@ -17,14 +17,14 @@ from .views import is_htmx, side_ctx
 
 # ---------- months ----------
 
-def month_of(v, fallback):
-    """'YYYY-MM' from January of this year to December of the next, else `fallback`'s month."""
+def month_of(v, fallback, since=None):
+    """'YYYY-MM' from January of this year (or of `since`) to December of the next, else `fallback`'s month."""
     now = rules.today()
     try:
         first = date.fromisoformat(f"{v}-01")
     except (TypeError, ValueError):
         first = fallback.replace(day=1)
-    return min(max(first, date(now.year, 1, 1)), date(now.year + 1, 12, 1))
+    return min(max(first, date(since or now.year, 1, 1)), date(now.year + 1, 12, 1))
 
 
 def month_cells(first):
@@ -34,12 +34,12 @@ def month_cells(first):
     return [None] * pad + [first + timedelta(days=i) for i in range((last - first).days + 1)]
 
 
-def month_nav(first):
+def month_nav(first, since=None):
     now = rules.today()
     prev = (first - timedelta(days=1)).replace(day=1)
     nxt = (first + timedelta(days=32)).replace(day=1)
     return {"title": f"{rules.ML[first.month - 1]} {first.year}", "ym": first.strftime("%Y-%m"),
-            "prev": prev.strftime("%Y-%m") if prev.year >= now.year else None,
+            "prev": prev.strftime("%Y-%m") if prev.year >= (since or now.year) else None,
             "next": nxt.strftime("%Y-%m") if nxt.year <= now.year + 1 else None,
             "heads": [rules.WS[(rules.office().first + i) % 7] for i in range(7)]}
 
@@ -80,17 +80,22 @@ def describe(req, viewer):
 # ---------- the Leave page ----------
 
 class LeavePage:
-    def __init__(self, viewer, m=None):
+    """A person's leave for the year: their own, or for an admin anyone's, read only (`person`)."""
+
+    def __init__(self, viewer, m=None, person=None):
         self.viewer = viewer
+        self.person = person or viewer
+        self.theirs = self.person != viewer  # an admin reading someone's year
+        self.base = f"/leave/team/{self.person.pk}/" if self.theirs else "/leave/"
         self.today = rules.today()
         self.year = self.today.year
         self.open = leave.reviewer() is not None
-        b = leave.balances(viewer, self.year)
+        b = leave.balances(self.person, self.year)
         self.tiles = [b[k] for k in ALLOWED_KINDS]
         self.other = b["other"]
         self.month = month_of(m, self.today)
         start = date(self.year, 1, 1)
-        reqs = (scope.own_leave(viewer).filter(days__day__range=(start, date(start.year, 12, 31))).distinct()
+        reqs = (scope.own_leave(self.person).filter(days__day__range=(start, date(start.year, 12, 31))).distinct()
                 .select_related("decided_by").prefetch_related("days", "approvers"))
         self.requests = sorted((describe(r, viewer) for r in reqs), key=lambda r: r.day_list[0].day, reverse=True)
         self.holidays = [{"d": d, "name": n, "past": d < self.today}
@@ -100,7 +105,7 @@ class LeavePage:
     def calendar(self):
         cells = month_cells(self.month)
         days = [c for c in cells if c]
-        held = leave.held_days(self.viewer, days[0], days[-1])
+        held = leave.held_days(self.person, days[0], days[-1])
         names, hol = scope.holiday_names(), scope.holidays()
         out = []
         for d in cells:
@@ -120,10 +125,89 @@ def require_leave(request):
 def index(request):
     """Your own leave: balances, a month of it, your requests this year and the year's holidays."""
     require_leave(request)
-    v = LeavePage(request.user, request.GET.get("m"))
+    return year_page(request, LeavePage(request.user, request.GET.get("m")))
+
+
+def person(request, pk):
+    """An admin reading someone's leave for the year, read only."""
+    who = scope.leave_person(request.user, pk)
+    return year_page(request, LeavePage(request.user, request.GET.get("m"), person=who))
+
+
+def year_page(request, v):
     if is_htmx(request) and request.GET.get("m"):
         return render(request, "partials/leave_cal.html", {"v": v})
     return render(request, "leave.html", {"v": v, "nav": "leave", **side_ctx(request.user)})
+
+
+# ---------- the admins' Leave page ----------
+
+def team_mark(d):
+    """One person's day of leave in everyone's month."""
+    r = d.request
+    part = leave.PARTS[d.part].lower()
+    return {"name": r.user.name, "short": r.user.name.split()[0], "half": d.part != LeaveDay.FULL, "part": part,
+            "approved": r.status == LeaveRequest.APPROVED, "pk": r.pk}
+
+
+class TeamPage:
+    """Requests waiting on the admin, a month of everyone's leave, and everyone's balances for the year."""
+    MARKS = 3  # names written in a day; the rest as "+2"
+
+    def __init__(self, viewer, m=None):
+        self.viewer = viewer
+        self.today = rules.today()
+        self.year = self.today.year
+        first = (scope.leave_requests(viewer).filter(status__in=LeaveRequest.HOLDS)
+                 .order_by("days__day").values_list("days__day", flat=True).first())
+        self.since = min(first.year, self.year) if first else self.year
+        self.month = month_of(m, self.today, self.since)
+        self.open = leave.reviewer() is not None
+        self.has_own_leave = viewer.logs_work  # their own Leave page, beside everyone's
+
+    @property
+    def waiting(self):
+        return [describe(r, self.viewer) for r in leave.waiting_on(self.viewer)]
+
+    @property
+    def calendar(self):
+        cells = month_cells(self.month)
+        days = [c for c in cells if c]
+        held = {}
+        reqs = {}
+        for d in leave.everyones_days(self.viewer, days[0], days[-1]):
+            held.setdefault(d.day, []).append(team_mark(d))
+            reqs.setdefault(d.request_id, (d.request, []))[1].append(d.day)
+        names, hol = scope.holiday_names(), scope.holidays()
+        out = []
+        for d in cells:
+            if d is None:
+                out.append(None)
+                continue
+            marks = held.get(d, [])
+            out.append({"d": d, "n": f"{d.day:02d}", "off": rules.is_off(d, hol), "holiday": names.get(d),
+                        "today": d == self.today, "label": rules.long(d), "leave": marks[:self.MARKS],
+                        "more": marks[self.MARKS:]})
+        month = sorted(({"pk": r.pk, "name": r.user.name, "span": leave.span(ds), "first": ds[0],
+                         "approved": r.status == LeaveRequest.APPROVED} for r, ds in reqs.values()),
+                       key=lambda x: (x["first"], x["name"]))
+        return {**month_nav(self.month, self.since), "cells": out, "list": month, "base": "/leave/team/"}
+
+    @property
+    def balances(self):
+        rows = []
+        for p in scope.leave_people(self.viewer, self.year):
+            b = leave.balances(p, self.year)
+            rows.append({"person": p, "kinds": [b[k] for k in ALLOWED_KINDS], "other": b["other"]})
+        return rows
+
+
+def team(request):
+    """The admins' Leave page."""
+    v = TeamPage(request.user, request.GET.get("m"))
+    if is_htmx(request) and request.GET.get("m"):
+        return render(request, "partials/leave_team_cal.html", {"v": v})
+    return render(request, "leave_team.html", {"v": v, "nav": "leave", **side_ctx(request.user)})
 
 
 # ---------- Apply for leave ----------
@@ -238,26 +322,65 @@ def apply(request):
 # ---------- a request's own page ----------
 
 def detail(request, pk):
+    """A request: its days, and for the person, the reviewer and its approvers its reason and files. Whoever it
+    waits on decides here, seeing the person's balance and their other leave that week."""
     me = request.user
     req = describe(scope.leave_request(me, pk), me)
     own = req.user_id == me.pk
-    ctx = {"r": req, "own": own, "files": list(req.files.defer("data")),
+    read = scope.may_read_leave(me, req)
+    ctx = {"r": req, "own": own, "read": read, "files": list(req.files.defer("data")) if read else [],
            "may_withdraw": own and req.status in LeaveRequest.WAITING, "may_cancel": leave.may_cancel(me, req),
-           "back": ("/leave/", "Leave") if own and me.logs_work else ("/overview/", "Overview") if me.is_admin
-           else ("/", "Home"), "nav": "leave" if own else None, **side_ctx(me)}
+           "may_forward": leave.may_forward(me, req), "may_reject": leave.may_reject(me, req),
+           "may_approve": leave.may_approve(me, req),
+           "back": ("/leave/", "Leave") if own and me.logs_work else ("/leave/team/", "Leave") if me.is_admin
+           else ("/", "Home"), "nav": "leave", **side_ctx(me)}
+    if ctx["may_forward"]:
+        ctx["forward_to"] = list(leave.forward_to(me, req))
+    if not own:
+        first = req.day_list[0].day if req.day_list else rules.today()
+        b = leave.balances(req.user, first.year)
+        ctx["balance"] = {"year": first.year, "kinds": [b[k] for k in ALLOWED_KINDS], "other": b["other"]}
+        ctx["week"] = [describe(r, me) for r in leave.leave_that_week(req)] if req.day_list else []
     return render(request, "leave_request.html", ctx)
 
 
-def _change(request, pk, fn, done):
+def _change(request, pk, fn, done, after=None):
+    """Run a change on a request; a refusal comes back to the request page with its sentence."""
     me = request.user
     req = scope.leave_request(me, pk)
     try:
-        fn(me, req)
+        said = fn(me, req)
     except ValidationError as e:
         messages.error(request, e.messages[0])
         return redirect(f"/leave/{req.pk}/")
-    messages.success(request, done)
+    messages.success(request, said or done)
+    if after:
+        return redirect(after)
     return redirect("/leave/" if req.user_id == me.pk and me.logs_work else f"/leave/{req.pk}/")
+
+
+@require_POST
+def forward(request, pk):
+    def go(me, req):
+        leave.forward(me, req, request.POST.getlist("approvers"))
+        return f"Sent to {leave.names(leave.with_whom(req))}"
+    return _change(request, pk, go, "", after="/leave/team/")
+
+
+@require_POST
+def reject(request, pk):
+    def go(me, req):
+        leave.reject(me, req, request.POST.get("reason", ""))
+        return f"Rejected. {req.user.name} is told."
+    return _change(request, pk, go, "", after="/leave/team/")
+
+
+@require_POST
+def approve(request, pk):
+    def go(me, req):
+        leave.approve(me, req)
+        return f"Approved. {req.user.name} is told."
+    return _change(request, pk, go, "", after="/leave/team/")
 
 
 @require_POST

@@ -330,6 +330,7 @@ class Activity(models.Model):
     day = models.DateField(null=True, blank=True)
     created = models.DateTimeField(default=timezone.now)
     read_by = models.ManyToManyField(User, blank=True, related_name="+")
+    notify = models.ManyToManyField(User, blank=True, related_name="+")  # leave: the only people it is an Update for
 
     class Meta:
         ordering = ["-created"]
