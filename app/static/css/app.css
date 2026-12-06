@@ -250,6 +250,8 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .side .tbw:not([aria-current]):hover{background:var(--hover-tint-strong);color:var(--ink)}
 .side .tbw[aria-current=page]{color:var(--accent)}
 .side .tbw + .acct,.side .tbw + .tbw{margin-left:0}
+.side .tbw{position:relative}
+.side .tbw .dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--accent)}  /* leave waits on you */
 @media(max-width:760px){
   .side{height:auto;flex-direction:row;align-items:center;gap:var(--s-md);padding:10px var(--s-lg);background:var(--paper);border-right:0;border-bottom:1px solid var(--hairline)}
   .side .nav,.side .me,.side .sfeed{display:none}
@@ -1423,6 +1425,74 @@ label.lpc.half::after{content:"";position:absolute;left:50%;bottom:4px;width:4px
 .lrst{display:grid;gap:2px;margin:0 0 var(--s-md);font-size:var(--t-body-s)}
 .lrst span{color:var(--muted-ink);font-size:var(--t-label)}
 .lrwhy{margin:0 0 var(--s-md);padding:var(--s-sm) var(--s-md);border-radius:var(--r-field);background:var(--bubble);font-size:var(--t-ui);overflow-wrap:anywhere}
+
+/* deciding: the person's balance and week in the page, the controls in the side card */
+.lrpriv{margin:0 0 var(--s-xl)}
+.lrbal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-sm);margin:0;padding:0;list-style:none}
+.lrbal li{display:grid;gap:3px;padding:var(--s-sm) var(--s-md);border:1px solid var(--hairline);border-radius:var(--r-field)}
+.lrbal li.this{border-color:var(--rule)}  /* the type this request draws on */
+.lrbal li.this span{color:var(--ink);font-weight:500}
+.lrbal span{color:var(--muted-ink);font-size:var(--t-label)}
+.lrbal b{font-size:var(--t-body);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lrbal small{color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
+.lrweek{display:grid;gap:var(--s-xs);margin:0;padding:0;list-style:none}
+.lrweek li{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s-xs) var(--s-md);font-size:var(--t-body-s)}
+.lrweek li>span{color:var(--muted-ink);font-size:var(--t-label)}
+.lrweek .lnk{padding:2px 0;font-variant-numeric:tabular-nums}
+.lrdec{display:grid;gap:var(--s-md);margin-top:var(--s-md);padding-top:var(--s-md);border-top:1px solid var(--hairline)}
+.lrdec .btn{width:100%;justify-content:center}
+.lrfwd fieldset{min-width:0;margin:0 0 var(--s-sm);padding:0;border:0}
+.lrfwd legend,.lrrej label{margin:0 0 6px;padding:0;font-size:var(--t-ui);font-weight:500}
+.lrppl{display:grid;gap:6px}
+.lrppl .chk{display:flex;align-items:center;gap:var(--s-sm);font-size:var(--t-body-s)}
+.lrppl .chk input{width:18px;height:18px;min-height:0;margin:0}
+.lrrej{display:grid}
+.lrdec form+form{padding-top:var(--s-md);border-top:1px solid var(--hairline)}
+.lrrej textarea{margin-bottom:var(--s-sm)}
+@media(max-width:760px){.lrbal{grid-template-columns:1fr 1fr}}
+
+/* the admins' Leave page: waiting on you and the balances beside everyone's month. On narrow screens: waiting,
+   the month, then the balances */
+.lvteam .lvbody{grid-template-columns:minmax(0,1fr) 360px}
+.lvteam .lvrail{grid-column:2;grid-row:1}
+.lvteam .lvcal{grid-column:1;grid-row:1}
+.lvwait{flex:0 1 auto;max-height:45%}
+.lvbal{flex:1 1 0}
+.lvbal h3 span{font-weight:400}
+.lvb-head,.lvblist a{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,44px);align-items:center;gap:var(--s-xs)}
+.lvb-head{padding:0 0 6px;border-bottom:1px solid var(--rule);color:var(--muted-ink);font-size:var(--t-small);font-weight:500}
+.lvb-head span:not(:first-child),.lvblist .n{text-align:right}
+.lvblist{min-height:0;margin:0 -18px;padding:0;overflow-y:auto;list-style:none}
+.lvblist li+li{border-top:1px solid var(--hairline)}
+.lvblist li.hint{padding:var(--s-sm) 18px}
+.lvblist a{padding:7px 18px;color:inherit;text-decoration:none}
+.lvblist a:hover{background:var(--hover-tint)}
+.lvb-p{display:flex;align-items:center;gap:var(--s-sm);min-width:0}
+.lvb-p b{overflow:hidden;font-size:var(--t-ui);font-weight:500;text-overflow:ellipsis;white-space:nowrap}
+.lvblist .n{font-size:var(--t-ui);font-variant-numeric:tabular-nums}
+.lvblist .n small{color:var(--muted-ink);font-size:var(--t-small)}
+a.lvm{text-decoration:none;white-space:nowrap;text-overflow:ellipsis}
+a.lvm:hover{box-shadow:inset 0 0 0 1px var(--absent)}
+.lvmore{padding:0 6px;color:var(--muted-ink);font-size:var(--t-small);font-weight:500}
+.lvmonth{display:none}
+@media(max-width:1100px){
+  .lvteam .lvbody{display:flex;flex-direction:column}
+  .lvteam .lvrail{display:contents}
+  .lvwait{order:0;flex:none;max-height:none}
+  .lvteam .lvcal{order:1}
+  .lvbal{order:2;flex:none}
+  .lvblist{overflow:visible}
+}
+@media(max-width:760px){
+  .lvd .lvmore{font-size:0}
+  .lvd a.lvm{display:block}
+  .lvmonth{display:grid;margin:var(--s-md) 0 0;padding:0;list-style:none;border-top:1px solid var(--hairline)}
+  .lvmonth li{border-bottom:1px solid var(--hairline)}
+  .lvmonth a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s-md);padding:10px 0;color:inherit;font-size:var(--t-body-s);text-decoration:none}
+  .lvmonth a>span:not(.lvl-s){color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
+  .lvmonth .lvl-s{grid-column:2;grid-row:1 / span 2;align-self:center;font-size:var(--t-label)}
+  .lvb-head,.lvblist a{grid-template-columns:minmax(0,1fr) repeat(4,40px)}
+}
 
 /* Workspace: the reviewer and everyone's allowances for a year (other admins read them) */
 .lvyr{display:inline-flex;align-items:center;gap:6px;margin-left:auto}

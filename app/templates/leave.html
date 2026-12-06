@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% load portal %}
-{% block title %}Leave · {{ brand }}{% endblock %}
+{% block title %}{% if v.theirs %}{{ v.person.name }}'s leave{% else %}Leave{% endif %} · {{ brand }}{% endblock %}
 {% block main %}<div class="wrap lvpage">
-<header class="vh lv-vh"><div><h1>Leave</h1></div>{% if v.open %}<a class="btn" href="/leave/apply/">{% ic 'plus' 18 %}Apply for leave</a>{% endif %}</header>
+<header class="vh lv-vh"><div>{% if user.is_admin %}<nav class="crumb"><a class="lnk" href="/leave/team/">{% ic 'l' 16 %}Everyone's leave</a></nav>{% endif %}<h1>{% if v.theirs %}{{ v.person.name }}{% elif user.is_admin %}Your leave{% else %}Leave{% endif %}</h1></div>{% if v.open and not v.theirs %}<a class="btn" href="/leave/apply/">{% ic 'plus' 18 %}Apply for leave</a>{% endif %}</header>
 {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
-{% if not v.open %}<p class="rc-we lv-off">Leave requests open once a reviewer is chosen. Your balance and holidays are below.</p>{% endif %}
+{% if not v.open and not v.theirs %}<p class="rc-we lv-off">Leave requests open once a reviewer is chosen. Your balance and holidays are below.</p>{% endif %}
 <section class="lvtiles" aria-label="Balance for {{ v.year }}">
 {% for b in v.tiles %}<div class="lvt"><span class="rc-tn">{{ b.label }}</span><b>{{ b.left|days }}<small> of {{ b.total|days }} left</small></b><span class="lvt-s">{% if b.taken or b.waiting %}{% if b.taken %}{{ b.taken|days }} taken{% endif %}{% if b.taken and b.waiting %} · {% endif %}{% if b.waiting %}{{ b.waiting|days }} waiting{% endif %}{% else %}None taken{% endif %}</span></div>{% endfor %}
 <div class="lvt"><span class="rc-tn">Other leave</span><b>{{ v.other.taken|days }}<small> day{% if v.other.taken != 1 %}s{% endif %} taken</small></b><span class="lvt-s">{% if v.other.waiting %}{{ v.other.waiting|days }} waiting{% else %}This year, no limit{% endif %}</span></div>
@@ -11,7 +11,7 @@
 <div class="lvbody">
 {% include "partials/leave_cal.html" %}
 <aside class="lvrail">
-<section class="card lvreq" aria-labelledby="lvr-h"><h3 id="lvr-h">Your requests <span>{{ v.year }}</span></h3>
+<section class="card lvreq" aria-labelledby="lvr-h"><h3 id="lvr-h">{% if v.theirs %}Requests{% else %}Your requests{% endif %} <span>{{ v.year }}</span></h3>
 {% if v.requests %}<ul class="lvlist">{% for r in v.requests %}<li><a href="/leave/{{ r.pk }}/"><span class="lvl-t"><b>{{ r.span }}</b><span>{{ r.n|days }} day{% if r.n > 1 %}s{% endif %}</span></span><span class="lvl-k">{{ r.label }}</span><span class="lvl-s{% if r.status == 'rejected' %} no{% endif %}">{{ r.state }}{% if r.who %} <em>{{ r.who }}</em>{% endif %}</span>{% if r.reject_reason %}<span class="lvl-why">{{ r.reject_reason }}</span>{% endif %}</a></li>{% endfor %}</ul>
 {% else %}<p class="hint">No requests yet this year.</p>{% endif %}</section>
 <section class="card lvhol" aria-labelledby="lvh-h"><h3 id="lvh-h">Holidays <span>{{ v.holidays|length }}</span></h3>

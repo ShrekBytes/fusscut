@@ -7,6 +7,7 @@ from decimal import Decimal
 from unittest import mock
 
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.test import TestCase, TransactionTestCase
 
 from core import leave
@@ -190,6 +191,196 @@ class WithdrawAndCancel(Base):
             leave.cancel(self.emp, self.ask())
 
 
+class Review(Base):
+    """The reviewer rejects or forwards; approvers approve or reject; the first decision settles it."""
+
+    def forwarded(self, to=None, **kw):
+        r = self.ask(**kw)
+        leave.forward(self.md, r, [p.pk for p in (to or [self.gm])])
+        r.refresh_from_db()
+        return r
+
+    def test_the_reviewer_rejects_with_an_optional_reason_and_that_ends_it(self):
+        r = self.ask()
+        leave.reject(self.md, r, "Too many people off that week")
+        r.refresh_from_db()
+        self.assertEqual((r.status, r.decided_by, r.reject_reason),
+                         (LeaveRequest.REJECTED, self.md, "Too many people off that week"))
+        self.assertEqual(leave.balances(self.emp, 2026)["annual"].left, 5)  # the days are free again
+        with self.assertRaisesMessage(ValidationError, "This request was already rejected by you."):
+            leave.forward(self.md, r, [self.gm.pk])
+        leave.reject(self.md, self.ask(), "")  # the reason is optional
+
+    def test_the_reviewer_forwards_to_active_admins_never_the_person_or_themselves(self):
+        r = self.ask()
+        for bad in ([], [self.emp.pk], [self.md.pk], [self.other.pk], ["x"]):
+            with self.subTest(bad):
+                with self.assertRaisesMessage(ValidationError, "Pick who approves it."):
+                    leave.forward(self.md, r, bad)
+        leave.forward(self.md, r, [self.gm.pk, self.boss.pk])
+        r.refresh_from_db()
+        self.assertEqual(r.status, LeaveRequest.APPROVAL)
+        self.assertEqual(set(leave.with_whom(r)), {self.gm, self.boss})
+
+    def test_the_reviewer_cannot_approve(self):
+        r = self.ask()
+        with self.assertRaises(Http404):
+            leave.approve(self.md, r)
+        r = self.forwarded(days=on("2026-12-15"))
+        with self.assertRaises(Http404):
+            leave.approve(self.md, r)
+        self.assertEqual(r.status, LeaveRequest.APPROVAL)
+
+    def test_only_the_reviewer_reviews(self):
+        r = self.ask()
+        for who in (self.gm, self.boss, self.emp, self.other):
+            with self.subTest(who.name):
+                with self.assertRaises(Http404):
+                    leave.forward(who, r, [self.gm.pk])
+                with self.assertRaises(Http404):
+                    leave.reject(who, r, "")
+
+    def test_an_approver_decides_only_on_requests_forwarded_to_them(self):
+        r = self.forwarded(to=[self.gm])
+        for fn in (leave.approve, lambda a, q: leave.reject(a, q, "")):
+            with self.assertRaises(Http404):
+                fn(self.boss, r)
+        leave.approve(self.gm, r)
+        r.refresh_from_db()
+        self.assertEqual((r.status, r.decided_by), (LeaveRequest.APPROVED, self.gm))
+        self.assertEqual(leave.balances(self.emp, 2026)["annual"].taken, 1)
+
+    def test_an_approver_rejects_with_a_reason(self):
+        r = self.forwarded()
+        leave.reject(self.gm, r, "Busy week")
+        r.refresh_from_db()
+        self.assertEqual((r.status, r.reject_reason), (LeaveRequest.REJECTED, "Busy week"))
+
+    def test_the_first_approver_settles_it_and_the_second_gets_a_clear_message(self):
+        r = self.forwarded(to=[self.gm, self.boss])
+        stale = LeaveRequest.objects.get(pk=r.pk)  # the second approver's page, opened before the first decided
+        leave.approve(self.gm, r)
+        with self.assertRaisesMessage(ValidationError, "This request was already approved by Rina Akter."):
+            leave.reject(self.boss, stale, "")
+        with self.assertRaisesMessage(ValidationError, "already approved by Rina Akter"):
+            leave.approve(self.boss, stale)
+        r.refresh_from_db()
+        self.assertEqual((r.status, r.decided_by), (LeaveRequest.APPROVED, self.gm))
+
+    def test_a_withdrawn_request_cannot_be_decided(self):
+        r = self.forwarded()
+        leave.withdraw(self.emp, r)
+        with self.assertRaisesMessage(ValidationError, "Farhan Ali withdrew this request."):
+            leave.approve(self.gm, r)
+
+    def test_nobody_decides_on_their_own_request(self):
+        User.objects.filter(pk__in=[self.md.pk, self.gm.pk]).update(logs_work=True)
+        self.gm.refresh_from_db()
+        Allowance.objects.create(user=self.gm, year=2026, annual=5)
+        r = self.ask(who=self.gm)
+        with self.assertRaisesMessage(ValidationError, "Pick who approves it."):
+            leave.forward(self.md, r, [self.gm.pk])  # never to the person who asked
+        leave.forward(self.md, r, [self.gm.pk, self.boss.pk])  # the person is dropped from the list
+        r.refresh_from_db()
+        self.assertEqual(leave.with_whom(r), [self.boss])
+        with self.assertRaises(Http404):
+            leave.approve(self.gm, r)
+
+    def test_a_new_reviewers_own_waiting_request_waits_for_them_to_pick_approvers(self):
+        """Asked before they became the reviewer: they can't reject their own, only send it to approvers."""
+        User.objects.filter(pk=self.gm.pk).update(logs_work=True)
+        self.gm.refresh_from_db()
+        Allowance.objects.create(user=self.gm, year=2026, annual=5)
+        r = self.ask(who=self.gm)
+        Workspace.objects.filter(pk=1).update(leave_reviewer=self.gm)
+        with self.assertRaises(Http404):
+            leave.reject(self.gm, r, "")
+        leave.forward(self.gm, r, [self.md.pk])
+        r.refresh_from_db()
+        self.assertEqual(leave.with_whom(r), [self.md])
+
+    def test_when_every_approver_is_deactivated_it_goes_back_to_the_reviewer(self):
+        r = self.forwarded(to=[self.gm])
+        User.objects.filter(pk=self.gm.pk).update(is_active=False)
+        self.assertEqual(leave.with_whom(r), [self.md])
+        leave.forward(self.md, r, [self.boss.pk])  # the reviewer forwards it again
+        r.refresh_from_db()
+        self.assertEqual(leave.with_whom(r), [self.boss])
+
+    def test_an_approver_who_becomes_the_reviewer_no_longer_approves(self):
+        r = self.forwarded(to=[self.gm])
+        Workspace.objects.filter(pk=1).update(leave_reviewer=self.gm)
+        with self.assertRaises(Http404):
+            leave.approve(self.gm, r)
+        self.assertEqual(leave.with_whom(r), [self.gm])  # back with them as the reviewer, to forward again
+        leave.forward(self.gm, r, [self.boss.pk])
+        r.refresh_from_db()
+        self.assertEqual(leave.with_whom(r), [self.boss])
+
+    def test_an_approver_who_is_no_longer_an_admin_cannot_decide(self):
+        r = self.forwarded(to=[self.gm, self.boss])
+        User.objects.filter(pk=self.gm.pk).update(role=User.EMPLOYEE)
+        self.gm.refresh_from_db()
+        with self.assertRaises(Http404):
+            leave.approve(self.gm, r)
+        self.assertEqual(leave.with_whom(r), [self.boss])
+
+
+class LeaveUpdates(Base):
+    """Updates go only to the people the rules name; every step is in Activity."""
+
+    def updated(self, who):
+        from core import scope
+        return [f"{a.actor.name} {a.wording(who)}" for a in scope.updates(who)]
+
+    def test_the_reviewer_hears_when_a_request_arrives(self):
+        self.ask()
+        self.assertEqual(self.updated(self.md), ["Farhan Ali asked for 1 day of annual leave, 14 Dec"])
+        for who in (self.gm, self.boss, self.emp, self.other):
+            self.assertEqual(self.updated(who), [], who.name)
+
+    def test_the_chosen_approvers_hear_when_it_is_forwarded(self):
+        r = self.ask()
+        leave.forward(self.md, r, [self.gm.pk])
+        self.assertEqual(self.updated(self.gm), ["Kamal Uddin sent Farhan Ali's leave request for 14 Dec to Rina Akter"])
+        for who in (self.boss, self.emp, self.other):
+            self.assertEqual(self.updated(who), [], who.name)
+
+    def test_the_person_hears_rejected_approved_and_cancelled(self):
+        leave.reject(self.md, self.ask(days=on("2026-12-14")), "Busy")
+        r = self.ask(days=on("2026-12-15"))
+        leave.forward(self.md, r, [self.gm.pk, self.boss.pk])
+        leave.approve(self.gm, r)
+        leave.cancel(self.boss, r)
+        self.assertEqual(self.updated(self.emp), [
+            "Walid Hasan cancelled your annual leave, 15 Dec",
+            "Rina Akter approved your annual leave, 15 Dec",
+            "Kamal Uddin rejected your leave request for 14 Dec: Busy"])
+        self.assertEqual(self.updated(self.other), [])
+
+    def test_the_other_approvers_hear_when_one_settles_it(self):
+        r = self.ask()
+        leave.forward(self.md, r, [self.gm.pk, self.boss.pk])
+        leave.approve(self.gm, r)
+        self.assertIn("Rina Akter approved Farhan Ali's annual leave, 14 Dec", self.updated(self.boss))
+        self.assertNotIn("Rina Akter approved Farhan Ali's annual leave, 14 Dec", self.updated(self.md))
+
+    def test_every_step_is_in_activity(self):
+        from core import scope
+        r = self.ask()
+        leave.forward(self.md, r, [self.gm.pk])
+        leave.reject(self.gm, r, "")
+        self.assertEqual([f"{a.actor.name} {a.wording(self.boss)}" for a in scope.feed(self.boss).filter(leave=r)], [
+            "Rina Akter rejected Farhan Ali's leave request for 14 Dec",
+            "Kamal Uddin sent Farhan Ali's leave request for 14 Dec to Rina Akter",
+            "Farhan Ali asked for 1 day of annual leave, 14 Dec"])
+
+    def test_allowance_changes_still_reach_the_person(self):
+        from core import workspace
+        workspace.set_allowances(self.boss, 2026, {f"a-{self.emp.pk}-annual": "6"})
+        self.assertEqual(self.updated(self.emp), ["Walid Hasan set your annual allowance for 2026 to 6 days"])
+
+
 class WorkspaceLeave(Base):
     def setUp(self):
         super().setUp()
@@ -292,12 +483,13 @@ class Pages(Base):
                 "part-2026-12-15": "first", **kw}
         return self.client.post("/leave/apply/", data)
 
-    def test_people_who_dont_log_work_have_no_leave_page(self):
+    def test_people_who_dont_log_work_have_no_leave_page_of_their_own(self):
         self.client.force_login(self.md)
         for url in ("/leave/", "/leave/apply/"):
             with self.subTest(url):
                 self.assertEqual(self.client.get(url).status_code, 404)
         self.assertNotContains(self.client.get("/overview/"), 'href="/leave/"')
+        self.assertContains(self.client.get("/overview/"), 'href="/leave/team/"')
 
     def test_leave_sits_after_attendance_in_the_sidebar(self):
         html = self.client.get("/leave/").content.decode()
@@ -363,6 +555,175 @@ class Pages(Base):
         mine.refresh_from_db()
         self.assertEqual(mine.status, LeaveRequest.WITHDRAWN)
         self.assertNotContains(self.client.get(f"/leave/{mine.pk}/"), "/withdraw/")
+
+
+class Deciding(Base):
+    """The request page through the real URLs: who sees which controls, and what each does."""
+
+    def page(self, who, req):
+        self.client.force_login(who)
+        return self.client.get(f"/leave/{req.pk}/")
+
+    def test_the_reviewer_forwards_or_rejects_from_the_request_page(self):
+        r = self.ask(reason="Sister's wedding")
+        page = self.page(self.md, r)
+        self.assertContains(page, f'action="/leave/{r.pk}/forward/"')
+        self.assertContains(page, f'action="/leave/{r.pk}/reject/"')
+        self.assertNotContains(page, f'action="/leave/{r.pk}/approve/"')
+        self.assertIn("Sister's wedding", text(page))
+        self.assertNotContains(page, f'name="approvers" value="{self.md.pk}"')  # never themselves
+        self.assertNotContains(page, f'name="approvers" value="{self.emp.pk}"')
+        resp = self.client.post(f"/leave/{r.pk}/forward/", {"approvers": [self.gm.pk]})
+        self.assertRedirects(resp, "/leave/team/", fetch_redirect_response=False)
+        r.refresh_from_db()
+        self.assertEqual(r.status, LeaveRequest.APPROVAL)
+
+    def test_an_approver_approves_from_the_request_page(self):
+        r = self.ask()
+        leave.forward(self.md, r, [self.gm.pk])
+        page = self.page(self.gm, r)
+        self.assertContains(page, f'action="/leave/{r.pk}/approve/"')
+        self.assertContains(page, f'action="/leave/{r.pk}/reject/"')
+        self.assertNotContains(page, f'action="/leave/{r.pk}/forward/"')
+        self.client.post(f"/leave/{r.pk}/approve/")
+        r.refresh_from_db()
+        self.assertEqual(r.status, LeaveRequest.APPROVED)
+
+    def test_the_second_approver_gets_a_clear_message(self):
+        r = self.ask()
+        leave.forward(self.md, r, [self.gm.pk, self.boss.pk])
+        leave.approve(self.gm, r)
+        self.client.force_login(self.boss)
+        resp = self.client.post(f"/leave/{r.pk}/reject/", {"reason": "No"}, follow=True)
+        self.assertContains(resp, "This request was already approved by Rina Akter.")
+        r.refresh_from_db()
+        self.assertEqual(r.status, LeaveRequest.APPROVED)
+
+    def test_a_rejection_reason_is_shown_to_the_person(self):
+        r = self.ask()
+        self.client.force_login(self.md)
+        self.client.post(f"/leave/{r.pk}/reject/", {"reason": "Audit week"})
+        self.client.force_login(self.emp)
+        self.assertContains(self.client.get("/leave/"), "Audit week")
+        self.assertContains(self.client.get(f"/leave/{r.pk}/"), "Audit week")
+
+    def test_deciders_see_the_balance_and_the_persons_other_leave_that_week(self):
+        theirs = self.ask(kind="sick", days=on("2026-12-13"))
+        r = self.ask(days=on("2026-12-15"))
+        page = text(self.page(self.md, r))
+        self.assertIn("Their balance", page)
+        self.assertIn("4 of 5 left", page)  # annual: this request waits on it
+        self.assertIn("Their other leave that week", page)
+        self.assertIn("13 Dec", page)
+        self.assertIn("Sick leave", page)
+        self.assertEqual(theirs.status, LeaveRequest.REVIEW)
+
+    def test_other_admins_open_the_request_without_its_reason_or_files(self):
+        r = self.ask(reason="Hospital")
+        page = self.page(self.gm, r)
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, "Hospital")
+        for verb in ("forward", "reject", "approve"):
+            self.assertNotContains(page, f"/{verb}/")
+            self.assertEqual(self.client.post(f"/leave/{r.pk}/{verb}/", {"approvers": [self.boss.pk]}).status_code, 404)
+        r.refresh_from_db()
+        self.assertEqual(r.status, LeaveRequest.REVIEW)
+
+    def test_admins_cancel_approved_leave_that_has_started(self):
+        r = self.ask(days=on("2026-12-03"))
+        leave.forward(self.md, r, [self.gm.pk])
+        leave.approve(self.gm, r)
+        page = self.page(self.boss, r)
+        self.assertContains(page, f'action="/leave/{r.pk}/cancel/"')
+        self.client.post(f"/leave/{r.pk}/cancel/")
+        r.refresh_from_db()
+        self.assertEqual(r.status, LeaveRequest.CANCELLED)
+
+    def test_employees_get_not_found_for_review_and_approval(self):
+        r = self.ask(who=self.other)
+        self.client.force_login(self.emp)
+        for verb in ("forward", "reject", "approve"):
+            with self.subTest(verb):
+                self.assertEqual(self.client.post(f"/leave/{r.pk}/{verb}/", {"approvers": [self.gm.pk]}).status_code, 404)
+        mine = self.ask()
+        for verb in ("forward", "reject", "approve"):
+            with self.subTest(f"own {verb}"):
+                self.assertEqual(self.client.post(f"/leave/{mine.pk}/{verb}/", {"approvers": [self.gm.pk]}).status_code,
+                                 404)
+
+
+class AdminsLeave(Base):
+    """The admins' Leave page: waiting on them, everyone's month, balances, and each person's year."""
+
+    def get(self, who, url="/leave/team/"):
+        self.client.force_login(who)
+        return self.client.get(url)
+
+    def test_employees_get_not_found_for_the_calendar_and_balances(self):
+        self.client.force_login(self.emp)
+        for url in ("/leave/team/", "/leave/team/?m=2026-12", f"/leave/team/{self.other.pk}/"):
+            with self.subTest(url):
+                self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_requests_waiting_on_you_come_first(self):
+        r = self.ask()
+        page = self.get(self.md).content.decode()
+        self.assertIn("Waiting on you", page)
+        self.assertLess(page.index("Waiting on you"), page.index("Balances"))
+        self.assertIn(f'href="/leave/{r.pk}/"', page)
+        self.assertNotIn(f'href="/leave/{r.pk}/"', self.get(self.gm).content.decode().split("Balances")[0])
+        leave.forward(self.md, r, [self.gm.pk])
+        self.assertIn(f'href="/leave/{r.pk}/"', self.get(self.gm).content.decode().split("Balances")[0])
+
+    def test_the_month_names_everyone_on_leave_with_half_days_and_waiting_marked(self):
+        r = self.ask(days={"2026-12-14": "full", "2026-12-15": "first"})
+        leave.forward(self.md, r, [self.gm.pk])
+        leave.approve(self.gm, r)
+        self.ask(who=self.other, days=on("2026-12-17"))
+        page = text(self.get(self.boss, "/leave/team/?m=2026-12"))
+        self.assertIn("Farhan Ali, full day, approved", page)
+        self.assertIn("Farhan Ali, first half, approved", page)
+        self.assertIn("Nadia Rahman, full day, waiting", page)
+
+    def test_deactivated_people_show_in_past_months_they_had_leave(self):
+        r = self.ask(days=on("2026-11-02"))
+        leave.forward(self.md, r, [self.gm.pk])
+        leave.approve(self.gm, r)
+        User.objects.filter(pk=self.emp.pk).update(is_active=False)
+        page = text(self.get(self.boss, "/leave/team/?m=2026-11"))
+        self.assertIn("Farhan Ali, full day, approved", page)
+
+    def test_balances_have_a_row_per_person_who_logs_work(self):
+        r = self.ask(days=on("2026-12-14", "2026-12-15"))
+        leave.forward(self.md, r, [self.gm.pk])
+        leave.approve(self.gm, r)
+        page = self.get(self.md).content.decode()
+        rows = page[page.index("Balances"):]
+        for p in (self.emp, self.other, self.boss):
+            self.assertIn(f'href="/leave/team/{p.pk}/"', rows)
+        self.assertNotIn(f'href="/leave/team/{self.gm.pk}/"', rows)  # logs no work
+        self.assertIn("2<small> / 5</small>", rows)  # Farhan's annual: used of allowance
+
+    def test_a_row_opens_that_persons_year_read_only(self):
+        r = self.ask(days=on("2026-12-14"))
+        page = self.get(self.gm, f"/leave/team/{self.emp.pk}/")
+        self.assertContains(page, "Farhan Ali")
+        self.assertContains(page, f'href="/leave/{r.pk}/"')
+        self.assertNotContains(page, "/leave/apply/")
+        self.assertEqual(self.client.get(f"/leave/team/{self.gm.pk}/").status_code, 404)  # logs no work, no leave
+
+    def test_admins_reach_it_from_the_sidebar_with_a_waiting_count(self):
+        self.ask()
+        page = self.get(self.md, "/overview/").content.decode()
+        nav = page[page.index('class="nav"'):page.index("</nav>")]
+        self.assertIn('href="/leave/team/"', nav)
+        self.assertRegex(nav, r'href="/leave/team/".*?<span class="bd">1</span>')
+
+    def test_admins_who_log_work_reach_their_own_leave(self):
+        page = self.get(self.boss)
+        self.assertContains(page, 'href="/leave/"')
+        own = self.client.get("/leave/")
+        self.assertContains(own, 'href="/leave/team/"')
 
 
 class Files(Base):
@@ -440,9 +801,9 @@ class Feed(Base):
         self.assertEqual(a.wording(self.emp), "asked for 1 day of annual leave, 14 Dec")
         self.client.force_login(self.emp)
         self.assertRedirects(self.client.get(f"/feed/{a.pk}/"), f"/leave/{req.pk}/", fetch_redirect_response=False)
-        self.client.force_login(self.gm)  # an admin who is neither reviewer nor approver reads it, but can't open it
+        self.client.force_login(self.gm)  # an admin who is neither reviewer nor approver opens it, without its reason
         self.assertContains(self.client.get("/overview/?tab=all"), "asked for 1 day of annual leave")
-        self.assertEqual(self.client.get(f"/feed/{a.pk}/").status_code, 404)
+        self.assertRedirects(self.client.get(f"/feed/{a.pk}/"), f"/leave/{req.pk}/", fetch_redirect_response=False)
 
     def test_the_feed_never_says_what_other_leave_is_for(self):
         from core.models import Activity

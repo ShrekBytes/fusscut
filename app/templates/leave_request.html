@@ -8,9 +8,15 @@
 <article class="tp-main">
 <section class="tp-sec" aria-labelledby="lrd-h"><h2 class="sh" id="lrd-h">Days<span>{{ r.n|days }}</span></h2>
 <ul class="lrdays">{% for d in r.day_list %}<li><span class="dtile s {{ d.day|daycls }}"><b>{{ d.day|date:"d" }}</b><span>{{ d.day|date:"M" }}</span></span><span><b>{{ d.day|date:"l" }}</b><small>{{ d.get_part_display }}</small></span></li>{% endfor %}</ul></section>
-<section class="tp-sec" aria-labelledby="lrr-h"><h2 class="sh" id="lrr-h">Reason</h2><p class="tp-brief">{{ r.reason|linebreaksbr }}</p></section>
+{% if read %}<section class="tp-sec" aria-labelledby="lrr-h"><h2 class="sh" id="lrr-h">Reason</h2><p class="tp-brief">{{ r.reason|linebreaksbr }}</p></section>
 <section class="tp-sec" aria-labelledby="lrf-h"><h2 class="sh" id="lrf-h">Files{% if files %}<span>{{ files|length }}</span>{% endif %}</h2>
 {% if files %}<ul class="lrfiles">{% for f in files %}<li><a class="lnk" href="/leave/files/{{ f.pk }}/" target="_blank" rel="noopener">{{ f.name }}</a><small>{{ f.size|filesizeformat }}</small></li>{% endfor %}</ul>{% else %}<p class="tp-brief none">No files.</p>{% endif %}</section>
+{% else %}<p class="lockline lrpriv">{% ic 'lock' 16 %}Only {{ r.user.name }}, the reviewer and the approvers it went to read the reason and files.</p>{% endif %}
+{% if balance %}<section class="tp-sec" aria-labelledby="lrb-h"><h2 class="sh" id="lrb-h">Their balance<span>{{ balance.year }}</span></h2>
+<ul class="lrbal">{% for b in balance.kinds %}<li{% if b.kind == r.kind %} class="this"{% endif %}><span>{{ b.label }}</span><b>{{ b.left|days }}<small> of {{ b.total|days }} left</small></b></li>{% endfor %}<li{% if r.kind == 'other' %} class="this"{% endif %}><span>Other</span><b>{{ balance.other.taken|days }}<small> taken</small></b></li></ul></section>
+<section class="tp-sec" aria-labelledby="lrw-h"><h2 class="sh" id="lrw-h">Their other leave that week{% if week %}<span>{{ week|length }}</span>{% endif %}</h2>
+{% if week %}<ul class="lrweek">{% for w in week %}<li><a class="lnk" href="/leave/{{ w.pk }}/">{{ w.span }}</a><span>{{ w.label }} · {{ w.n|days }} day{% if w.n > 1 %}s{% endif %}</span><span class="lvl-s">{{ w.state }}</span></li>{% endfor %}</ul>
+{% else %}<p class="tp-brief none">None.</p>{% endif %}</section>{% endif %}
 </article>
 
 <aside class="rail"><section class="card tp-side" aria-label="Request details">
@@ -22,6 +28,13 @@
 <div class="prop"><span class="pf-l">Days</span><span class="pf-v">{{ r.n|days }}</span></div>
 {% if r.decided %}<div class="prop"><span class="pf-l">{{ r.state }}</span><span class="pf-v">{{ r.decided|at }}</span></div>{% endif %}
 </div>
+{% if may_approve or may_reject or may_forward %}<div class="lrdec">
+{% if may_approve %}<form method="post" action="/leave/{{ r.pk }}/approve/">{% csrf_token %}<button class="btn">Approve</button></form>{% endif %}
+{% if may_forward %}<form class="lrfwd" method="post" action="/leave/{{ r.pk }}/forward/">{% csrf_token %}<fieldset><legend>{% if own %}Pick who approves it{% else %}Send to approvers{% endif %}</legend>
+{% if forward_to %}<div class="lrppl">{% for p in forward_to %}<label class="chk"><input type="checkbox" name="approvers" value="{{ p.pk }}">{% av p 'xs' %}{{ p.name }}</label>{% endfor %}</div>{% else %}<p class="hint">There is no other active admin to send it to.</p>{% endif %}</fieldset>
+{% if forward_to %}<button class="btn">Send</button>{% endif %}</form>{% endif %}
+{% if may_reject %}<form class="lrrej" method="post" action="/leave/{{ r.pk }}/reject/" data-confirm="Reject this request? {{ r.user.name }} is told, with your reason if you gave one." data-ok="Reject" data-danger>{% csrf_token %}<label for="lr-why">Reason <span class="opt">optional, {{ r.user.name }} reads it</span></label><textarea id="lr-why" name="reason" rows="2" maxlength="2000"></textarea><button class="btn ghost danger">Reject</button></form>{% endif %}
+</div>{% endif %}
 {% if may_withdraw %}<form class="tp-del" method="post" action="/leave/{{ r.pk }}/withdraw/" data-confirm="Withdraw this request? Its days are free again. To change it, send a new one." data-ok="Withdraw" data-danger>{% csrf_token %}<button class="btn ghost sm danger">Withdraw request</button></form>
 {% elif may_cancel %}<form class="tp-del" method="post" action="/leave/{{ r.pk }}/cancel/" data-confirm="Cancel this leave? The days go back to {% if own %}your{% else %}{{ r.user.name }}'s{% endif %} balance." data-ok="Cancel leave" data-danger>{% csrf_token %}<button class="btn ghost sm danger">Cancel leave</button></form>
 {% elif own and r.status == 'approved' %}<p class="lockline">{% ic 'lock' 16 %}This leave has started. Ask an admin to cancel it.</p>{% endif %}

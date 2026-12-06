@@ -187,3 +187,5 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   holidays. Employees never see anyone else's leave (server-enforced, tested).
 - Admins: requests waiting on them (all waiting requests for the reviewer), each showing the person's balance
   and their other leave that week; a calendar of everyone's approved leave; everyone's balances.
+  Any admin opens a request's page (days, type, status, and Cancel once it is approved), but only the person,
+  the reviewer and the approvers it went to read its reason and files.

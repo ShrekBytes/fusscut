@@ -5,7 +5,7 @@ Only working days count: weekends and holidays can't be picked, and a half day c
 type is its allowance for the calendar year of the day, less what is approved and what is waiting. Other leave has no
 limit and never touches a balance. Requests are never edited."""
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import PurePath
 
@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from . import pictures, rules, scope
 from .models import (ALLOWED_KINDS, COMMENT_MAX, LEAVE_KINDS, TOO_LONG, Activity, Allowance, LeaveDay, LeaveFile,
-                     LeaveRequest)
+                     LeaveRequest, lit)
 
 HALF, ONE, ZERO = Decimal("0.5"), Decimal("1"), Decimal("0")
 PARTS = dict(LeaveDay.PARTS)
@@ -225,8 +225,10 @@ def read_files(files):
 
 # ---------- changes ----------
 
-def _log(actor, req, text):
-    Activity.objects.create(actor=actor, subject=req.user, kind=Activity.LEAVE, text=text[:300], leave=req)
+def _log(actor, req, text, notify=()):
+    """Every step is in Activity; it is an Update only for `notify` (never the actor)."""
+    a = Activity.objects.create(actor=actor, subject=req.user, kind=Activity.LEAVE, text=text[:300], leave=req)
+    a.notify.set([p for p in notify if p.pk != actor.pk])
 
 
 def _text(v, empty, limit=COMMENT_MAX):
@@ -268,7 +270,7 @@ def apply(actor, *, kind, days, reason, other_what="", files=(), approvers=()):
     LeaveFile.objects.bulk_create(LeaveFile(request=req, name=n, content_type=c, size=len(b), data=b)
                                   for n, c, b in kept)
     _log(actor, req, f"asked for {days_word(q.total)} of {kind_label(req.kind).lower()}, "
-                     f"{span([d for d, _ in picked])}")
+                     f"{span([d for d, _ in picked])}", notify=chosen or [rv])
     return req
 
 
@@ -313,17 +315,161 @@ def cancel(actor, req):
     LeaveRequest.objects.filter(pk=req.pk).update(status=LeaveRequest.CANCELLED, decided_by=actor,
                                                   decided=timezone.now())
     req.refresh_from_db()
-    _log(actor, req, f"cancelled {{whose}} {kind_label(req.kind).lower()}, {span(_days_of(req))}")
+    _log(actor, req, f"cancelled {{whose}} {kind_label(req.kind).lower()}, {span(_days_of(req))}", notify=[req.user])
+
+
+# ---------- review and approval ----------
+
+def approvers_now(req):
+    """The approvers a request went to who are still active admins, never the person who asked nor whoever is the
+    reviewer now (the reviewer never approves)."""
+    rv = reviewer()
+    return [a for a in req.approvers.all() if a.is_active and a.is_admin and a.pk != req.user_id and a != rv]
+
+
+def reviewing(req):
+    """Is the request with the reviewer? Waiting for review, or forwarded to approvers of whom none is still an
+    active admin: then it is back with the reviewer."""
+    return req.status == LeaveRequest.REVIEW or (req.status == LeaveRequest.APPROVAL and not approvers_now(req))
 
 
 def with_whom(req):
-    """Who a waiting request is with: the reviewer, or the approvers it went to who are still active admins (back
-    with the reviewer if none is)."""
-    if req.status == LeaveRequest.APPROVAL:
-        now = [a for a in req.approvers.all() if a.is_active and a.is_admin]
-        if now:
-            return now
-    if req.status in LeaveRequest.WAITING:
+    """Who a waiting request is with: the reviewer (whoever it is now), or the approvers it went to."""
+    if req.status not in LeaveRequest.WAITING:
+        return []
+    if reviewing(req):
         rv = reviewer()
         return [rv] if rv else []
-    return []
+    return approvers_now(req)
+
+
+def may_forward(actor, req):
+    """The reviewer sends a request with them to approvers, their own too (then picking approvers is all they do)."""
+    return reviewing(req) and reviewer() == actor
+
+
+def may_reject(actor, req):
+    """Whoever it is with, never on their own request."""
+    return req.user_id != actor.pk and req.status in LeaveRequest.WAITING and actor in with_whom(req)
+
+
+def may_approve(actor, req):
+    """Only an approver it was forwarded to. The reviewer never approves."""
+    return req.status == LeaveRequest.APPROVAL and actor in approvers_now(req)
+
+
+def forward_to(actor, req):
+    """Who the reviewer may forward a request to: active admins other than themselves and the person who asked."""
+    return scope.admins().exclude(pk__in=[actor.pk, req.user_id])
+
+
+def names(people):
+    """'Rina Akter', 'Rina Akter and Walid Hasan', 'A, B and C'."""
+    ns = [p.name for p in people]
+    return ", ".join(ns[:-1]) + " and " + ns[-1] if len(ns) > 1 else ns[0]
+
+
+def _current(pk):
+    return LeaveRequest.objects.select_related("user", "decided_by").get(pk=pk)
+
+
+def settled(req, actor):
+    """Why a request can't be decided any more, in a sentence."""
+    by = "you" if req.decided_by_id == actor.pk else req.decided_by.name if req.decided_by else "someone"
+    if req.status == LeaveRequest.WITHDRAWN:
+        return f"{'You' if req.user_id == actor.pk else req.user.name} withdrew this request."
+    if req.status == LeaveRequest.CANCELLED:
+        return f"This leave was already cancelled by {by}."
+    return f"This request was already {req.get_status_display().lower()} by {by}."
+
+
+def _fresh(actor, req, may):
+    """The request as it is now, if `actor` may still `may` it. A request that has been settled meanwhile says so;
+    one the actor never could decide on is not found."""
+    if not actor.is_authenticated or not actor.is_admin:
+        raise Http404
+    now = _current(req.pk)
+    if now.status not in LeaveRequest.WAITING:
+        raise ValidationError(settled(now, actor))
+    if not may(actor, now):
+        raise Http404
+    return now
+
+
+def _move(actor, now, status, **fields):
+    """Change a waiting request only if nobody changed it since `now` was read: the first decision wins."""
+    if LeaveRequest.objects.filter(pk=now.pk, status=now.status).update(status=status, **fields) == 0:
+        raise ValidationError(settled(_current(now.pk), actor))
+
+
+@transaction.atomic
+def forward(actor, req, approvers):
+    """The reviewer sends a request to one or more active admins, never the person who asked or themselves."""
+    now = _fresh(actor, req, may_forward)
+    ids = {str(a) for a in approvers}
+    chosen = [a for a in forward_to(actor, now) if str(a.pk) in ids]
+    if not chosen:
+        raise ValidationError("Pick who approves it.")
+    _move(actor, now, LeaveRequest.APPROVAL)
+    now.approvers.set(chosen)
+    _log(actor, now, f"sent {{whose}} leave request for {span(_days_of(now))} to {lit(names(chosen))}", notify=chosen)
+    req.refresh_from_db()
+
+
+@transaction.atomic
+def reject(actor, req, reason=""):
+    """The reviewer or an approver says no, with an optional reason the person reads. That ends it."""
+    now = _fresh(actor, req, may_reject)
+    reason = (reason or "").strip()
+    if len(reason) > COMMENT_MAX:
+        raise ValidationError(TOO_LONG)
+    others = [a for a in approvers_now(now) if a != actor] if not reviewing(now) else []
+    _move(actor, now, LeaveRequest.REJECTED, decided_by=actor, decided=timezone.now(), reject_reason=reason)
+    _log(actor, now, f"rejected {{whose}} leave request for {span(_days_of(now))}" + (f": {lit(reason)}" if reason else ""),
+         notify=[now.user, *others])
+    req.refresh_from_db()
+
+
+@transaction.atomic
+def approve(actor, req):
+    """The first approver to approve settles it; the other approvers and the person are told."""
+    now = _fresh(actor, req, may_approve)
+    others = [a for a in approvers_now(now) if a != actor]
+    _move(actor, now, LeaveRequest.APPROVED, decided_by=actor, decided=timezone.now())
+    _log(actor, now, f"approved {{whose}} {kind_label(now.kind).lower()}, {span(_days_of(now))}",
+         notify=[now.user, *others])
+    req.refresh_from_db()
+
+
+# ---------- what the admins see ----------
+
+def waiting_on(viewer):
+    """The requests waiting on `viewer`: for the reviewer every one with them, for an approver those forwarded to
+    them. People who have been deactivated are no longer waited on. Oldest first."""
+    reqs = (scope.leave_requests(viewer).filter(status__in=LeaveRequest.WAITING, user__is_active=True)
+            .select_related("user", "decided_by").prefetch_related("approvers", "days").order_by("created"))
+    return [r for r in reqs if viewer in with_whom(r)]
+
+
+def everyones_days(viewer, first, last):
+    """Everyone's waiting and approved days of leave in [first, last], by day then name. Someone who has left is
+    on leave only up to today."""
+    days = (LeaveDay.objects.filter(request__in=scope.leave_requests(viewer), day__range=(first, last),
+                                    request__status__in=LeaveRequest.HOLDS)
+            .select_related("request__user").order_by("day", "request__user__name"))
+    return [d for d in days if d.request.user.is_active or d.day <= rules.today()]
+
+
+def week_of(day):
+    """The office week a day falls in, as (first, last)."""
+    first = day - timedelta(days=(day.weekday() - rules.office().first) % 7)
+    return first, first + timedelta(days=6)
+
+
+def leave_that_week(req):
+    """The person's other waiting and approved leave in the weeks the request touches."""
+    days = _days_of(req)
+    first, last = week_of(days[0])[0], week_of(days[-1])[1]
+    return (LeaveRequest.objects.filter(user_id=req.user_id, status__in=LeaveRequest.HOLDS,
+                                        days__day__range=(first, last))
+            .exclude(pk=req.pk).distinct().select_related("decided_by").prefetch_related("days", "approvers"))

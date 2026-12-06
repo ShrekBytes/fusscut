@@ -13,7 +13,7 @@ from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
-from . import rules, scope
+from . import leave, rules, scope
 from . import attendance as att
 from .models import COMMENT_MAX, TOO_LONG, Activity, Attendance, DayNote, Entry, EntryComment
 from .overview import FILTERS, RollCall, open_tasks
@@ -254,6 +254,7 @@ def side_ctx(user):
     if user.is_admin:
         ctx["updates_unread"] = scope.updates(user).exclude(read_by=user).count()
         ctx["open_all"] = scope.tasks(user).exclude(status="done").count()
+        ctx["leave_waiting"] = len(leave.waiting_on(user))
     else:
         ctx["feed"] = feed_ctx(user)
     return ctx

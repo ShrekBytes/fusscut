@@ -51,12 +51,13 @@ class TabBar(Base):
         self.assertEqual(tab_bar(r), ["/my-day/", "/my-tasks/", "/attendance/", "/leave/", "/updates/"])
         self.assertNotIn("/workspace/", r.content.decode())
 
-    def test_admins_who_log_work_reach_leave_from_the_top_bar(self):
-        """Their five tabs are full, so Leave sits beside Workspace, as Workspace does."""
-        self.client.force_login(self.boss)
-        self.assertRegex(top_bar(self.client.get("/my-day/")), r'<a class="tbw" href="/leave/"[^>]*aria-label="Leave"')
-        self.client.force_login(self.md)  # logs no work: no Leave
-        self.assertNotIn('href="/leave/"', top_bar(self.client.get("/overview/")))
+    def test_admins_reach_leave_from_the_top_bar(self):
+        """Their five tabs are full, so Leave sits beside Workspace, as Workspace does: everyone's leave."""
+        for who in (self.boss, self.md):
+            with self.subTest(who.name):
+                self.client.force_login(who)
+                self.assertRegex(top_bar(self.client.get("/attendance/")),
+                                 r'<a class="tbw" href="/leave/team/"[^>]*aria-label="Leave"')
 
 
 class ShortcutsList(Base):
