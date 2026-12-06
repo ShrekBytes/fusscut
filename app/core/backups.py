@@ -1,4 +1,4 @@
-"""What the backup and restore commands share: opening a copy read-only, and checking it is a sound portal database."""
+"""What the backup and restore commands share: opening a copy read-only, and checking it is a sound Fusscut database."""
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -9,7 +9,7 @@ def open_read_only(path):
 
 
 def is_sound_backup(path):
-    """Whether path is an undamaged Office Portal database."""
+    """Whether path is an undamaged Fusscut database."""
     try:
         with closing(open_read_only(path)) as db:
             return bool(db.execute("pragma integrity_check").fetchone()[0] == "ok"

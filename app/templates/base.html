@@ -8,7 +8,7 @@
 {% if logo %}<link rel="icon" type="image/png" href="{% logo_inline logo %}">
 {% else %}<link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
 {% endif %}<link rel="stylesheet" href="{% static 'css/app.css' %}">
-<script>try{const w=+localStorage.getItem('officeportal.sideW');if(w)document.documentElement.style.setProperty('--side-w',Math.max(200,Math.min(420,w))+'px')}catch(_){}</script>
+<script>try{const w=+localStorage.getItem('fusscut.sideW');if(w)document.documentElement.style.setProperty('--side-w',Math.max(200,Math.min(420,w))+'px')}catch(_){}</script>
 <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
 <script src="{% static 'js/app.js' %}" defer></script>
 </head>

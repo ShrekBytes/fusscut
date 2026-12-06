@@ -1,4 +1,4 @@
-# Office Portal: one install per office. See README.md for setup, HTTPS, upgrades and backups.
+# Fusscut: one install per office. See README.md for setup, HTTPS, upgrades and backups.
 FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_ROOT_USER_ACTION=ignore \
     PORTAL_DEBUG=0 \
-    PORTAL_DB=/data/portal.sqlite3 \
+    PORTAL_DB=/data/fusscut.sqlite3 \
     PORT=8000
 
 WORKDIR /app

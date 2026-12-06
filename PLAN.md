@@ -1,4 +1,4 @@
-# Office Portal plan
+# Fusscut plan
 
 Internal work log, task and attendance app for an office, replacing a shared spreadsheet. Self-hosted: each
 office runs its own install with its own database, and nothing about one office is in the code (see "Office
@@ -7,7 +7,7 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 
 ## Basics
 
-- People: one super admin (the IT person who sets the portal up), admins (say, the managing director and a
+- People: one super admin (the IT person who sets Fusscut up), admins (say, the managing director and a
   manager) and employees; built for a small office, readable at about ten people who log work. One employee is a manager; the designation gives no extra access.
 - Roles:
   - **Employee**: sees and changes only their own work.

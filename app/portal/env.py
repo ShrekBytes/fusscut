@@ -14,7 +14,7 @@ class Server:
     secret_key: str
     hosts: list[str]
     origins: list[str]
-    db: str | None  # the SQLite file; None keeps app/data/portal.sqlite3
+    db: str | None  # the SQLite file; None keeps app/data/fusscut.sqlite3
     https: bool  # served through an HTTPS proxy (every origin https://), not plain HTTP on the office network
 
 

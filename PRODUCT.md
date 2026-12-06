@@ -10,13 +10,13 @@ web
 
 - **Employees** (a small office, up to about ten; one may be a manager): log what they worked on through the day, keep their own tasks moving, and type their office in and out times. They work at office computers; phones are a fallback.
 - **Admins** (say, the managing director and a manager): read everyone's work, comment, assign tasks and check attendance. They use office computers too.
-- **Super admin** (the IT person who runs the server): sets the portal up, adds people, grants admin rights and keeps the Workspace settings. Also logs their own work.
+- **Super admin** (the IT person who runs the server): sets Fusscut up, adds people, grants admin rights and keeps the Workspace settings. Also logs their own work.
 
 Terms are defined in `GLOSSARY.md`.
 
 ## Product Purpose
 
-Office Portal is the office's own work log, task list and attendance record. It replaces a shared spreadsheet in which everyone could see everyone else's work.
+Fusscut is the office's own work log, task list and attendance record. It replaces a shared spreadsheet in which everyone could see everyone else's work.
 
 Success, a few months after launch:
 - Everyone logs their work daily, because entering it is quick.
@@ -47,7 +47,7 @@ A small, private, self-hosted record that follows each office's own rules (its w
 
 ## Brand Commitments
 
-- Name: **Office Portal** for now (earlier working name "Daybook", retired); the public name is chosen before publishing. Each install shows its own office's name.
+- Name: **Fusscut** (earlier names "Daybook" and "Office Portal", retired). Each install shows its own office's name.
 - No logo or brand assets yet.
 
 ## Evidence on Hand

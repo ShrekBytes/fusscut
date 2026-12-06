@@ -1,4 +1,4 @@
-"""Office Portal settings. Everything about one office lives in its Workspace; only the server is set here."""
+"""Fusscut settings. Everything about one office lives in its Workspace; only the server is set here."""
 import os
 from pathlib import Path
 
@@ -57,7 +57,7 @@ WSGI_APPLICATION = "portal.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": SERVER.db or BASE_DIR / "data" / "portal.sqlite3",
+        "NAME": SERVER.db or BASE_DIR / "data" / "fusscut.sqlite3",
         "OPTIONS": {"init_command": "PRAGMA journal_mode=WAL;"},
     }
 }

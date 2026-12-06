@@ -1,4 +1,4 @@
-# Office Portal
+# Fusscut
 
 Django + htmx. Built so far: My day, Overview (the admins' roll call for a day, with Updates and Activity), Team log (admins read anyone's day, comment and unlock), Attendance (your own month; admins Everyone and anyone's month), Tasks and My tasks (with each task's own page, the New task composer and CSV export in Workspace), Updates, Workspace (the super admin's people, roles and settings; other admins see only its People list) and Profile (details, photo, change password).
 
@@ -16,7 +16,7 @@ The sample data (`seed`) is a "Sample Office" with a Friday and Saturday weekend
 
 New install (empty database): `manage.py migrate`, then `manage.py superadmin create --email it@example.com --name "Full Name" --office "Your Office" --time-zone Europe/London` (`--office` and `--time-zone` are optional; a new install assumes UTC, a Saturday and Sunday weekend and weeks from Monday until the super admin sets them in Workspace). It prints a temporary password; the super admin picks their own at first sign-in. A lost super admin password: `manage.py superadmin reset`. It refuses to make a second super admin; hand the role over in Workspace instead.
 
-Open http://127.0.0.1:8765 and sign in with password `officeportal` as `farhan@company.example` (employee; also nadia@, tanvir@), `walid@company.example` (super admin, logs work) or `kamal@company.example` (admin, does not log work, so lands on the Overview).
+Open http://127.0.0.1:8765 and sign in with password `fusscut` as `farhan@company.example` (employee; also nadia@, tanvir@), `walid@company.example` (super admin, logs work) or `kamal@company.example` (admin, does not log work, so lands on the Overview).
 
 - `core/scope.py`: the only place that decides who sees or changes what, including who may open admin pages and Workspace. Views never query models directly.
 - `core/workspace.py`: every super admin action (people, roles, handover, settings, holidays). Each checks `scope.require_super_admin` first, so anyone else gets 404. Other admins may read the active people (`workspace.people`), with no actions or settings.

@@ -1,4 +1,4 @@
-# Office Portal
+# Fusscut
 
 Internal work log, task and attendance app. Scope and decisions: `PLAN.md`. Terms: `GLOSSARY.md`. Product context: `PRODUCT.md`. Visual system: `DESIGN.md` (follow it for every UI change). Design prototype: `prototype/index.html`. App: `app/` (Django + htmx, see `app/README.md`).
 

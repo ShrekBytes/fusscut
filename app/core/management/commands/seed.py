@@ -11,7 +11,7 @@ from core import rules
 from core.models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Task, TaskComment, User,
                          Workspace)
 
-PASSWORD = "officeportal"
+PASSWORD = "fusscut"
 SAMPLE_OFFICE = {"office_name": "Sample Office", "time_zone": "Asia/Dhaka", "weekend": "4,5", "week_start": 6}
 
 
@@ -131,7 +131,7 @@ class Command(BaseCommand):
         P(farhan, today, "13:00", "14:20", "Prepared samples and price sheet for tomorrow's showroom visit")
         P(farhan, today, "13:30", "14:00", "Answered customer WhatsApp questions about delivery dates")
         P(farhan, today, "14:20", "15:05", "Drafted the quote for Rahim Textiles", "T-22")
-        P(walid, y, "10:00", "12:30", "Set up Office Portal on the office server")
+        P(walid, y, "10:00", "12:30", "Set up Fusscut on the office server")
         P(walid, today, "09:30", "11:00", "ERPNext backup check and server updates")
         P(nadia, today, "09:20", "09:40", "Morning check-in with Farhan and Tanvir")
         P(nadia, today, "09:40", "11:10", "Price list: updated margins sheet with new carton costs", "T-17")

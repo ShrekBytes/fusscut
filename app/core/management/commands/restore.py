@@ -1,10 +1,10 @@
-"""Replace all of the portal's data with a backup made by `manage.py backup`. Stop the portal first.
+"""Replace all of Fusscut's data with a backup made by `manage.py backup`. Stop Fusscut first.
 
-    manage.py restore /path/portal-2026-12-01.sqlite3 --yes
-    manage.py restore --yes < portal-2026-12-01.sqlite3      # no path, or -, reads the backup from standard input
+    manage.py restore /path/fusscut-2026-12-01.sqlite3 --yes
+    manage.py restore --yes < fusscut-2026-12-01.sqlite3      # no path, or -, reads the backup from standard input
 
 The backup is checked before anything is replaced. A backup from an older version is brought up to date by
-the migrations the portal runs when it starts.
+the migrations Fusscut runs when it starts.
 """
 import shutil
 import sys
@@ -19,7 +19,7 @@ from core.backups import is_sound_backup, open_read_only
 
 
 class Command(BaseCommand):
-    help = "Replace all data with a backup (stop the portal first)."
+    help = "Replace all data with a backup (stop Fusscut first)."
 
     def add_arguments(self, parser):
         parser.add_argument("path", nargs="?", default="-", help="The backup file (- for standard input)")
@@ -32,14 +32,14 @@ class Command(BaseCommand):
             source, name = Path(path), path
             if path == "-":
                 name = "The backup on standard input"
-                source = Path(tmp) / "portal.sqlite3"
+                source = Path(tmp) / "fusscut.sqlite3"
                 with open(source, "wb") as f:
                     shutil.copyfileobj(sys.stdin.buffer, f)
             elif not source.is_file():
                 raise CommandError(f"There is no file {path}. Nothing was replaced.")
             if not is_sound_backup(source):
-                raise CommandError(f"{name} is not an Office Portal backup, or it is damaged. Nothing was replaced.")
+                raise CommandError(f"{name} is not a Fusscut backup, or it is damaged. Nothing was replaced.")
             connection.ensure_connection()
             with closing(open_read_only(source)) as src:
                 src.backup(connection.connection)
-        self.stdout.write("Restored. Start the portal again.")
+        self.stdout.write("Restored. Start Fusscut again.")

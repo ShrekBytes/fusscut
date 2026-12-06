@@ -23,7 +23,7 @@ class Defaults(TestCase):
                          ("", "UTC", frozenset({5, 6}), 0))  # Saturday and Sunday off, weeks from Monday
 
     def test_the_product_name_stands_in_until_the_office_has_one(self):
-        self.assertContains(self.client.get("/sign-in/"), "<title>Sign in · Office Portal</title>", html=False)
+        self.assertContains(self.client.get("/sign-in/"), "<title>Sign in · Fusscut</title>", html=False)
 
 
 class Calendar(TestCase):

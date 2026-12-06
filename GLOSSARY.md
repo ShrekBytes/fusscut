@@ -1,4 +1,4 @@
-# Office Portal
+# Fusscut
 
 The office's own work log, task list and attendance record, replacing a shared Google Sheet. Privacy between people is the reason it exists.
 
