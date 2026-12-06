@@ -210,6 +210,7 @@ class Workspace(models.Model):
     lock_days = models.PositiveSmallIntegerField(default=7)  # 1, 2, 3 working days; 7 or 31 calendar days; 9999 never
     office_start = models.PositiveSmallIntegerField(default=540)
     grace = models.PositiveSmallIntegerField(default=15)
+    absent_at = models.PositiveSmallIntegerField(default=660)  # today, nobody in by this time is absent
     h12 = models.BooleanField(default=True)
     logo_v = models.CharField(max_length=12, blank=True)  # a hash of the logo, "" without one: its address
     # the admin who checks leave requests first; until there is one, leave requests are off

@@ -11,25 +11,30 @@ from urllib.parse import urlencode
 
 from django.http import Http404
 
-from . import rules, scope
+from . import leave, rules, scope
 from .models import Workspace
 
-FILTERS = {"in": "In office", "late": "Late", "absent": "Absent", "all": "All days"}
+FILTERS = {"in": "In office", "late": "Late", "leave": "On leave", "absent": "Absent", "all": "All days"}
 EMPTY = {"in": "Not in the office yet this month.", "late": "No late days this month.",
-         "absent": "No absent days this month.", "all": "No days yet this month."}
+         "leave": "No leave this month.", "absent": "No absent days this month.", "all": "No days yet this month."}
 EVERYONE = "all"
 
 
 class Day:
-    """One person's day: its office time, time logged and status. Only a day with something in it opens."""
+    """One person's day: its office time, time logged, approved leave and status. Only a day with something in it
+    opens."""
 
-    def __init__(self, d, att, mins, cal):
+    def __init__(self, d, att, mins, cal, off=None):
         self.d, self.mins = d, mins
         self.time_in = att.time_in if att else None
         self.time_out = att.time_out if att else None
         self.worked = self.time_in is not None or self.time_out is not None or mins > 0
         self.status, self.late = rules.day_status(d, self.worked, self.time_in, cal.ws.office_start, cal.ws.grace,
-                                                  cal.holidays)
+                                                  cal.holidays, leave=off.part if off else None,
+                                                  absent_at=cal.ws.absent_at)
+        # leave the day is judged by: none on a weekend or holiday
+        self.leave = off if off and self.status not in ("weekend", "holiday") else None
+        self.leave_label = leave.day_label(off) if self.leave else None
         both = self.time_in is not None and self.time_out is not None and self.time_out > self.time_in
         self.office = self.time_out - self.time_in if both else None
         self.holiday = cal.names.get(d)
@@ -43,7 +48,8 @@ class Day:
 
     @property
     def tag(self):
-        return {"holiday": "Holiday", "weekend": "Weekend", "absent": "Absent"}.get(self.status)
+        return {"holiday": "Holiday", "weekend": "Weekend", "absent": "Absent", "leave": "On leave",
+                "notin": "Not in yet"}.get(self.status)
 
     @property
     def dcls(self):
@@ -78,14 +84,18 @@ class Record:
     """One person's month: the days from the 1st to today (or to the end of the month, or to the last day a
     deactivated person worked), and the counts the tiles and the Everyone row show."""
 
-    def __init__(self, person, first, last, att, mins, cal, end=None):
+    def __init__(self, person, first, last, att, mins, cal, end=None, off=None):
         self.person = person
         stop = min(last, cal.today, end or last)
-        self.days = [Day(first + timedelta(days=i), att.get(first + timedelta(days=i)),
-                         mins.get(first + timedelta(days=i), 0), cal) for i in range((stop - first).days + 1)]
-        working = [d for d in self.days if d.status in ("in", "absent")]
-        self.of = len(working)
+        off = off or {}
+        days = [first + timedelta(days=i) for i in range((stop - first).days + 1)]
+        self.days = [Day(d, att.get(d), mins.get(d, 0), cal, off.get(d)) for d in days]
+        working = [d for d in self.days if d.status == "in" and not d.leave]  # half days would skew "usual"
+        # days office time was expected: working days, less full days of leave
+        self.of = sum(1 for d in self.days if d.status not in ("weekend", "holiday")
+                      and not (d.leave and d.leave.part == "full"))
         self.groups = {"in": [d for d in self.days if d.status == "in"], "late": [d for d in self.days if d.late],
+                       "leave": [d for d in self.days if d.leave],
                        "absent": [d for d in self.days if d.status == "absent"], "all": self.days}
         self.usual_in = usual([d.time_in for d in working if d.time_in is not None])
         self.usual_out = usual([d.time_out for d in working if d.time_out is not None])
@@ -103,9 +113,10 @@ def load(viewer, people, first, last, cal):
         att.setdefault(a.user_id, {})[a.day] = a
     for e in scope.entries(viewer).filter(user__in=people, day__range=(first, last)):
         ents.setdefault(e.user_id, {}).setdefault(e.day, []).append(e)
+    off = scope.approved_leave(viewer, people, first, last)
     return [Record(p, first, last, att.get(p.pk, {}),
                    {d: rules.clock_sum(es) for d, es in ents.get(p.pk, {}).items()}, cal,
-                   end=scope.last_worked_day(viewer, p)) for p in people]
+                   end=scope.last_worked_day(viewer, p), off=off.get(p.pk)) for p in people]
 
 
 class Pick:
@@ -209,8 +220,8 @@ class Page:
                  "chips": self.chips(k)} for k in FILTERS]
 
     def chips(self, k):
-        """Late and Absent tiles name their days, newest first: up to four, then "+n"."""
-        if k not in ("late", "absent"):
+        """Late, On leave and Absent tiles name their days, newest first: up to four, then "+n"."""
+        if k not in ("late", "leave", "absent"):
             return None
         days = [d.d for d in reversed(self.record.groups[k])]
         return {"days": days[:4], "more": max(len(days) - 4, 0)}
@@ -222,7 +233,8 @@ class Page:
 
     @property
     def heading(self):
-        return {"in": "Days in office", "late": "Late days", "absent": "Absent days", "all": "All days"}[self.f]
+        return {"in": "Days in office", "late": "Late days", "leave": "Days on leave", "absent": "Absent days",
+                "all": "All days"}[self.f]
 
     @property
     def empty(self):

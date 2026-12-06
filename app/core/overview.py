@@ -2,21 +2,25 @@
 
 Rows come only through `scope`, so the Overview can never show more than an admin may see.
 """
-from . import rules, scope
+from . import leave, rules, scope
 from .models import Workspace
 
-FILTERS = {"in": "In", "late": "Late", "absent": "Absent", "all": "Everyone"}
+FILTERS = {"in": "In", "late": "Late", "notin": "Not in yet", "absent": "Absent", "all": "Everyone"}
 STACK = 6  # avatars on a card before "+n"
 
 
 class Row:
     """One person's day on the roll call."""
 
-    def __init__(self, user, day, att, entries, ws, holidays):
+    def __init__(self, user, day, att, entries, ws, holidays, off=None):
         self.user, self.att, self.entries = user, att, entries
         has_time = bool(att and (att.time_in is not None or att.time_out is not None))
-        self.status, self.late = rules.day_status(day, has_time or bool(entries), att.time_in if att else None,
-                                                  ws.office_start, ws.grace, holidays)
+        self.worked = has_time or bool(entries)
+        self.status, self.late = rules.day_status(day, self.worked, att.time_in if att else None,
+                                                  ws.office_start, ws.grace, holidays,
+                                                  leave=off.part if off else None, absent_at=ws.absent_at)
+        self.leave_label = leave.day_label(off) if off and self.status in ("in", "leave") else None
+        self.away = bool(off) and off.part == "full" and self.status == "leave"  # not expected at all
         self.mins = rules.clock_sum(entries)
         self.multi = rules.multitask(entries)
         self.time_in = att.time_in if att else None
@@ -32,7 +36,7 @@ class RollCall:
         self.holidays = scope.holidays()
         self.off = (scope.holiday_name(day) or "Holiday") if day in self.holidays else (
             "Weekend" if rules.is_weekend(day) else None)
-        self.f = f if f in FILTERS else "in"
+        self.f = f if f in self.filters else "in"
         self.cal_month = cal
         ws = Workspace.get()
         people = list(scope.roll_call_people(day))
@@ -40,23 +44,36 @@ class RollCall:
         for e in scope.entries(viewer).filter(day=day, user__in=people).select_related("task"):
             by_user.setdefault(e.user_id, []).append(e)
         att = {a.user_id: a for a in scope.attendance(viewer).filter(day=day, user__in=people)}
-        self.everyone = [Row(p, day, att.get(p.pk), by_user.get(p.pk, []), ws, self.holidays) for p in people]
+        off = scope.approved_leave(viewer, people, day, day)
+        self.everyone = [Row(p, day, att.get(p.pk), by_user.get(p.pk, []), ws, self.holidays,
+                             off.get(p.pk, {}).get(day)) for p in people]
         self._lay_out_timelines()
 
-    # ---------- the four cards ----------
+    # ---------- the five cards ----------
 
     @property
     def groups(self):
         e = self.everyone
         return {"in": [r for r in e if r.status == "in"], "late": [r for r in e if r.late],
-                "absent": [r for r in e if r.status == "absent"], "all": e}
+                "notin": [r for r in e if r.status == "notin"], "absent": [r for r in e if r.status == "absent"],
+                "all": e}
+
+    @property
+    def filters(self):
+        """The cards: Not in yet only today, as past days never are."""
+        return FILTERS if self.is_today else {k: v for k, v in FILTERS.items() if k != "notin"}
+
+    @property
+    def expected(self):
+        """Who office time is expected from: everyone but those on a full day of leave."""
+        return sum(1 for r in self.everyone if not r.away)
 
     @property
     def cards(self):
         g = self.groups
-        return [{"key": k, "label": FILTERS[k], "n": len(g[k]), "of": len(self.everyone) if k == "in" else None,
+        return [{"key": k, "label": self.filters[k], "n": len(g[k]), "of": self.expected if k == "in" else None,
                  "stack": g[k][:STACK], "more": max(0, len(g[k]) - STACK), "sel": k == self.f,
-                 "tone": {"late": "w", "absent": "r"}.get(k, "") if g[k] else ""} for k in FILTERS]
+                 "tone": {"late": "w", "absent": "r"}.get(k, "") if g[k] else ""} for k in self.filters]
 
     @property
     def rows(self):
@@ -66,11 +83,12 @@ class RollCall:
     def heading(self):
         if self.off:
             return "Everyone"
-        return FILTERS[self.f] + (" today" if self.is_today else "")
+        return self.filters[self.f] + (" today" if self.is_today else "")
 
     @property
     def empty(self):
-        return {"in": "Nobody is in", "late": "Nobody was late", "absent": "Nobody is absent",
+        return {"in": "Nobody is in", "late": "Nobody was late", "notin": "Everyone is in or away",
+                "absent": "Nobody is absent",
                 "all": "Nobody logs work yet"}[self.f] + (" today." if self.is_today and self.f != "all" else ".")
 
     # ---------- the shared time axis ----------

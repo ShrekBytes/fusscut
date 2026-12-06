@@ -65,6 +65,8 @@
         <input class="tin" id="w-start" data-tp="start" name="office_start" value="{{ ws.office_start|t }}" role="combobox" aria-haspopup="dialog" aria-expanded="false" autocomplete="off" required></div>
       <div class="srow"><div><label for="w-grace">Grace period</label><p class="hint" id="w-grace-h">Arriving later than this is marked late. Nobody is expected on weekends and holidays.</p></div>
         <select id="w-grace" name="grace" aria-describedby="w-grace-h">{% for v, l in graces %}<option value="{{ v }}"{% if v == ws.grace %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="srow"><div><label for="w-absent">Absent time</label><p class="hint" id="w-absent-h">Today, anyone not in by then is absent. Until then they are not in yet.</p></div>
+        <input class="tin" id="w-absent" data-tp="start" name="absent_at" value="{{ ws.absent_at|t }}" role="combobox" aria-haspopup="dialog" aria-expanded="false" autocomplete="off" aria-describedby="w-absent-h" required></div>
       <div class="wsave"><button class="btn ghost sm">Save office hours</button></div>
     </form>
   </section>

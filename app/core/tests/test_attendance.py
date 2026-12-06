@@ -40,7 +40,8 @@ def day_rows(html):
 
 
 def summary(html):
-    """Everyone: {first name: [in office, late, absent, usual arrival, usual leaving]} as the admin reads them."""
+    """Everyone: {first name: [in office, late, on leave, absent, usual arrival, usual leaving]} as the admin reads
+    them."""
     out = {}
     for row in re.findall(r'<button type="button" class="al-row sum".*?</button>', html, re.S):
         name = re.search(r"<b>(\w+)", row).group(1)
@@ -110,7 +111,7 @@ class PersonsMonth(Base):
 
     def test_the_tiles_count_by_the_overviews_rules(self):
         # 22 working days; in on 1-4; late on 2 and 4; the weekend day he came in counts for nothing
-        self.assertEqual(tiles(self.month()), {"In office": 4, "Late": 2, "Absent": 18, "All days": 31})
+        self.assertEqual(tiles(self.month()), {"In office": 4, "Late": 2, "On leave": 0, "Absent": 18, "All days": 31})
         self.assertIn("<small> of 22 days</small>", self.month())  # as the prototype words it
 
     def test_every_day_of_the_month_has_its_own_row_newest_first(self):
@@ -126,7 +127,7 @@ class PersonsMonth(Base):
     def test_holidays_and_weekends_are_never_absent_or_late(self):
         Attendance.objects.create(user=self.farhan, day=D(26), time_in=700)  # came in late on the holiday
         html = self.month()
-        self.assertEqual(tiles(html), {"In office": 4, "Late": 2, "Absent": 18, "All days": 31})
+        self.assertEqual(tiles(html), {"In office": 4, "Late": 2, "On leave": 0, "Absent": 18, "All days": 31})
         self.assertIn("Independence Day", html)
 
     def test_each_tile_filters_the_day_list(self):
@@ -159,8 +160,8 @@ class Everyone(Base):
 
     def test_each_row_counts_the_month_as_that_persons_tiles_do(self):
         rows = summary(self.html(p="all", m=MARCH))
-        self.assertEqual(rows["Farhan"], ["4 of 22", "2", "18", "9:16 am", "6:00 pm"])
-        self.assertEqual(rows["Nadia"], ["0 of 22", "0", "22", "–", "–"])
+        self.assertEqual(rows["Farhan"], ["4 of 22", "2", "0", "18", "9:16 am", "6:00 pm"])
+        self.assertEqual(rows["Nadia"], ["0 of 22", "0", "0", "22", "–", "–"])
 
     def test_a_row_opens_that_persons_month(self):
         html = self.html(p="all", m=MARCH, f="late")
@@ -174,7 +175,7 @@ class Everyone(Base):
 
     def test_deactivated_people_are_not_absent_after_their_last_day(self):
         User.objects.filter(pk=self.farhan.pk).update(is_active=False)  # last worked Friday 6 March
-        self.assertEqual(summary(self.html(p="all", m=MARCH))["Farhan"][:3], ["4 of 5", "2", "1"])  # Thu 5 absent
+        self.assertEqual(summary(self.html(p="all", m=MARCH))["Farhan"][:4], ["4 of 5", "2", "0", "1"])  # Thu 5 absent
         self.assertEqual([n for n, _ in day_rows(self.html(p=self.farhan.pk, m=MARCH))], [6, 5, 4, 3, 2, 1])
 
 
