@@ -20,6 +20,25 @@
     </tr>{% endfor %}</tbody>
   </table>
 </section>
+<section class="wcard" id="leave" aria-labelledby="lv-h">
+  <h2 class="sh" id="lv-h">Leave allowances <span class="lvyr"><a class="ib bd" {% if lv.prev %}href="?year={{ lv.prev }}#leave"{% else %}aria-disabled="true"{% endif %} aria-label="Previous year" title="Previous year">{% ic 'l' 16 %}</a><b aria-live="polite">{{ lv.year }}</b><a class="ib bd" {% if lv.next %}href="?year={{ lv.next }}#leave"{% else %}aria-disabled="true"{% endif %} aria-label="Next year" title="Next year">{% ic 'r' 16 %}</a></span></h2>
+  {% if lv_err %}<p class="ferr" role="alert">{{ lv_err }}</p>{% endif %}
+  {% if user.is_super_admin %}<form class="srow lvrev" method="post" action="/workspace/leave/reviewer/">{% csrf_token %}
+    <div><label for="w-rev">Reviewer</label><p class="hint" id="w-rev-h">An admin who checks every request first, then rejects it or forwards it to admins who approve. Requests are off until one is chosen.</p></div>
+    <div class="lvrev-c"><select id="w-rev" name="reviewer" aria-describedby="w-rev-h" required>{% if not lv.reviewer %}<option value="">Choose an admin</option>{% endif %}{% for p in reviewers %}<option value="{{ p.pk }}" data-name="{{ p.name }}" data-sub="{{ p.designation }}"{% if p == lv.reviewer %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% for p in reviewers %}<template data-face="{{ p.pk }}">{% av p 's' %}</template>{% endfor %}<button class="btn ghost sm">Save</button></div>
+  </form>
+  {% else %}<p class="hint lvwho">{% if lv.reviewer %}Reviewer: {{ lv.reviewer.name }}. Only the super admin changes allowances.{% else %}No reviewer yet, so leave requests are off.{% endif %}</p>{% endif %}
+  {% if lv.rows %}{% if user.is_super_admin %}<form method="post" action="/workspace/leave/allowances/" autocomplete="off">{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}">{% endif %}
+  <table class="lvtab">
+    <thead><tr><th>Person</th><th class="n">Casual</th><th class="n">Annual</th><th class="n">Sick</th></tr></thead>
+    <tbody>{% for r in lv.rows %}<tr>
+      <td><span class="pp-who">{% av r.p 's' %}<span><b>{{ r.p.name }}</b><small>{{ r.p.designation|default:"No designation" }}</small></span></span></td>
+      {% for v in r.vals %}<td class="n" data-l="{{ v.kind|capfirst }}">{% if user.is_super_admin %}<input name="{{ v.name }}" value="{{ v.typed }}" inputmode="decimal" aria-label="{{ r.p.name }}, {{ v.kind }} days in {{ lv.year }}">{% else %}{{ v.days|days }}{% endif %}</td>{% endfor %}
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% if user.is_super_admin %}<div class="wsave"><p class="hint">Days for {{ lv.year }}, half days allowed (7.5). Nothing carries over to the next year.</p><button class="btn ghost sm">Save allowances</button></div></form>{% endif %}
+  {% else %}<p class="calm">Nobody logs work yet.</p>{% endif %}
+</section>
 {% if user.is_super_admin %}<div class="wgrid">
 <div class="wcol">
   <section class="wcard" aria-labelledby="off-h"><h2 class="sh" id="off-h">Office</h2>

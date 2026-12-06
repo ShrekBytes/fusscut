@@ -212,6 +212,8 @@ class Workspace(models.Model):
     grace = models.PositiveSmallIntegerField(default=15)
     h12 = models.BooleanField(default=True)
     logo_v = models.CharField(max_length=12, blank=True)  # a hash of the logo, "" without one: its address
+    # the admin who checks leave requests first; until there is one, leave requests are off
+    leave_reviewer = models.ForeignKey("User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     @classmethod
     def get(cls):
@@ -227,6 +229,74 @@ class Workspace(models.Model):
 
         from .rules import Office
         return Office(tz=ZoneInfo(self.time_zone), weekend=self.weekend_days, first=self.week_start)
+
+
+LEAVE_KINDS = [("casual", "Casual"), ("annual", "Annual"), ("sick", "Sick"), ("other", "Other")]
+ALLOWED_KINDS = ("casual", "annual", "sick")  # drawn from an allowance; other leave has none
+
+
+class Allowance(models.Model):
+    """A person's casual, annual and sick days for one calendar year, set by the super admin. Half days allowed;
+    nothing carries over."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="allowances")
+    year = models.PositiveSmallIntegerField()
+    casual = models.DecimalField(max_digits=4, decimal_places=1, default=0)
+    annual = models.DecimalField(max_digits=4, decimal_places=1, default=0)
+    sick = models.DecimalField(max_digits=4, decimal_places=1, default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "year"], name="one_allowance_per_year")]
+
+
+class LeaveRequest(models.Model):
+    """A person asking for time off. Never edited: a waiting one is withdrawn and sent again. While it waits for
+    review it is with whoever is the reviewer now; `approvers` are the admins it was forwarded to."""
+    REVIEW, APPROVAL, APPROVED, REJECTED, WITHDRAWN, CANCELLED = (
+        "review", "approval", "approved", "rejected", "withdrawn", "cancelled")
+    STATUS = [(REVIEW, "Waiting for review"), (APPROVAL, "Waiting for approval"), (APPROVED, "Approved"),
+              (REJECTED, "Rejected"), (WITHDRAWN, "Withdrawn"), (CANCELLED, "Cancelled")]
+    WAITING = (REVIEW, APPROVAL)
+    HOLDS = (REVIEW, APPROVAL, APPROVED)  # take days from the balance and can't be overlapped
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="leave_requests")
+    kind = models.CharField(max_length=10, choices=LEAVE_KINDS)
+    other_what = models.CharField(max_length=120, blank=True)  # what other leave is for
+    reason = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUS, default=REVIEW)
+    created = models.DateTimeField(default=timezone.now)
+    approvers = models.ManyToManyField(User, blank=True, related_name="+")
+    decided_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    decided = models.DateTimeField(null=True, blank=True)  # approved, rejected, withdrawn or cancelled
+    reject_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+
+class LeaveDay(models.Model):
+    """One working day of a request: the full day or one half of it."""
+    FULL, FIRST, SECOND = "full", "first", "second"
+    PARTS = [(FULL, "Full day"), (FIRST, "First half"), (SECOND, "Second half")]
+    request = models.ForeignKey(LeaveRequest, on_delete=models.CASCADE, related_name="days")
+    day = models.DateField()
+    part = models.CharField(max_length=6, choices=PARTS, default=FULL)
+
+    class Meta:
+        ordering = ["day"]
+        indexes = [models.Index(fields=["day"])]
+        constraints = [models.UniqueConstraint(fields=["request", "day"], name="one_leave_day_per_request")]
+
+
+class LeaveFile(models.Model):
+    """A file sent with a request, checked and (pictures) re-encoded by the server. Kept in the database so a
+    backup holds it; served only through a checked page."""
+    request = models.ForeignKey(LeaveRequest, on_delete=models.CASCADE, related_name="files")
+    name = models.CharField(max_length=120)
+    content_type = models.CharField(max_length=40)
+    size = models.PositiveIntegerField()
+    data = models.BinaryField()
+
+    class Meta:
+        ordering = ["pk"]
 
 
 def lit(s):
@@ -245,8 +315,10 @@ class Activity(models.Model):
     Typed text inside it goes through `lit`."""
     COMMENT, UNLOCK, LOCK, CHANGE = "comment", "unlock", "lock", "change"
     TASK, BLOCKED, SELF_ADDED = "task", "blocked", "self_added"
+    LEAVE = "leave"
     KINDS = [(COMMENT, "Comment"), (UNLOCK, "Unlock"), (LOCK, "Lock again"), (CHANGE, "Change on an unlocked day"),
-             (TASK, "Task change"), (BLOCKED, "Task blocked"), (SELF_ADDED, "Self-added task")]
+             (TASK, "Task change"), (BLOCKED, "Task blocked"), (SELF_ADDED, "Self-added task"),
+             (LEAVE, "Leave")]
     ADMIN_UPDATES = (COMMENT, UNLOCK, BLOCKED, SELF_ADDED)  # what admins get as Updates from others
     kind = models.CharField(max_length=12, choices=KINDS)
     actor = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
@@ -254,6 +326,7 @@ class Activity(models.Model):
     text = models.CharField(max_length=300)
     task = models.ForeignKey(Task, null=True, blank=True, on_delete=models.SET_NULL)
     entry = models.ForeignKey(Entry, null=True, blank=True, on_delete=models.SET_NULL)
+    leave = models.ForeignKey(LeaveRequest, null=True, blank=True, on_delete=models.SET_NULL)
     day = models.DateField(null=True, blank=True)
     created = models.DateTimeField(default=timezone.now)
     read_by = models.ManyToManyField(User, blank=True, related_name="+")

@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load portal %}
+{% block title %}{{ r.label }}, {{ r.span }} · {{ brand }}{% endblock %}
+{% block main %}<div class="wrap tpage lvreqp"><div class="cols">
+<header class="tp-head"><nav class="crumb"><a class="lnk" href="{{ back.0 }}">{% ic 'l' 16 %}{{ back.1 }}</a></nav>
+<h1 class="tp-title">{{ r.label }}</h1>
+<p class="tp-cr">{% if not own %}{{ r.user.name }} · {% endif %}{{ r.n|days }} working day{% if r.n > 1 %}s{% endif %}, {{ r.span }} · asked {{ r.created|at }}</p></header>
+
+<article class="tp-main">
+<section class="tp-sec" aria-labelledby="lrd-h"><h2 class="sh" id="lrd-h">Days<span>{{ r.n|days }}</span></h2>
+<ul class="lrdays">{% for d in r.day_list %}<li><span class="dtile s {{ d.day|daycls }}"><b>{{ d.day|date:"d" }}</b><span>{{ d.day|date:"M" }}</span></span><span><b>{{ d.day|date:"l" }}</b><small>{{ d.get_part_display }}</small></span></li>{% endfor %}</ul></section>
+<section class="tp-sec" aria-labelledby="lrr-h"><h2 class="sh" id="lrr-h">Reason</h2><p class="tp-brief">{{ r.reason|linebreaksbr }}</p></section>
+<section class="tp-sec" aria-labelledby="lrf-h"><h2 class="sh" id="lrf-h">Files{% if files %}<span>{{ files|length }}</span>{% endif %}</h2>
+{% if files %}<ul class="lrfiles">{% for f in files %}<li><a class="lnk" href="/leave/files/{{ f.pk }}/" target="_blank" rel="noopener">{{ f.name }}</a><small>{{ f.size|filesizeformat }}</small></li>{% endfor %}</ul>{% else %}<p class="tp-brief none">No files.</p>{% endif %}</section>
+</article>
+
+<aside class="rail"><section class="card tp-side" aria-label="Request details">
+<h3>Status</h3>
+<p class="lrst"><b>{{ r.state }}</b>{% if r.who %}<span>{{ r.who }}</span>{% endif %}</p>
+{% if r.reject_reason %}<p class="lrwhy">{{ r.reject_reason }}</p>{% endif %}
+<div class="props">
+<div class="prop"><span class="pf-l">Leave type</span><span class="pf-v">{{ r.get_kind_display }}{% if r.other_what %} · {{ r.other_what }}{% endif %}</span></div>
+<div class="prop"><span class="pf-l">Days</span><span class="pf-v">{{ r.n|days }}</span></div>
+{% if r.decided %}<div class="prop"><span class="pf-l">{{ r.state }}</span><span class="pf-v">{{ r.decided|at }}</span></div>{% endif %}
+</div>
+{% if may_withdraw %}<form class="tp-del" method="post" action="/leave/{{ r.pk }}/withdraw/" data-confirm="Withdraw this request? Its days are free again. To change it, send a new one." data-ok="Withdraw" data-danger>{% csrf_token %}<button class="btn ghost sm danger">Withdraw request</button></form>
+{% elif may_cancel %}<form class="tp-del" method="post" action="/leave/{{ r.pk }}/cancel/" data-confirm="Cancel this leave? The days go back to {% if own %}your{% else %}{{ r.user.name }}'s{% endif %} balance." data-ok="Cancel leave" data-danger>{% csrf_token %}<button class="btn ghost sm danger">Cancel leave</button></form>
+{% elif own and r.status == 'approved' %}<p class="lockline">{% ic 'lock' 16 %}This leave has started. Ask an admin to cancel it.</p>{% endif %}
+</section></aside></div></div>{% endblock %}

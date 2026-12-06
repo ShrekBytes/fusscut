@@ -11,8 +11,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from . import rules
-from .models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Logo, Photo, Task, TaskComment, Unlock,
-                     User, Workspace)
+from .models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, LeaveFile, LeaveRequest, Logo, Photo,
+                     Task, TaskComment, Unlock, User, Workspace)
 
 
 def entries(viewer):
@@ -376,6 +376,61 @@ def relock(admin, user, day):
         raise Http404
     Activity.objects.create(actor=admin, subject=user, day=day, kind=Activity.LOCK,
                             text=f"locked {{whose}} day again, {rules.short(day)}")
+
+
+# ---------- leave ----------
+
+def admins():
+    """The active admins (the super admin included): who can review or approve leave."""
+    return User.objects.filter(is_active=True, role__in=[User.ADMIN, User.SUPER]).order_by("name")
+
+
+def leave_reviewer():
+    """The admin who checks leave requests first, or None: until there is one, leave requests are off. Someone
+    deactivated or no longer an admin is no reviewer."""
+    rv = Workspace.get().leave_reviewer
+    return rv if rv and rv.is_active and rv.is_admin else None
+
+
+def require_leave(viewer):
+    """The Leave page, Apply and every change to a request: people who log work, for their own leave."""
+    if not (viewer.is_authenticated and viewer.logs_work):
+        raise Http404
+
+
+def own_leave(viewer):
+    """The viewer's own requests, newest first."""
+    return LeaveRequest.objects.filter(user=viewer)
+
+
+def may_open_leave(viewer, req):
+    """A request, with its files: the person, the reviewer, and the approvers it was forwarded to."""
+    if not viewer.is_authenticated:
+        return False
+    if req.user_id == viewer.pk:
+        return True
+    rv = leave_reviewer()
+    return (rv is not None and rv.pk == viewer.pk) or req.approvers.filter(pk=viewer.pk, is_active=True).exists()
+
+
+def leave_request(viewer, pk):
+    req = get_object_or_404(LeaveRequest.objects.select_related("user", "decided_by"), pk=pk)
+    if not may_open_leave(viewer, req):
+        raise Http404
+    return req
+
+
+def leave_file(viewer, pk):
+    """A file sent with a request, only to those who may open the request."""
+    f = get_object_or_404(LeaveFile.objects.select_related("request"), pk=pk)
+    if not may_open_leave(viewer, f.request):
+        raise Http404
+    return f
+
+
+def require_allowances(viewer):
+    """Leave allowances: admins read them, the super admin sets them (workspace.set_allowances)."""
+    require_admin(viewer)
 
 
 def day_status(person, day):

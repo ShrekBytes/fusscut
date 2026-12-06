@@ -8,8 +8,8 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from core import rules
-from core.models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Task, TaskComment, User,
-                         Workspace)
+from core.models import (Activity, Allowance, Attendance, DayNote, Entry, EntryComment, Holiday, LeaveDay, LeaveRequest,
+                         Task, TaskComment, User, Workspace)
 
 PASSWORD = "fusscut"
 SAMPLE_OFFICE = {"office_name": "Sample Office", "time_zone": "Asia/Dhaka", "weekend": "4,5", "week_start": 6}
@@ -24,7 +24,8 @@ class Command(BaseCommand):
     help = "Reset the database to sample data (development only)."
 
     def handle(self, *args, **opts):
-        for M in (Activity, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday, User, Workspace):
+        for M in (Activity, LeaveRequest, Allowance, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday,
+                  Workspace, User):
             M.objects.all().delete()
         Workspace.objects.create(pk=1, **SAMPLE_OFFICE)
         today = rules.today()
@@ -176,5 +177,34 @@ class Command(BaseCommand):
           task=T["T-15"])
         A(farhan, farhan, back(8), hm("17:05"), "marked T-20 Reply to Chattogram distributor enquiry as done", task=T["T-20"])
         A(kamal, nadia, back(9), hm("10:15"), "assigned T-18 Onboard new delivery partner to {who}", task=T["T-18"])
+
+        # leave: Kamal reviews; everyone who logs work has this year's allowance and a few requests
+        Workspace.objects.filter(pk=1).update(leave_reviewer=kamal)
+        for p in (walid, nadia, tanvir, farhan):
+            Allowance.objects.create(user=p, year=today.year, casual=10, annual=14, sick=10)
+
+        def fwd(n):  # n working days after today
+            d = today
+            while n:
+                d += timedelta(days=1)
+                if not rules.is_off(d, set(Holiday.objects.values_list("day", flat=True))):
+                    n -= 1
+            return d
+
+        def ask(who, kind, days, reason, status, asked, by=None, **kw):
+            r = LeaveRequest.objects.create(user=who, kind=kind, reason=reason, status=status, created=at(asked, hm("10:30")),
+                                            decided_by=by, decided=at(asked, hm("16:00")) if by else None, **kw)
+            for d, part in days:
+                LeaveDay.objects.create(request=r, day=d, part=part)
+            return r
+
+        ask(farhan, "casual", [(back(9), "full")], "Family event in Cumilla.", "approved", back(14), kamal)
+        ask(farhan, "annual", [(fwd(6), "full"), (fwd(7), "full")], "Trip home for my cousin's wedding.", "approved",
+            back(3), kamal)
+        ask(farhan, "sick", [(fwd(2), "first")], "Dentist appointment in the morning.", "review", y)
+        ask(farhan, "other", [(back(4), "full")], "Course exam at the university.", "rejected", back(6), kamal,
+            other_what="Exam", reject_reason="Month-end close that day. Please pick another date.")
+        ask(nadia, "annual", [(fwd(4), "full"), (fwd(5), "full"), (fwd(6), "full")], "Visiting family in Sylhet.",
+            "approval", back(2)).approvers.set([walid])
 
         self.stdout.write(f"Seeded. Sign in as farhan@ (employee), walid@ (super admin) or kamal@ (admin) company.example / {PASSWORD}")

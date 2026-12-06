@@ -1,4 +1,4 @@
-"""Uploaded pictures (profile photos, the office logo). Only pixels survive: the caller re-encodes what comes
+"""Uploaded pictures (profile photos, the office logo, pictures sent with a leave request). Only pixels survive: the caller re-encodes what comes
 back, so camera, location and every other tag are dropped."""
 from base64 import b64encode
 from io import BytesIO
@@ -10,24 +10,50 @@ MAX_BYTES = 5 * 1024 * 1024
 MAX_PIXELS = 40_000_000  # refuse anything bigger before decoding it
 
 
-def load(f, error):
-    """A JPEG, PNG or WebP upload as an upright RGBA image, or ValidationError(error)."""
+def _open(f, error):
+    """A JPEG, PNG or WebP upload as an upright image and its format, or ValidationError(error)."""
     if f is None or f.size > MAX_BYTES:
         raise ValidationError(error)
     try:
         with Image.open(f) as im:
-            if im.format not in ("JPEG", "PNG", "WEBP") or im.width * im.height > MAX_PIXELS:
+            fmt = im.format
+            if fmt not in ("JPEG", "PNG", "WEBP") or im.width * im.height > MAX_PIXELS:
                 raise ValidationError(error)
             im.load()
-            im = ImageOps.exif_transpose(im)  # keep the way the phone held it
-            return im.convert("RGBA")
+            return ImageOps.exif_transpose(im), fmt  # keep the way the phone held it
     except (OSError, ValueError, Image.DecompressionBombError):
         raise ValidationError(error)
 
 
-def too_big(request):
-    """A body far over the limit is refused before it is read into memory or a temporary file."""
-    return int(request.META.get("CONTENT_LENGTH") or 0) > MAX_BYTES + 64 * 1024
+def load(f, error):
+    """A JPEG, PNG or WebP upload as an upright RGBA image, or ValidationError(error)."""
+    return _open(f, error)[0].convert("RGBA")
+
+
+def reencode(f, error):
+    """A picture sent as a file (a leave request's) at full size, with only its pixels kept: (bytes, content type,
+    extension). PNGs stay PNG (screenshots, transparency); JPEG and WebP become JPEG."""
+    im, fmt = _open(f, error)
+    out = BytesIO()
+    if fmt == "PNG":
+        im = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
+        im.info = {}
+        im.save(out, "PNG", optimize=True)
+        return out.getvalue(), "image/png", ".png"
+    if "A" in im.getbands():
+        flat = Image.new("RGB", im.size, "white")
+        flat.paste(im, mask=im.getchannel("A"))
+        im = flat
+    im = im.convert("RGB")
+    im.info = {}
+    im.save(out, "JPEG", quality=88)
+    return out.getvalue(), "image/jpeg", ".jpg"
+
+
+def too_big(request, files=1):
+    """A body far over the limit (`files` uploads of at most MAX_BYTES) is refused before it is read into memory or
+    a temporary file."""
+    return int(request.META.get("CONTENT_LENGTH") or 0) > files * MAX_BYTES + 64 * 1024
 
 
 def data_uri(png, box):
