@@ -664,6 +664,10 @@ def feed_target(user, a, tasks=None):
     if a.task_id:
         visible = tasks if tasks is not None else set(scope.tasks(user).filter(pk=a.task_id).values_list("pk", flat=True))
         return f"/tasks/{a.task_id}/" if a.task_id in visible else None
+    if a.kind == Activity.LEAVE:  # a request, or your own allowance on the Leave page
+        if a.leave_id:
+            return f"/leave/{a.leave_id}/" if scope.may_open_leave(user, a.leave) else None
+        return "/leave/" if a.subject_id == user.id and user.logs_work else None
     if not a.day:
         return None
     if a.subject_id == user.id and user.logs_work:
@@ -674,8 +678,8 @@ def feed_target(user, a, tasks=None):
 
 
 def feed_ctx(user, tab="up", pg=1, per=FEED_PAGE):
-    allq = scope.feed(user).select_related("actor", "subject", "task")
-    up = scope.updates(user).select_related("actor", "subject", "task")
+    allq = scope.feed(user).select_related("actor", "subject", "task", "leave")
+    up = scope.updates(user).select_related("actor", "subject", "task", "leave")
     unread = up.exclude(read_by=user)
     n_unread = unread.count()
     unread_ids = set(unread.values_list("id", flat=True))

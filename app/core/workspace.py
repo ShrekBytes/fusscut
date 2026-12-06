@@ -5,6 +5,7 @@ Workspace is indistinguishable from a page that does not exist. Views call these
 """
 import secrets
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from functools import cache
 from hashlib import sha256
 from io import BytesIO
@@ -17,9 +18,10 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from PIL import Image
 
-from . import pictures, rules
+from . import pictures, rules, scope
+from .leave import days_word, fmt_days
 from .scope import require_admin, require_super_admin as require_super
-from .models import AVATARS, Holiday, Logo, User, Workspace
+from .models import ALLOWED_KINDS, AVATARS, Activity, Allowance, Holiday, Logo, User, Workspace
 
 
 def people(actor):
@@ -229,6 +231,78 @@ def _logo_v(v):
     ws = Workspace.get()
     ws.logo_v = v
     ws.save(update_fields=["logo_v"])
+
+
+# ---------- leave ----------
+
+def reviewer_choices(actor):
+    """Who can be the leave reviewer: any active admin."""
+    require_super(actor)
+    return scope.admins()
+
+
+def set_reviewer(actor, pk):
+    """Requests waiting for review are always with whoever is the reviewer now, so they move with the role."""
+    require_super(actor)
+    person = reviewer_choices(actor).filter(pk=pk).first() if str(pk).isdigit() else None
+    if person is None:
+        raise ValidationError("Pick an active admin.")
+    ws = Workspace.get()
+    if ws.leave_reviewer_id == person.pk:
+        return person
+    ws.leave_reviewer = person
+    ws.save(update_fields=["leave_reviewer"])
+    Activity.objects.create(actor=actor, subject=person, kind=Activity.LEAVE, text="made {who} the leave reviewer")
+    return person
+
+
+def allowances(actor, year):
+    """Each active person who logs work with their allowance for `year` (zero where none is set). Admins read
+    them; only the super admin changes them."""
+    scope.require_allowances(actor)
+    have = {a.user_id: a for a in Allowance.objects.filter(year=year)}
+    return [(p, have.get(p.pk) or Allowance(user=p, year=year)) for p in scope.loggers()]
+
+
+BAD_ALLOWANCE = "Allowances are whole or half days, such as 10 or 7.5."
+
+
+def _days(v):
+    try:
+        d = Decimal(str(v).strip() or "0")
+    except InvalidOperation:
+        raise ValidationError(BAD_ALLOWANCE)
+    if not d.is_finite() or d < 0 or d > 366 or d % Decimal("0.5"):
+        raise ValidationError(BAD_ALLOWANCE)
+    return d.quantize(Decimal("0.1"))
+
+
+def set_allowances(actor, year, data):
+    """Saves every allowance in the form for `year`. Each change is in Activity, for the admins and the person."""
+    require_super(actor)
+    rows = allowances(actor, year)
+    new = {}
+    for p, a in rows:  # check them all before saving any
+        new[p.pk] = {k: _days(data[f"a-{p.pk}-{k}"]) if f"a-{p.pk}-{k}" in data else getattr(a, k)
+                     for k in ALLOWED_KINDS}
+    with transaction.atomic():
+        for p, a in rows:
+            changed = [k for k in ALLOWED_KINDS if new[p.pk][k] != getattr(a, k)]
+            if not changed:
+                continue
+            for k in changed:
+                setattr(a, k, new[p.pk][k])
+            a.save()
+            said = ", ".join(f"{k} {fmt_days(new[p.pk][k])}" for k in changed)
+            text = (f"set {{whose}} {changed[0]} allowance for {year} to {days_word(new[p.pk][changed[0]])}"
+                    if len(changed) == 1 else f"set {{whose}} leave allowances for {year}: {said}")
+            Activity.objects.create(actor=actor, subject=p, kind=Activity.LEAVE, text=text)
+
+
+def year_of(v):
+    """The allowance year asked for: this year unless a sensible one is given."""
+    today = rules.today().year
+    return int(v) if str(v).isdigit() and today - 5 <= int(v) <= today + 5 else today
 
 
 def add_holiday(actor, day, name):

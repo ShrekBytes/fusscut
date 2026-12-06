@@ -83,6 +83,19 @@ def dur(m):
 
 
 @register.filter
+def days(n):
+    """Leave days: '7½', '½', '3'."""
+    from ..leave import fmt_days
+    return fmt_days(n)
+
+
+@register.filter
+def daycls(d):
+    """A date tile's weekday colour classes."""
+    return rules.day_cls(d)
+
+
+@register.filter
 def gap(m):
     return rules.fmt_d(m).replace("m", " min")
 

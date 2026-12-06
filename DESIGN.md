@@ -248,6 +248,7 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 
 - The app is a left sidebar (272 px, 236 px in narrow windows, resizable) and a main column. On phones the sidebar becomes a slim top bar and navigation moves to a bottom tab bar.
 - Main content: top padding clamp(24px, 3.2vw, 44px), side padding clamp(16px, 3.2vw, 48px), max width 1240 px. Every page uses these exact values.
+- Leave is mauve, the absent colour: approved leave a filled absent-wash label, waiting leave the same label outlined. The Leave month is seven white day cells (weekends and holidays grey, the holiday named) with each leave written in; on phones it shrinks to a dot. Balance tiles are the Attendance tile, read only. On Apply for leave, picked days are the accent wash, each with a Full day / First half / Second half segmented control, and the total and Send sit in a bar pinned to the bottom (above the tab bar on phones).
 - Lists of days (Attendance, a task's Time logged, Team log search) use the small date tile with no weekday dot, and a weekend row stays white; only its tile goes grey.
 - Day pages share one navigation pattern: a date tile beside the page title, a seven-day week strip (starting on the office's first day of the week, its weekend days marked Weekend), and a month calendar in the right rail.
 - Two columns on desktop: the work column and a right rail of side cards. Below 1100 px the rail drops beneath; below 760 px it is the phone layout.
@@ -363,7 +364,7 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - Open tasks and Updates sit side by side under the roll call, set off by space, not a rule. Both open with the same tabs (16 px, indigo underline on the picked one): Open tasks, Overdue and Blocked, then Updates and Activity. A task tab's count is muted grey, indigo when picked, and blocked red when Overdue or Blocked has any. All tasks sits at the right end of the task tabs. On phones the task tabs drop to 14 px so they stay on one line.
 
 ### Navigation
-- Sidebar items are 42 px tall with an icon, 15 px semibold label and an optional count. The current item is a white tile with a hairline outline and the Lift shadow. On phones: a bottom tab bar with icons and 13 px labels, and an indigo dot for unread Updates. The tab bar holds at most five items; admins reach Workspace from a sliders icon beside the avatar in the phone's top bar (indigo while open).
+- Sidebar items are 42 px tall with an icon, 15 px semibold label and an optional count. The current item is a white tile with a hairline outline and the Lift shadow. On phones: a bottom tab bar with icons and 13 px labels, and an indigo dot for unread Updates. The tab bar holds at most five items; admins reach Workspace from a sliders icon beside the avatar in the phone's top bar (indigo while open), and admins who log work reach Leave from a sun icon before it. Employees have Leave as their fourth tab.
 - Keyboard shortcuts: `?` opens their list as a dialog (the Add person dialog's look, with each key as a `kbd` chip); `/` focuses the page's search box; `1` to the number of sidebar items opens them in sidebar order. None fire while typing in a field or with a dialog open.
 
 ### Entry row (signature)

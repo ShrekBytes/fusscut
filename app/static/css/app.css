@@ -22,6 +22,7 @@
   --accent-deep:oklch(.48 calc(var(--accent-c) - .005) var(--accent-h));
   --accent-wash:oklch(.965 .018 var(--accent-h));
   --accent-edge:color-mix(in oklch,var(--accent) 45%,#fff);  /* outline of a form being typed in or edited */
+  --absent-edge:color-mix(in oklch,var(--absent) 45%,#fff);  /* outline of leave still waiting */
 
   /* colour: neutrals */
   --paper:#fff;
@@ -248,7 +249,7 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .side .tbw{display:none;place-items:center;width:40px;height:40px;margin-left:auto;border-radius:var(--r-control);color:var(--muted-ink)}
 .side .tbw:not([aria-current]):hover{background:var(--hover-tint-strong);color:var(--ink)}
 .side .tbw[aria-current=page]{color:var(--accent)}
-.side .tbw + .acct{margin-left:0}
+.side .tbw + .acct,.side .tbw + .tbw{margin-left:0}
 @media(max-width:760px){
   .side{height:auto;flex-direction:row;align-items:center;gap:var(--s-md);padding:10px var(--s-lg);background:var(--paper);border-right:0;border-bottom:1px solid var(--hairline)}
   .side .nav,.side .me,.side .sfeed{display:none}
@@ -1275,6 +1276,182 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
   .tg{grid-template-columns:1fr;gap:var(--s-sm)}
   .tg-e{grid-template-columns:1fr auto}
   .tg-e .x{grid-column:1/-1;grid-row:2}
+}
+
+/* ============ Leave ============ */
+/* the Leave page: balance tiles, a month with each leave written in, and beside it your requests and the year's holidays.
+   Leave is mauve (DESIGN.md): approved leave filled, waiting leave outlined */
+.lv-vh{align-items:center;margin-bottom:var(--s-lg)}
+.lv-off{margin-bottom:var(--s-lg)}
+.lvtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 20px}
+.lvt{display:grid;gap:5px;align-content:start;padding:var(--s-md) 14px;border:1px solid var(--rule);border-radius:var(--r-surface);background:var(--paper)}  /* the Attendance tile, read only: no hover */
+.lvt>b{font-size:var(--t-headline-s);font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lvt>b small{color:var(--muted-ink);font-size:var(--t-ui);font-weight:500;letter-spacing:0}
+.lvt .rc-tn{grid-area:auto}
+.lvt-s{color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
+.lvbody{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px}
+.lvc-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s-sm)}
+.lvc-h .sh{margin:0}
+.lvw,.lvd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.lvd{margin:0;padding:0;list-style:none}
+.lvw span{padding:0 var(--s-sm) var(--s-xs);color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
+.lvday{display:flex;flex-direction:column;gap:3px;min-height:58px;padding:6px var(--s-sm);overflow:hidden;border:1px solid var(--hairline);border-radius:var(--r-day);background:var(--paper)}
+.lvday b{font-size:var(--t-label);font-weight:600;font-variant-numeric:tabular-nums}
+.lvday.off{background:var(--weekend-paper);border-color:var(--weekend-line)}
+.lvday.off b{color:var(--ink-cal-weekend);font-weight:500}
+.lvday.td{border-color:transparent;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.lvday.pad{border:0;background:none}
+.lvhn{overflow:hidden;color:var(--muted-ink);font-size:var(--t-small);line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
+.lvm{display:block;padding:1px 6px;overflow:hidden;border-radius:5px;background:var(--absent-wash);color:var(--absent);font-size:var(--t-small);font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.lvm small{font-size:inherit;font-weight:400}
+.lvm.wait{background:var(--paper);box-shadow:inset 0 0 0 1px var(--absent-edge)}
+.lvkey{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:10px 0 0;color:var(--muted-ink);font-size:var(--t-small)}
+.lvkey .lvm{display:inline-block}
+.lvk-off,.lpk{display:inline-flex;align-items:center;gap:6px}
+.lvk-off::before,.lpk::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--weekend-paper);box-shadow:inset 0 0 0 1px var(--weekend-line)}
+/* the rail is as tall as the month; a long list scrolls inside its card */
+.lvrail{display:flex;flex-direction:column;gap:var(--s-lg);contain:size}
+.lvrail .card{display:flex;flex-direction:column;min-height:0;margin:0}
+.lvreq{flex:1 1 0}
+.lvhol{flex:0 0 auto;max-height:50%}
+.lvlist,.lvhol .hol{min-height:0;overflow-y:auto}
+.lvlist{margin:0 -18px;padding:0;list-style:none}
+.lvlist li+li{border-top:1px solid var(--hairline)}
+.lvlist a{display:grid;gap:1px;padding:9px 18px;color:inherit;font-size:var(--t-label);text-decoration:none}
+.lvlist a:hover{background:var(--hover-tint)}
+.lvl-t{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-sm);font-size:var(--t-body-s)}
+.lvl-t span{color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lvl-s{color:var(--ink-status);font-weight:500}
+.lvl-s em{color:var(--muted-ink);font-style:normal;font-weight:400}
+.lvl-why{color:var(--muted-ink);overflow-wrap:anywhere}
+.lvhol .hol{margin:0}
+.hol li.past b{color:var(--muted-ink);font-weight:500}
+@media(max-width:1100px){
+  .lvbody{grid-template-columns:minmax(0,1fr);gap:var(--s-xl)}
+  .lvrail{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start;contain:none}
+  .lvhol{max-height:none}
+}
+@media(max-width:900px){.lvtiles{grid-template-columns:1fr 1fr}}
+/* phones: the month keeps its seven columns; leave shows as a dot and holidays by their grey */
+@media(max-width:760px){
+  .lvw span{padding:0 0 var(--s-xs);text-align:center}
+  .lvd{gap:3px}
+  .lvday{align-items:center;min-height:44px;padding:5px 0;gap:4px}
+  .lvhn{display:none}
+  .lvd .lvm{width:8px;height:8px;padding:0;border-radius:50%;background:var(--absent);font-size:0}
+  .lvd .lvm.wait{box-shadow:inset 0 0 0 1.5px var(--absent)}
+  .lvt>b{font-size:var(--t-subhead)}
+}
+
+/* Apply for leave: the form on the left, the month to pick days on the right, the total and Send in a bar under both */
+.lvapply{max-width:1080px}
+.lva-h{margin-bottom:var(--s-lg)}
+.lva-h .crumb{margin-bottom:var(--s-xs)}
+.lva-h h1{margin:0;font:600 var(--t-headline)/1.1 var(--font);letter-spacing:-.02em}
+.lva-err{margin:0 0 var(--s-md)}
+.lvf{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start}
+.lvf-l{display:grid;gap:14px}
+.lvkinds,.lvappr{min-width:0;margin:0;padding:0;border:0}
+.lvkinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-sm)}
+.lvkinds legend,.lvappr legend,.lvf-f>label{margin:0 0 6px;padding:0;font-size:var(--t-ui);font-weight:500}
+.lvk{position:relative;display:grid;gap:2px;padding:10px var(--s-md);border:1px solid var(--rule);border-radius:var(--r-control);background:var(--paper)}
+.lvk input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;pointer-events:none}
+.lvk b{font-size:var(--t-body-s)}
+.lvk small{color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
+.lvk:not(:has(:checked)):hover{border-color:var(--hover-edge);background:var(--hover-tint)}
+.lvk:has(:checked){background:var(--accent-wash);border-color:var(--accent-edge);box-shadow:0 0 0 1px var(--accent-edge)}
+.lvk:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.lvf-f{display:grid}
+.lvf-f .hint{margin-top:6px}
+.lvwhat{display:none}
+.lvf:has(input[name=kind][value=other]:checked) .lvwhat{display:grid}  /* only other leave says what it is for */
+.lvf-f input[type=file]{padding:5px 9px 5px 5px;color:var(--muted-ink);font-size:var(--t-ui)}
+.lvf-f input[type=file]::file-selector-button{min-height:30px;margin-right:var(--s-md);padding:0 var(--s-md);border:1px solid var(--rule);border-radius:var(--r-day);background:var(--paper);color:var(--ink);box-shadow:var(--shadow-ghost);font:500 var(--t-ui) var(--font);cursor:pointer}
+.lvf-f input[type=file]::file-selector-button:hover{background:var(--hover-tint);border-color:var(--hover-edge)}
+.lvappr .hint{margin:0 0 var(--s-sm)}
+.lvappr-l{display:flex;flex-wrap:wrap;gap:6px 18px}
+.lvappr .chk{display:inline-flex;align-items:center;gap:var(--s-sm);font-size:var(--t-body-s)}
+.lvappr .chk input{width:18px;height:18px;min-height:0;margin:0}
+.lvpick{display:grid;gap:10px}
+.lvpcal{margin:0}
+.lpc{position:relative;display:grid;place-items:center;height:36px;border-radius:var(--r-day);font-size:var(--t-label);font-variant-numeric:tabular-nums}
+.lpc input{position:absolute;width:1px;height:1px;min-height:0;margin:0;padding:0;opacity:0;pointer-events:none}
+label.lpc:not(:has(:checked)):hover{background:var(--hover-tint-strong)}
+.lpc.td{font-weight:600;box-shadow:inset 0 0 0 1.5px var(--accent)}
+label.lpc:has(:checked){background:var(--accent-wash);color:var(--accent-deep);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent-edge)}
+label.lpc:has(:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+label.lpc.half::after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--absent)}  /* a half day of your leave: the other half is free */
+.lpc.off{background:var(--weekend-paper);color:var(--ink-cal-weekend)}
+.lpc.held{background:var(--absent-wash);color:var(--absent)}
+.lpc.held.wait{background:var(--paper);box-shadow:inset 0 0 0 1px var(--absent-edge)}
+.lpk.on::before{background:var(--accent-wash);box-shadow:inset 0 0 0 1px var(--accent-edge)}
+.lpk.held::before{background:var(--absent-wash);box-shadow:none}
+.lvchips{display:grid;gap:6px;max-height:156px;overflow-y:auto}
+.lvchips .hint{margin:0}
+.lvchip{display:grid;grid-template-columns:6.6em minmax(0,1fr) 32px;align-items:center;gap:var(--s-sm)}
+.lvc-d{font-size:var(--t-ui);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.seg.parts{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.seg.parts label{min-height:30px;padding:0 var(--s-xs);font-size:var(--t-label);white-space:nowrap}
+.seg.parts label:not(:first-of-type):not(:last-of-type){margin-left:-1px!important;border-radius:0}
+.lvchip .ib{width:32px;height:32px}
+.lvbar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-md) var(--s-lg);margin-top:var(--s-xl);padding:14px 0;border-top:1px solid var(--hairline);background:var(--paper)}
+.lvtot{flex:1 1 18em;margin:0;font-size:var(--t-body-s);font-weight:500;font-variant-numeric:tabular-nums}
+.lvtot .no{color:var(--blocked)}
+.lvbar-b{display:flex;gap:var(--s-sm)}
+@media(max-width:1100px){.lvkinds{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.lvf{grid-template-columns:minmax(0,1fr);gap:var(--s-xl)}}
+@media(max-width:760px){
+  .lva-h h1{font-size:var(--t-headline-s)}
+  .lpc{height:44px}
+  .lvchips{max-height:none}
+  .lvchip{grid-template-columns:minmax(0,1fr) 32px}
+  .lvchip .seg{grid-column:1/-1;grid-row:2}
+  .lvbar{bottom:var(--tabs-h,70px);margin-inline:calc(-1 * var(--page-side));padding-inline:var(--page-side)}  /* above the tab bar */
+  .lvbar-b{width:100%}
+  .lvbar-b .btn{flex:1}
+}
+
+/* a request's own page: the task page's layout */
+.lrdays{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px var(--s-lg);margin:0;padding:0;list-style:none}
+.lrdays li{display:flex;align-items:center;gap:var(--s-md)}
+.lrdays li>span:last-child{display:grid;font-size:var(--t-body-s);line-height:1.35}
+.lrdays small{color:var(--muted-ink);font-size:var(--t-label)}
+.lrfiles{display:grid;gap:var(--s-xs);margin:0;padding:0;list-style:none}
+.lrfiles li{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s-sm)}
+.lrfiles .lnk{padding:2px 0;font-size:var(--t-body-s);overflow-wrap:anywhere}
+.lrfiles small{color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
+.lrst{display:grid;gap:2px;margin:0 0 var(--s-md);font-size:var(--t-body-s)}
+.lrst span{color:var(--muted-ink);font-size:var(--t-label)}
+.lrwhy{margin:0 0 var(--s-md);padding:var(--s-sm) var(--s-md);border-radius:var(--r-field);background:var(--bubble);font-size:var(--t-ui);overflow-wrap:anywhere}
+
+/* Workspace: the reviewer and everyone's allowances for a year (other admins read them) */
+.lvyr{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.lvyr .ib.bd{width:30px;height:30px}
+.lvyr a[aria-disabled]{opacity:.4;pointer-events:none}
+.lvyr b{min-width:3em;color:var(--ink);font-size:var(--t-body-s);text-align:center}
+.srow.lvrev{grid-template-columns:minmax(0,1fr) 320px}
+.lvrev-c{display:flex;gap:var(--s-sm)}
+.lvrev-c .dd,.lvrev-c select{flex:1}
+.lvwho{margin:0 0 var(--s-md)}
+.lvtab{width:100%;margin-top:var(--s-sm);border-collapse:collapse}
+.lvtab th{padding:var(--s-sm) var(--s-md);border-bottom:1px solid var(--rule);color:var(--muted-ink);font-size:var(--t-label);font-weight:500;text-align:left}
+.lvtab td{padding:var(--s-sm) var(--s-md);border-bottom:1px solid var(--hairline);font-size:var(--t-body-s);font-variant-numeric:tabular-nums}
+.lvtab :is(td,th):first-child{padding-left:0}
+.lvtab :is(td,th):last-child{padding-right:0}
+.lvtab tbody tr:last-child td{border-bottom:0}
+.lvtab .n{width:8em;text-align:right}
+.lvtab input{width:5.5em;min-height:34px;padding:var(--s-xs) var(--s-sm);text-align:right;font-variant-numeric:tabular-nums}
+#leave .wsave{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--s-sm) var(--s-lg)}
+@media(max-width:760px){
+  .srow.lvrev{grid-template-columns:minmax(0,1fr)}
+  .lvtab thead{display:none}
+  .lvtab tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--hairline)}
+  .lvtab tbody tr:last-child{border-bottom:0}
+  .lvtab td,.lvtab tbody tr:last-child td{padding:0;border:0}
+  .lvtab td:first-child{grid-column:1/-1}
+  .lvtab .n{width:auto;text-align:left}
+  .lvtab .n::before{content:attr(data-l);display:block;color:var(--muted-ink);font-size:var(--t-small)}
+  .lvtab input{width:100%;text-align:left}
 }
 
 /* ============ Dropdowns ============ */

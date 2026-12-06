@@ -95,7 +95,9 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - The office also keeps a physical notebook; an admin compares it with the Attendance page at
   month end, outside the app (no check column, to keep the page clean).
 - Only the person can enter or correct their times. Admins read them.
-- A working day with any office time or any entry is "in office". A working day with neither is "absent".
+- A working day with any office time or any entry is "in office". A working day with neither is "absent",
+  unless approved leave covers it (see Leave). Today, someone with neither is "not in yet" until the absent
+  time (set in Workspace, default 11:00 am), and absent after it. Past days are never "not in yet".
   Late is judged only from a typed office-in time.
 - Office start time and grace period are set in Workspace (default 9:00 am, 15 minutes). Arriving after
   the grace period is marked late (minutes counted from the start time) on Attendance and the Overview.
@@ -111,11 +113,13 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - The month has four tiles that filter the day list: In office, Late, Absent and All days (default).
 - The month lists every day: each weekend day as its own "Weekend" row, each holiday with no
   attendance or work as a "Holiday" row, and each working day
-  with no attendance and no work as its own "Absent" row. No leave types in v1.
+  with no attendance and no work as its own "Absent" row. A working day covered by approved leave is an
+  "On leave" row (half days show which half), never "Absent".
 
 ### Admin views
-- Overview: attendance first: present (x of n), absent (who), late (who, arrival time, minutes late); no team-hours tile.
-  Layout is a roll call: four cards (In, Late, Absent, Everyone) that also filter, then one compact row per
+- Overview: attendance first: present (x of n), not in yet (who), absent (who), late (who, arrival time, minutes
+  late); no team-hours tile. Layout is a roll call: five cards (In, Late, Not in yet, Absent, Everyone) that also
+  filter, then one compact row per
   person who logs work (arrival, day timeline, hours logged), built to stay readable at 10 people. Rows have no
   last entry and no task counts. A month calendar sits beside it.
 - Clicking a person on the Overview opens their row in place: that day's entries, read-only, with comments, as on
@@ -135,7 +139,9 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - People: add, deactivate, reset password, grant or remove admin, turn "logs work" on or off, edit email and
   designation, hand over the super admin role.
 - Office name, time zone, weekend days and first day of the week; holidays, office start and grace period,
-  lock rule, 12/24-hour time.
+  absent time, lock rule, 12/24-hour time.
+- Leave: the reviewer, and each person's casual, annual and sick allowance for the year (see Leave). Other
+  admins can view balances but not change them.
 - Office logo (optional): JPG, PNG or WebP up to 5 MB, re-encoded by the server as a small PNG that keeps its
   shape and transparency. It replaces the square beside the office name and on the sign-in page, and is the
   browser tab icon. It is the one upload anyone can load without signing in.
@@ -145,8 +151,39 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - A holiday behaves like a weekend: it is labelled Holiday, nobody is expected, nobody is late or absent,
   and it never counts toward the 1-3 working day lock, even if someone worked that day.
 
-## Later (not in v1)
-
-- **Leave management.** Launch without it first. Later add leave requests and approval,
-  leave types (casual, sick, annual) and balances, and show approved leave in
-  attendance and the work log as "On leave", separate from "Absent".
+### Leave
+- Anyone who logs work can make a leave request: a leave type (casual, annual, sick or other), one or more
+  dates, full day or half day (first or second half), a reason, and up to 5 optional files.
+- Only working days count; weekends and holidays inside the dates are skipped. A half day counts as 0.5.
+- Allowance: the super admin sets each person's casual, annual and sick days per calendar year in Workspace.
+  Nothing carries over. Balance = allowance minus approved and waiting requests.
+- Other leave has no allowance and no limit; the person says what it is for. It still needs approval and
+  never reduces casual, annual or sick.
+- A request is refused if it goes over the balance (the form suggests Other leave for the extra days),
+  overlaps the person's own waiting or approved leave, or costs 0 days. Past dates are allowed, locked days
+  included.
+- Requests are never edited: the person withdraws a waiting request at any time and sends a new one. They can
+  cancel approved leave themselves until it starts; after that an admin cancels it. Cancelling returns the days.
+- Approval: the super admin picks one reviewer, an admin. Until one is picked, leave requests are off and the
+  Leave page says so.
+  - The reviewer rejects (optional reason, shown to the person) or forwards the request to one or more admins,
+    never the person who asked. The reviewer never approves.
+  - The first approver to approve or reject settles the request.
+  - The reviewer's own requests skip review: they pick the approvers when applying. Nobody decides on their
+    own request.
+  - If the reviewer changes, requests waiting for review move to the new one. If every approver a request went
+    to is deactivated, it goes back to the reviewer.
+- Statuses: waiting for review, waiting for approval, approved, rejected, withdrawn, cancelled.
+- Updates: the reviewer when a request arrives, the chosen approvers when it is forwarded, the person when it
+  is rejected, approved or cancelled, and the other approvers when one of them settles it.
+- Files: PDF, JPG, PNG or WebP, up to 5 MB each. Images are re-encoded by the server (removing camera and
+  location data). Only the person, the reviewer and the approvers that request went to can open them, through
+  a checked page, never a public link. Kept with the request and included in backups.
+- Attendance: a full day of approved leave shows "On leave": nobody expects office time, it is never absent and
+  it never counts toward the 1-3 working day lock. Work logged on it anyway is kept and the day still shows
+  On leave. On a half day, office time is expected for the other half; a first-half day has no late check.
+- Employee's Leave page: balance tiles for casual, annual and sick (remaining of total), Other leave taken this
+  year, Apply for leave, a calendar of their own leave and holidays, their requests with status, and the year's
+  holidays. Employees never see anyone else's leave (server-enforced, tested).
+- Admins: requests waiting on them (all waiting requests for the reviewer), each showing the person's balance
+  and their other leave that week; a calendar of everyone's approved leave; everyone's balances.

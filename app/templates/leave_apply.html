@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load portal %}
+{% block title %}Apply for leave · {{ brand }}{% endblock %}
+{% block main %}<div class="wrap lvapply">
+<header class="lva-h"><nav class="crumb"><a class="lnk" href="/leave/">{% ic 'l' 16 %}Leave</a></nav><h1>Apply for leave</h1></header>
+<form id="lvform" method="post" action="/leave/apply/" enctype="multipart/form-data" autocomplete="off">{% csrf_token %}
+{% if f.err %}<p class="ferr lva-err" role="alert">{{ f.err }}</p>{% endif %}
+<div class="lvf">
+<div class="lvf-l">
+  <fieldset class="lvkinds"><legend>Leave type</legend>
+    {% for k in f.kinds %}<label class="lvk"><input type="radio" name="kind" value="{{ k.k }}" required{% if f.t.kind == k.k %} checked{% endif %}><b>{{ k.label }}</b><small>{% if k.b.total is None %}No limit{% else %}{{ k.b.left|days }} of {{ k.b.total|days }} left{% endif %}</small></label>{% endfor %}
+  </fieldset>
+  <div class="lvf-f lvwhat"><label for="lv-what">What is it for?</label><input id="lv-what" name="other_what" maxlength="120" value="{{ f.t.other_what }}" placeholder="Wedding, moving house, exam"></div>
+  <div class="lvf-f"><label for="lv-why">Reason</label><textarea id="lv-why" name="reason" rows="3" maxlength="2000" required placeholder="A line for the reviewer">{{ f.t.reason }}</textarea></div>
+  {% if f.picks_approvers %}<fieldset class="lvappr"><legend>Who approves it</legend><p class="hint">You review leave requests, so yours goes straight to the admins you pick.</p>
+    <div class="lvappr-l">{% for p in f.approvers %}<label class="chk">{% av p 'xs' %}<input type="checkbox" name="approvers" value="{{ p.pk }}"{% if p.pk|stringformat:'s' in f.t.approvers %} checked{% endif %}>{{ p.name }}</label>{% endfor %}</div></fieldset>{% endif %}
+  <div class="lvf-f"><label for="lv-files">Files <span class="opt">optional</span></label><input type="file" id="lv-files" name="files" multiple accept="application/pdf,image/jpeg,image/png,image/webp" aria-describedby="lv-files-h"><p class="hint" id="lv-files-h">Up to 5 PDF, JPG, PNG or WebP files of 5 MB each. Pictures are sent without camera or location data.</p></div>
+</div>
+<div class="lvf-r">{% include "partials/leave_pick.html" %}</div>
+</div>
+{% include "partials/leave_bar.html" %}
+</form>
+</div>{% endblock %}

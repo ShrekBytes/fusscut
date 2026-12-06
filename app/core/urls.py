@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from . import profile_views as pv, task_views as tv, views, workspace_views as wv
+from . import leave_views as lv, profile_views as pv, task_views as tv, views, workspace_views as wv
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -31,6 +31,12 @@ urlpatterns = [
     path("task-comments/<int:pk>/delete/", tv.comment_delete),
     path("tasks/<int:pk>/<str:field>/", tv.change),
     path("attendance/", views.attendance, name="attendance"),
+    path("leave/", lv.index, name="leave"),
+    path("leave/apply/", lv.apply),
+    path("leave/<int:pk>/", lv.detail),
+    path("leave/<int:pk>/withdraw/", lv.withdraw),
+    path("leave/<int:pk>/cancel/", lv.cancel),
+    path("leave/files/<int:pk>/", lv.file),
     path("updates/", views.updates, name="updates"),
     path("team-log/", views.team_log, name="team_log_start"),
     path("team-log/<int:pk>/<str:day>/", views.team_log, name="team_log"),
@@ -58,6 +64,8 @@ urlpatterns = [
     path("workspace/logo/remove/", wv.logo_remove),
     path("workspace/settings/", wv.settings),
     path("workspace/holidays/", wv.holiday_add),
+    path("workspace/leave/reviewer/", wv.leave_reviewer),
+    path("workspace/leave/allowances/", wv.leave_allowances),
     path("workspace/holidays/<int:pk>/delete/", wv.holiday_delete),
     path("workspace/people/new/", wv.person_new),
     path("workspace/people/<int:pk>/", wv.person_details),

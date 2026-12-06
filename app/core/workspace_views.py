@@ -1,4 +1,5 @@
 """Workspace pages. Every rule lives in core/workspace.py; these only read the form and render."""
+from decimal import Decimal
 from functools import wraps
 
 from django.contrib import messages
@@ -8,14 +9,23 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from . import pictures, rules, scope, workspace
+from . import leave, pictures, rules, scope, workspace
 from .htmx import form_again, go, sent_by_htmx
+from .models import ALLOWED_KINDS
 
 
 def page(request, status=200, **extra):
     me = request.user
-    ppl = workspace.people(me)  # admins: People only
-    ctx = {"nav": "workspace", "people": ppl, "active_count": sum(p.is_active for p in ppl), **extra}
+    ppl = workspace.people(me)  # admins: People and leave allowances, read only
+    year = workspace.year_of(request.GET.get("year") or request.POST.get("year"))
+    typed = extra.pop("lv_typed", {})
+    rows = [{"p": p, "vals": [{"kind": k, "name": f"a-{p.pk}-{k}", "days": getattr(a, k),
+                               "typed": typed.get(f"a-{p.pk}-{k}", f"{Decimal(getattr(a, k)).normalize():f}")}
+                              for k in ALLOWED_KINDS]} for p, a in workspace.allowances(me, year)]
+    ctx = {"nav": "workspace", "people": ppl, "active_count": sum(p.is_active for p in ppl),
+           "lv": {"year": year, "rows": rows, "reviewer": leave.reviewer(),
+                  "prev": year - 1 if year - 1 >= workspace.year_of(None) - 5 else None,
+                  "next": year + 1 if year + 1 <= workspace.year_of(None) + 5 else None}, **extra}
     if not me.is_super_admin:
         return render(request, "workspace.html", ctx, status=status)
     ws = workspace.settings(me)
@@ -29,6 +39,7 @@ def page(request, status=200, **extra):
         "days": [((ws.week_start + i) % 7, rules.WS[(ws.week_start + i) % 7]) for i in range(7)],
         "weekdays": list(enumerate(rules.WD)),
         "weekend": ws.weekend_days,
+        "reviewers": workspace.reviewer_choices(me),
     }
     return render(request, "workspace.html", ctx, status=status)
 
@@ -196,3 +207,25 @@ def holiday_delete(request, pk):
     h = workspace.remove_holiday(request.user, pk)
     messages.success(request, f"{h.name} removed")
     return redirect("workspace")
+
+
+@require_POST
+def leave_reviewer(request):
+    try:
+        p = workspace.set_reviewer(request.user, request.POST.get("reviewer", ""))
+    except ValidationError as e:
+        return page(request, status=400, lv_err=e.messages[0])
+    messages.success(request, f"{p.name} reviews leave requests")
+    return redirect("workspace")
+
+
+@require_POST
+def leave_allowances(request):
+    workspace.require_super(request.user)
+    year = workspace.year_of(request.POST.get("year"))
+    try:
+        workspace.set_allowances(request.user, year, request.POST)
+    except ValidationError as e:
+        return page(request, status=400, lv_err=e.messages[0], lv_typed=request.POST)
+    messages.success(request, f"Allowances for {year} saved")
+    return redirect(f"/workspace/?year={year}")
