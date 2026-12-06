@@ -57,7 +57,7 @@ WSGI_APPLICATION = "portal.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": SERVER.db or BASE_DIR / "data" / "portal.sqlite3",
+        "NAME": SERVER.db or BASE_DIR / "data" / "fusscut.sqlite3",
         "OPTIONS": {"init_command": "PRAGMA journal_mode=WAL;"},
     }
 }

@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_ROOT_USER_ACTION=ignore \
     PORTAL_DEBUG=0 \
-    PORTAL_DB=/data/portal.sqlite3 \
+    PORTAL_DB=/data/fusscut.sqlite3 \
     PORT=8000
 
 WORKDIR /app

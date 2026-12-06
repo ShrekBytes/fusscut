@@ -38,7 +38,7 @@ class ServerSettings(SimpleTestCase):
                 env.read({"PORTAL_DEBUG": "0", "PORTAL_SECRET_KEY": KEY, "PORTAL_ORIGIN": bad})
 
     def test_the_database_file_can_be_moved(self):
-        self.assertEqual(env.read({"PORTAL_DB": "/data/portal.sqlite3"}).db, "/data/portal.sqlite3")
+        self.assertEqual(env.read({"PORTAL_DB": "/data/fusscut.sqlite3"}).db, "/data/fusscut.sqlite3")
         self.assertIsNone(env.read({}).db)
 
     def test_development_runs_on_this_machine_with_no_settings(self):
@@ -53,8 +53,8 @@ class Backup(TransactionTestCase):
         User.objects.create_user(email="emp@x.example", password="pw123456", name="Farhan Ali")
 
     def test_a_backup_is_a_complete_database_file(self):
-        call_command("backup", str(self.dir / "portal.sqlite3"))
-        with sqlite3.connect(self.dir / "portal.sqlite3") as db:
+        call_command("backup", str(self.dir / "fusscut.sqlite3"))
+        with sqlite3.connect(self.dir / "fusscut.sqlite3") as db:
             self.assertEqual(db.execute("select name from core_user").fetchall(), [("Farhan Ali",)])
 
     def test_with_no_path_the_backup_goes_to_standard_output(self):
@@ -77,7 +77,7 @@ class Restore(TransactionTestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
         User.objects.create_user(email="emp@x.example", password="pw123456", name="Farhan Ali")
-        self.copy = self.dir / "portal.sqlite3"
+        self.copy = self.dir / "fusscut.sqlite3"
         call_command("backup", str(self.copy))
 
     def test_restoring_brings_back_the_data_as_it_was(self):
@@ -114,7 +114,7 @@ class Restore(TransactionTestCase):
         self.assertEqual(User.objects.count(), 1)
 
     def test_a_mistyped_path_says_there_is_no_such_file(self):
-        missing = self.dir / "portal-1999-01-01.sqlite3"
+        missing = self.dir / "fusscut-1999-01-01.sqlite3"
         with self.assertRaisesMessage(CommandError, f"There is no file {missing}. Nothing was replaced."):
             call_command("restore", str(missing), "--yes")
         self.assertEqual(User.objects.count(), 1)

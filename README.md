@@ -85,7 +85,24 @@ docker compose pull
 docker compose up -d
 ```
 
-`latest` only moves when a release is published, not when `main` changes. With `PORTAL_VERSION` set, change it in `.env` to the new version first. Migrations only go forward, so to go back to an older version restore the backup you took before upgrading. The portal brings its database up to date when it starts. Your data stays in the `portal-data` volume.
+`latest` only moves when a release is published, not when `main` changes. With `PORTAL_VERSION` set, change it in `.env` to the new version first. Migrations only go forward, so to go back to an older version restore the backup you took before upgrading. The portal brings its database up to date when it starts. Your data stays in the `fusscut-data` volume.
+
+### Upgrading from Office Portal (v0.5.0 or earlier)
+
+The data volume and database file have new names, so an older install has to carry its data across once.
+Stay in the folder you installed into, and run these in order:
+
+```sh
+./backup.sh                  # before pulling: writes backups/portal-YYYY-MM-DD.sqlite3
+docker compose stop portal
+git pull                     # with PORTAL_VERSION set in .env, now change it to the new version
+docker compose pull
+docker compose run --rm -T portal python manage.py restore --yes < backups/portal-YYYY-MM-DD.sqlite3
+docker compose up -d
+```
+
+Sign in and check your data. The old volume (its name ends in `portal-data`) is left untouched; remove it
+with `docker volume rm` once you are satisfied. If `.env` sets `PORTAL_DB`, change or remove that line.
 
 ## 4. A lost super admin password
 
@@ -99,11 +116,11 @@ employees who forget theirs ask the super admin, who issues a temporary password
 ## 5. Backups
 
 Everything (people, work logs, tasks, attendance, profile photos and settings) is one SQLite database in the
-`portal-data` volume. Do not copy the file while the portal runs: the copy can be inconsistent. Use the
+`fusscut-data` volume. Do not copy the file while the portal runs: the copy can be inconsistent. Use the
 portal's own backup, which is safe while it runs and checked before it is kept:
 
 ```sh
-./backup.sh    # writes backups/portal-YYYY-MM-DD.sqlite3 and deletes copies older than 14 days
+./backup.sh    # writes backups/fusscut-YYYY-MM-DD.sqlite3 and deletes copies older than 14 days
 ```
 
 Run it nightly from the host's crontab (`crontab -e`):
@@ -122,7 +139,7 @@ This replaces all current data with the backup:
 ```sh
 cd /opt/fusscut
 docker compose stop portal
-docker compose run --rm -T portal python manage.py restore --yes < backups/portal-2026-12-01.sqlite3
+docker compose run --rm -T portal python manage.py restore --yes < backups/fusscut-2026-12-01.sqlite3
 docker compose start portal
 ```
 

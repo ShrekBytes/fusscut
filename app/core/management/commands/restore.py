@@ -1,7 +1,7 @@
 """Replace all of the portal's data with a backup made by `manage.py backup`. Stop the portal first.
 
-    manage.py restore /path/portal-2026-12-01.sqlite3 --yes
-    manage.py restore --yes < portal-2026-12-01.sqlite3      # no path, or -, reads the backup from standard input
+    manage.py restore /path/fusscut-2026-12-01.sqlite3 --yes
+    manage.py restore --yes < fusscut-2026-12-01.sqlite3      # no path, or -, reads the backup from standard input
 
 The backup is checked before anything is replaced. A backup from an older version is brought up to date by
 the migrations the portal runs when it starts.
@@ -32,7 +32,7 @@ class Command(BaseCommand):
             source, name = Path(path), path
             if path == "-":
                 name = "The backup on standard input"
-                source = Path(tmp) / "portal.sqlite3"
+                source = Path(tmp) / "fusscut.sqlite3"
                 with open(source, "wb") as f:
                     shutil.copyfileobj(sys.stdin.buffer, f)
             elif not source.is_file():
