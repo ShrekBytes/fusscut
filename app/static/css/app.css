@@ -202,9 +202,8 @@ a.ib{text-decoration:none}  /* a link that looks like an icon button (Overview p
 /* ============ Pill ============ */
 /* Absent; never a border */
 .pill{display:inline-block;padding:1px 9px;border-radius:var(--r-pill);font-size:var(--t-label);font-weight:500;white-space:nowrap}
-.pill:is(.abs,.absent){background:var(--absent-wash);color:var(--absent)}
+.pill:is(.abs,.absent,.leave){background:var(--absent-wash);color:var(--absent)}  /* leave is mauve too (DESIGN.md) */
 .pill.late{background:var(--warm-wash);color:var(--warm)}
-.pill.leave{background:var(--absent-wash);color:var(--absent)}  /* leave is mauve, as on the Leave page */
 .pill:is(.weekend,.holiday,.notin){background:var(--bubble);color:var(--muted-ink)}
 
 /* ============ Screen readers only ============ */

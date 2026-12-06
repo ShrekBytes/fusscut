@@ -281,6 +281,10 @@ class LeaveDay(models.Model):
     day = models.DateField()
     part = models.CharField(max_length=6, choices=PARTS, default=FULL)
 
+    @property
+    def is_full(self):
+        return self.part == self.FULL
+
     class Meta:
         ordering = ["day"]
         indexes = [models.Index(fields=["day"])]

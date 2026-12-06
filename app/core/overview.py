@@ -12,15 +12,16 @@ STACK = 6  # avatars on a card before "+n"
 class Row:
     """One person's day on the roll call."""
 
-    def __init__(self, user, day, att, entries, ws, holidays, off=None):
+    def __init__(self, user, day, att, entries, ws, holidays, approved=None):
         self.user, self.att, self.entries = user, att, entries
         has_time = bool(att and (att.time_in is not None or att.time_out is not None))
         self.worked = has_time or bool(entries)
         self.status, self.late = rules.day_status(day, self.worked, att.time_in if att else None,
                                                   ws.office_start, ws.grace, holidays,
-                                                  leave=off.part if off else None, absent_at=ws.absent_at)
-        self.leave_label = leave.day_label(off) if off and self.status in ("in", "leave") else None
-        self.away = bool(off) and off.part == "full" and self.status == "leave"  # not expected at all
+                                                  leave=approved.part if approved else None, absent_at=ws.absent_at)
+        self.leave_label = leave.day_label(approved) if approved and self.status in ("in", "leave") else None
+        # a full day of leave: nobody expects them in
+        self.full_leave = bool(approved) and approved.is_full and self.status == "leave"
         self.mins = rules.clock_sum(entries)
         self.multi = rules.multitask(entries)
         self.time_in = att.time_in if att else None
@@ -44,9 +45,9 @@ class RollCall:
         for e in scope.entries(viewer).filter(day=day, user__in=people).select_related("task"):
             by_user.setdefault(e.user_id, []).append(e)
         att = {a.user_id: a for a in scope.attendance(viewer).filter(day=day, user__in=people)}
-        off = scope.approved_leave(viewer, people, day, day)
+        approved = scope.approved_leave(viewer, people, day, day)
         self.everyone = [Row(p, day, att.get(p.pk), by_user.get(p.pk, []), ws, self.holidays,
-                             off.get(p.pk, {}).get(day)) for p in people]
+                             approved.get(p.pk, {}).get(day)) for p in people]
         self._lay_out_timelines()
 
     # ---------- the five cards ----------
@@ -66,7 +67,7 @@ class RollCall:
     @property
     def expected(self):
         """Who office time is expected from: everyone but those on a full day of leave."""
-        return sum(1 for r in self.everyone if not r.away)
+        return sum(1 for r in self.everyone if not r.full_leave)
 
     @property
     def cards(self):
@@ -87,7 +88,7 @@ class RollCall:
 
     @property
     def empty(self):
-        return {"in": "Nobody is in", "late": "Nobody was late", "notin": "Everyone is in or away",
+        return {"in": "Nobody is in", "late": "Nobody was late", "notin": "Nobody is still to come in",
                 "absent": "Nobody is absent",
                 "all": "Nobody logs work yet"}[self.f] + (" today." if self.is_today and self.f != "all" else ".")
 

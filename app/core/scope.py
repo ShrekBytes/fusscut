@@ -205,9 +205,8 @@ def past_lock(user, day):
     worked |= set(Attendance.objects.filter(user=user, day__gt=day)
                   .filter(Q(time_in__isnull=False) | Q(time_out__isnull=False)).values_list("day", flat=True))
     # a full day of approved leave is like a holiday: it never counts, even if worked
-    off = set(LeaveDay.objects.filter(request__user=user, request__status=LeaveRequest.APPROVED, part=LeaveDay.FULL,
-                                      day__gt=day).values_list("day", flat=True))
-    return rules.past_lock(day, ws.lock_days, worked, holidays() | off, rules.today())
+    away = set(_approved_leave(user).filter(part=LeaveDay.FULL, day__gt=day).values_list("day", flat=True))
+    return rules.past_lock(day, ws.lock_days, worked, holidays() | away, rules.today())
 
 
 def open_unlock(user, day):
@@ -441,14 +440,20 @@ def leave_file(viewer, pk):
     return f
 
 
+def _approved_leave(people):
+    """Days of approved leave of one person or several. Waiting, rejected, withdrawn and cancelled leave never
+    changes a day."""
+    who = {"request__user__in": people} if isinstance(people, (list, tuple)) else {"request__user": people}
+    return LeaveDay.objects.filter(request__status=LeaveRequest.APPROVED, **who)
+
+
 def approved_leave(viewer, people, first, last):
     """Approved leave of `people` in [first, last] for Attendance and the Overview: {user pk: {day: LeaveDay}},
     each with its request. Employees only ever get their own."""
     if not viewer.is_admin:
         people = [p for p in people if p.pk == viewer.pk]
     out = {}
-    for d in (LeaveDay.objects.filter(request__user__in=people, request__status=LeaveRequest.APPROVED,
-                                      day__range=(first, last)).select_related("request")):
+    for d in _approved_leave(list(people)).filter(day__range=(first, last)).select_related("request"):
         out.setdefault(d.request.user_id, {})[d.day] = d
     return out
 
@@ -487,6 +492,6 @@ def day_status(person, day):
     att = Attendance.objects.filter(user=person, day=day).first()
     has_time = bool(att and (att.time_in is not None or att.time_out is not None))
     in_office = has_time or Entry.objects.filter(user=person, day=day).exists()
-    leave = LeaveDay.objects.filter(request__user=person, request__status=LeaveRequest.APPROVED, day=day).first()
+    leave = _approved_leave(person).filter(day=day).first()
     return rules.day_status(day, in_office, att.time_in if att else None, ws.office_start, ws.grace, holidays(),
                             leave=leave.part if leave else None, absent_at=ws.absent_at)
