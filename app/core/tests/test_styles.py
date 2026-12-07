@@ -5,7 +5,7 @@ from pathlib import Path
 from django.conf import settings
 from django.test import SimpleTestCase
 
-from core.models import ACCENTS, AVATARS, HUES, PALETTES, SKINS, Task
+from core.models import ACCENTS, AVATARS, HUES, PALETTES, SKINS, Item, Task
 
 CSS = (Path(settings.BASE_DIR) / "static" / "css" / "app.css").read_text()
 SKIN_CSS = (Path(settings.BASE_DIR) / "static" / "css" / "skins.css").read_text()
@@ -19,6 +19,14 @@ class TaskColours(SimpleTestCase):
                 colour = Task(hue=hue).colour
                 used = re.fullmatch(r"var\((--[\w-]+)\)", colour)
                 self.assertIsNotNone(used, colour)
+                self.assertIn(used.group(1), DEFINED)
+
+
+class ItemColours(SimpleTestCase):
+    def test_every_item_colour_is_a_stylesheet_token(self):
+        for pk in range(1, len(HUES) + 1):
+            with self.subTest(pk=pk):
+                used = re.fullmatch(r"var\((--[\w-]+)\)", Item(pk=pk).colour)
                 self.assertIn(used.group(1), DEFINED)
 
 

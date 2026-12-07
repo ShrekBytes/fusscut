@@ -57,10 +57,12 @@ def item_icon(name):
 
 @register.simple_tag
 def ip(item, cls=""):
-    """An item's picture, or its icon."""
-    inner = (format_html('<img src="/stationery/items/{}/picture/?v={}" alt="">', item.pk, item.picture_v)
-             if item.picture_v else item_icon(item.icon))
-    return format_html('<span class="ip {}" aria-hidden="true">{}</span>', cls, inner)
+    """An item's picture, or its icon in the item's colour."""
+    if item.picture_v:
+        return format_html('<span class="ip {}" aria-hidden="true"><img src="/stationery/items/{}/picture/?v={}" alt=""></span>',
+                           cls, item.pk, item.picture_v)
+    return format_html('<span class="ip tint {}" style="--h:{}" aria-hidden="true">{}</span>', cls, item.colour,
+                       item_icon(item.icon))
 
 
 @register.filter
