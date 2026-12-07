@@ -49,6 +49,17 @@ def av(context, person, cls=""):
     return format_html('<span class="av {} {}" aria-hidden="true">{}</span>', person.colour, cls, person.initials)
 
 
+@register.simple_tag(takes_context=True)
+def my_av(context):
+    """Your own avatar in the sidebar and top bar, on every page: like the logo, its photo is inside the page,
+    so it never shows after the rest. Not kept between requests: a removed photo's version number is used again."""
+    me = context["request"].user
+    if not me.photo_v:
+        return av(context, me)
+    return format_html('<span class="av {}" aria-hidden="true"><img src="{}" alt=""></span>',
+                       me.colour, pictures.data_uri(scope.photo(me, me.pk), (96, 96), "JPEG"))
+
+
 @register.simple_tag
 def item_icon(name):
     return mark_safe('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '

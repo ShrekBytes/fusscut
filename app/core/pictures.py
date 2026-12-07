@@ -56,10 +56,10 @@ def too_big(request, files=1):
     return int(request.META.get("CONTENT_LENGTH") or 0) > files * MAX_BYTES + 64 * 1024
 
 
-def data_uri(png, box):
-    """A PNG shrunk to fit `box`, as an address that holds the picture itself."""
-    with Image.open(BytesIO(png)) as im:
+def data_uri(picture, box, fmt="PNG"):
+    """A stored picture shrunk to fit `box`, as an address that holds the picture itself."""
+    with Image.open(BytesIO(picture)) as im:
         im.thumbnail(box, Image.Resampling.LANCZOS)
         out = BytesIO()
-        im.save(out, "PNG", optimize=True)
-    return "data:image/png;base64," + b64encode(out.getvalue()).decode()
+        im.save(out, fmt, optimize=True, **({"quality": 88} if fmt == "JPEG" else {}))
+    return f"data:image/{fmt.lower()};base64," + b64encode(out.getvalue()).decode()

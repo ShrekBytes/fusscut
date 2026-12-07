@@ -198,6 +198,15 @@ class Photos(Base):
         self.assertNotEqual(self.client.get(url).status_code, 200)
 
 
+class OwnPhotoInThePage(Base):
+    def test_your_sidebar_and_top_bar_photo_is_inside_the_page(self):
+        self.client.force_login(self.emp)
+        self.client.post("/profile/photo/", {"photo": image()})
+        page = self.client.get("/my-day/", follow=True).content.decode()
+        self.assertEqual(page.count('<img src="data:image/jpeg;base64,'), 2)
+        self.assertNotIn(f"/profile/{self.emp.pk}/photo/", page)
+
+
 class EmployeeGetsNotFound(Base):
     """The acceptance check: another person's profile, phone and photo are not found."""
 
