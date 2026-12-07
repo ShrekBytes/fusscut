@@ -131,8 +131,9 @@ def longday(d):
 
 
 @register.simple_tag
-def due(t):
-    """When a task is due, as the task lists and page show it: done, overdue, due soon or a plain date."""
+def due(t, near=False):
+    """When a task is due, as the task lists and page show it: done, overdue, due soon or a plain date.
+    `near`: only what the date beside it does not say already."""
     if t.status == "done":
         return format_html('<span class="due">Done{}</span>', f" {rules.short(t.done_on)}" if t.done_on else "")
     n = (t.due - rules.today()).days
@@ -140,7 +141,9 @@ def due(t):
         return format_html('<span class="due late">Overdue {} day{}</span>', -n, "s" if n < -1 else "")
     if n <= 1:
         return format_html('<span class="due soon">Due {}</span>', "today" if n == 0 else "tomorrow")
-    return format_html('<span class="due">Due {} {}</span>', rules.WS[t.due.weekday()], rules.short(t.due))
+    if near:
+        return ""
+    return format_html('<span class="due"><span class="dw">Due </span>{} {}</span>', rules.WS[t.due.weekday()], rules.short(t.due))
 
 
 @register.filter

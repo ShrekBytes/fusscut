@@ -132,7 +132,7 @@ class RollCall:
 
     @property
     def subtitle(self):
-        return rules.WD[self.day.weekday()] if self.is_today else rules.short(self.day)
+        return rules.WD[self.day.weekday()] if self.is_today else ""  # the tile has the date
 
     @property
     def month_short(self):

@@ -166,7 +166,7 @@ components:
 
 # Design System: Fusscut
 
-The stylesheet is `app/static/css/app.css`. Its custom properties are these tokens with the same names (`--accent`, `--hue-teal`, `--r-control` and so on); type sizes are `--t-*` (see Typography). Change a value here and there together.
+This document describes the Standard skin; the two others are in Skins, near the end. The stylesheet is `app/static/css/app.css`. Its custom properties are these tokens with the same names (`--accent`, `--hue-teal`, `--r-control` and so on); type sizes are `--t-*` (see Typography). Change a value here and there together.
 
 ## Overview
 
@@ -358,6 +358,7 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 ### Workspace and logo
 - Settings are separated by space, not rules: no lines between settings, above Save, between holidays or on a person's access page. The People table keeps its row hairlines, with none after the last person.
 - An office logo, when uploaded, replaces the accent square beside the office name (28 px tall, up to 96 px wide, never cropped or rounded). In the sidebar and tab icon it is carried inside the page, so it never appears after the rest.
+- The skin is a row of small page pictures above the accent colour, on your own profile (see Skins).
 - The accent colour is a row of 30 px round swatches on your own profile; the one in use has a ring, and picking one applies and saves at once.
 
 ### Overview lists
@@ -372,11 +373,43 @@ The heart of the app: one block of work.
 - A white row with a hairline outline and 12 px corners. The big start time hangs on the left (15 px semibold, with "to 10:15 am" under it in muted 13 px), then the duration, then the text and an optional task chip.
 - A timeline runs down the left edge, with a dot per entry coloured by its task.
 - Overlapping entries sit side by side under a "Parallel work" heading. Breaks of 5 minutes or more show as a dashed gap with "Add work".
-- Row actions (comment, edit, delete) appear on hover or keyboard focus; on touch they are always visible.
+- Row actions (comment, edit, delete) appear on hover or keyboard focus; on touch they are always visible. The same holds in every skin for a field's pencil (unless the field is empty), your own comment's and day note's edit and delete, removing a holiday, a person's Reset password and Deactivate, and Add work in a break.
 - The new-entry form at the bottom has a dashed outline: From, To, "What did you work on?", and a task picker. After adding an entry no time field takes the cursor.
 
 ### Comments
 - Soft grey bubbles (bubble) with the author's avatar, placed below the entry card, with no border around them and no divider. Collapsed by default behind a quiet toggle: a comment icon, the count, an unread dot and a chevron, with no words. The day note is a separate side card above Office time.
+
+## Skins
+
+Each person picks a skin on their own profile: three small pictures of a page, saved and applied at once. Standard is the modern one, for people who like today's apps; Colourful and Classic are for colleagues who want something more familiar and easier to read. Signed-out and error pages stay Standard, as does Choose your password. The rules above are Standard's; a skin may change colour, shape, density and layout as listed here. Skins live in `app/static/css/skins.css`, share every template, and never hide data. Check UI changes in all three.
+
+Standard starts with the indigo accent and Classic with green, and each keeps its own: an accent picked in one never shows in the other. Colourful has palettes in place of the accent setting and starts with Nordic.
+
+**Colourful and Classic both:**
+- The page's name sits in a band across the top, the same height on every page but the profile; a page with a way back (a task, a leave request, a Workspace form) has it there, with the name under it.
+- A table's heading cells are exactly as wide as the cells under them: fixed columns in px, never em, as headings have smaller text. Names wrap; they are not cut off. Small text is a step larger.
+- Say a thing once. A date written beside a date tile drops the tile (leave requests); a day's total shows only when the day has more than one entry; a column headed Due does not repeat the word.
+- One frame per thing: a table, or a day opened inside a list, is not boxed again by a card or by borders round its fields.
+- Entries listed under their day (a task's Time logged, Team log search) are a table headed Date, Time, Work and Logged.
+- Comment, Edit and Delete are Standard's icons and show on hover or keyboard focus (always on touch). Written out and always showing was tried and felt cluttered.
+- The work log is one list without the timeline, ending in the new-entry form. The Overview's counts run across the whole page, with people and the calendar under them.
+- Absent is red, On leave mauve, approved leave green.
+
+**Colourful:** a light theme first: panels are nearly white (lightness about .995), the page a fresh pale tint (about .972), and Nordic has a light sidebar and a blue band. Darker or greyer surfaces were tried and felt dark and foggy: colour comes from clear tiles, labels and the band, not from greying the page. No plain white surfaces, never glaring. Each person picks one of five whole palettes under Colours on their profile: Nordic (Nord, the default), Meadow, Lavender, Lagoon and Slate (Tailwind slate with orange). A palette is a whole set, not one hue swapped: it has its own sidebar, band, highlight, page, panel and greys, and its own green, yellow, red and purple for the counts. What a colour means never changes with it. Take a new one from a published palette, and make it differ in more than hue. Colour has an order, loudest first:
+1. The frame and the band. The highlight is only for where you are and the page's main action.
+2. Count tiles, soft and of one strength: In green, Late yellow, Absent red, On leave purple. Totals are a pale tint of the palette and a count of zero is the panel's tint.
+3. Panels in the palette's lightest tint, without borders, on a page a clear step darker, with plain bold headings. On the band only the main action is filled; arrows, the date tile and other buttons are a light veil of the band. The sidebar's Updates sit on a panel of the page's colour.
+4. Inside a panel only labels (status, Late, leave) and the task's own hue have colour. The palette's hue is everything else you can press or have picked.
+
+**Classic:** a workbook in today's Excel, made better where Excel is worse; familiar, not a copy.
+- One accent title bar across the top, the office's name then the page's, over a light sidebar whose current page is accent-wash. (Pages as tabs across the top were tried and dropped: the sidebar is easier.)
+- Lists are sheets: light gridlines, pale grey heading cells, one line a task. No row numbers, column letters, bevels or gradients.
+- A whole cell is filled only when it needs a look: late, due soon, overdue, blocked, absent, leave.
+- In Workspace the cell is the field: allowances are typed straight into the sheet, and the cell being typed in has the accent outline. Its sections stand on the page under a ruled heading, without cards.
+- My tasks is a line a task on a wide screen; cards only below 1000 px.
+- Counts are one strip of cells, and the selected one has the accent cell outline. The person picker and list tabs are underlined tabs.
+- Rows of controls (the person tabs, search, the week) stand 24 to 28 px apart: tight inside a sheet, open between things.
+- Flat controls with 4 px corners, Aptos or Segoe UI where installed, otherwise IBM Plex Sans.
 
 ## Do's and Don'ts
 
@@ -392,7 +425,7 @@ The heart of the app: one block of work.
 - **Don't** add coloured left or top stripes to cards or rows, or stripe and hatch patterns anywhere.
 - **Don't** put borders on pills, or use tinted pills with dots for status.
 - **Don't** add decorative chevrons to list rows; a chevron must mean expand or collapse.
-- **Don't** add hover effects to anything that isn't clickable (titles, briefs, property rows, cards). Only entry rows reveal actions on hover.
+- **Don't** add hover effects to anything that isn't clickable (titles, briefs, property rows, cards). Hover only reveals the actions a thing has (see Entry row).
 - **Don't** make a page "cleaner" by adding pills, badges or boxes, or by removing data; remove explanatory text instead.
 - **Don't** return to rejected looks: a black sidebar with poster headings, a grey canvas of identical white cards, bright Tailwind blue, Inter, or bright red.
 - **Don't** load fonts, scripts or images from third parties.

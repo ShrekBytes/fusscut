@@ -11,7 +11,7 @@ from django.db.models import F
 from PIL import Image, ImageOps
 
 from . import pictures, scope, workspace
-from .models import ACCENTS, Photo
+from .models import ACCENTS, PALETTES, SKINS, Photo
 
 PHONE = re.compile(r"^\+?[\d\s().-]{4,30}$")  # any country: digits, spaces, ( ) . - and a leading +
 
@@ -42,12 +42,30 @@ def edit(actor, person, field, v):
 
 
 def set_accent(actor, person, v):
-    """The colour of buttons, links and selections, on their own screens."""
+    """The colour of buttons, links and selections, on their own screens and in the skin they use now."""
     scope.require_own_profile(actor, person)
     if v not in dict(ACCENTS):
         raise ValidationError("Pick one of the colours.")
-    person.accent = v
-    person.save(update_fields=["accent"])
+    setattr(person, person.accent_field, v)
+    person.save(update_fields=[person.accent_field])
+
+
+def set_skin(actor, person, v):
+    """The look of the whole app, on their own screens."""
+    scope.require_own_profile(actor, person)
+    if v not in dict(SKINS):
+        raise ValidationError("Pick one of the looks.")
+    person.skin = v
+    person.save(update_fields=["skin"])
+
+
+def set_palette(actor, person, v):
+    """The Colourful skin's colours, on their own screens."""
+    scope.require_own_profile(actor, person)
+    if v not in dict(PALETTES):
+        raise ValidationError("Pick one of the colour sets.")
+    person.palette = v
+    person.save(update_fields=["palette"])
 
 
 # ---------- photo ----------

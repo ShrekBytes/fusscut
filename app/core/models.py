@@ -12,6 +12,11 @@ HUES = ["teal", "plum", "ochre", "violet", "clay", "sage", "steel"]
 ACCENTS = [("indigo", "Indigo"), ("violet", "Violet"), ("plum", "Plum"), ("rust", "Rust"), ("bronze", "Bronze"),
            ("olive", "Olive"), ("green", "Green"), ("pine", "Pine"), ("teal", "Teal"), ("blue", "Blue"),
            ("slate", "Slate"), ("graphite", "Graphite")]
+# the looks a person may pick (static/css/skins.css). Standard and Classic each keep their own accent;
+# Colourful has palettes instead
+SKINS = [("standard", "Standard"), ("colourful", "Colourful"), ("classic", "Classic")]
+# Colourful's palettes; each has its colours in skins.css
+PALETTES = [("nordic", "Nordic"), ("meadow", "Meadow"), ("lavender", "Lavender"), ("lagoon", "Lagoon"), ("slate", "Slate")]
 AVATARS = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"]  # avatar colour classes in app.css, given out in turn
 TITLES = {"mr", "mrs", "ms", "miss", "mx", "md", "mst", "mohd", "dr", "prof", "engr", "sir"}
 COMMENT_MAX = 2000  # characters in a comment or day note
@@ -45,6 +50,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     logs_work = models.BooleanField(default=True)
     colour = models.CharField(max_length=8, default="p1")  # avatar colour class from the prototype
     accent = models.CharField(max_length=8, choices=ACCENTS, default="indigo")  # their own screens only
+    classic_accent = models.CharField(max_length=8, choices=ACCENTS, default="green")  # the same, in the Classic skin
+    skin = models.CharField(max_length=10, choices=SKINS, default="standard")  # their own screens only
+    palette = models.CharField(max_length=10, choices=PALETTES, default="nordic")  # used by the Colourful skin
     phone = models.CharField(max_length=30, blank=True)
     photo_v = models.PositiveIntegerField(default=0)  # 0: no photo; bumped on each upload so the URL changes
     is_active = models.BooleanField(default=True)
@@ -58,6 +66,15 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["role"], condition=Q(role="super"), name="one_super_admin")]
+
+    @property
+    def accent_field(self):
+        """Where the accent of the skin they use is kept."""
+        return "classic_accent" if self.skin == "classic" else "accent"
+
+    @property
+    def look_accent(self):
+        return getattr(self, self.accent_field)
 
     @property
     def is_admin(self):

@@ -59,6 +59,8 @@ urlpatterns = [
     path("profile/<int:pk>/", pv.person, name="person_profile"),
     path("profile/password/", pv.password),
     path("profile/accent/", pv.accent),
+    path("profile/skin/", pv.skin),
+    path("profile/palette/", pv.palette),
     path("profile/photo/", pv.photo_upload),
     path("profile/photo/remove/", pv.photo_remove),
     path("profile/<int:pk>/photo/", pv.photo),
