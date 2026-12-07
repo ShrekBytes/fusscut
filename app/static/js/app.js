@@ -359,7 +359,6 @@ const make = (tag, cls, text) => Object.assign(document.createElement(tag), { cl
 function ddParts(s, o, closed) { const d = o.dataset, out = [];
   if ('st' in d) { if (/^(todo|doing|blocked|done)$/.test(d.st)) out.push(make('span', 'st ' + d.st)); else if (!closed) out.push(make('span', 'dd-gap')) }
   if (s.closest('.qtask') && !closed) { const sw = make('span', 'dd-sw'); sw.style.background = d.c || ''; out.push(sw) }
-  if (d.k) out.push(make('i', 'kd k-' + d.k));  // a leave type's dot
   if (d.code) out.push(make('span', 'dd-id', d.code), make('span', 'dd-t', o.textContent.slice(o.textContent.indexOf('· ') + 2)));
   else if (d.name) { const face = s.parentNode.parentNode.querySelector(`template[data-face="${o.value}"]`)?.content.firstElementChild.cloneNode(true);
     if (face) { if (closed) face.classList.replace('s', 'xs'); out.push(face) }
@@ -538,27 +537,32 @@ document.addEventListener('input', ev => { const i = ev.target, sel = i.dataset 
 document.addEventListener('change', e => {
   const sel = e.target.closest && e.target.closest('#lvform select[name^="part-"]'); if (!sel) return;
   const box = document.querySelector(`#lvform input[name=day][value="${sel.name.slice(5)}"]`);
-  if (box) box.closest('label').dataset.part = sel.value;
+  const day = box?.closest('label'); if (day) day.dataset.part = sel.value;  // a day in another month has no cell
 });
 
 /* Apply for leave: files picked in several goes add up (a file field alone keeps only the last pick), at most five,
    each listed with its size and a button to take it out; the field holds them all, so the form posts them as usual */
 const lvPicked = new WeakMap();
 const lvEl = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+function lvSkipped(n) { const p = document.getElementById('lv-fskip'); if (!p) return;
+  p.hidden = !n; p.textContent = n ? `5 files at most: ${n} not added.` : '' }
 function lvFileList(i) {
   const dt = lvPicked.get(i), ul = document.getElementById('lv-flist'); if (!dt || !ul) return;
   const size = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
   ul.replaceChildren(...[...dt.files].map((f, n) => { const li = lvEl('li');
-    const x = Object.assign(lvEl('button', 'ib lvfx', '×'), { type: 'button', title: 'Remove' });
+    const x = Object.assign(lvEl('button', 'ib lvfx'), { type: 'button', title: 'Remove' });
+    x.append(document.getElementById('lv-xic').content.cloneNode(true));  // the picked days' remove icon
     x.dataset.n = n; x.setAttribute('aria-label', 'Remove ' + f.name);
     li.append(lvEl('span', 'lvfn', f.name), lvEl('small', '', size(f.size)), x); return li }));
 }
 document.addEventListener('change', e => { const i = e.target; if (!i.matches || !i.matches('#lv-files')) return;
   const dt = lvPicked.get(i) || new DataTransfer();
-  for (const f of i.files) if (dt.files.length < 5 && ![...dt.files].some(g => g.name === f.name && g.size === f.size)) dt.items.add(f);
-  lvPicked.set(i, dt); i.files = dt.files; lvFileList(i);
+  let over = 0;
+  for (const f of i.files) { if ([...dt.files].some(g => g.name === f.name && g.size === f.size)) continue;
+    if (dt.files.length < 5) dt.items.add(f); else over++ }
+  lvPicked.set(i, dt); i.files = dt.files; lvFileList(i); lvSkipped(over);
 });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.lvfx'); if (!b) return;
   const i = document.getElementById('lv-files'), dt = lvPicked.get(i); if (!dt) return;
-  dt.items.remove(Number(b.dataset.n)); i.files = dt.files; lvFileList(i); i.focus();
+  dt.items.remove(Number(b.dataset.n)); i.files = dt.files; lvFileList(i); lvSkipped(0); i.focus();
 });

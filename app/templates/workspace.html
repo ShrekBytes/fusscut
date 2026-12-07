@@ -38,7 +38,7 @@
   <table class="lvtab">
     <thead><tr><th>Person</th><th class="n">Casual</th><th class="n">Annual</th><th class="n">Sick</th></tr></thead>
     <tbody>{% for r in lv.rows %}<tr>
-      <td><span class="pp-who">{% av r.p 's' %}<span><b>{{ r.p.name }}</b><small>{{ r.p.designation|default:"No designation" }}</small></span></span></td>
+      <td><span class="pp-who">{% av r.p %}<span><b>{{ r.p.name }}</b><small>{{ r.p.designation|default:"No designation" }}</small></span></span></td>
       {% for v in r.vals %}<td class="n" data-l="{{ v.kind|capfirst }}">{% if user.is_super_admin %}<input name="{{ v.name }}" value="{{ v.typed }}" inputmode="decimal" aria-label="{{ r.p.name }}, {{ v.kind }} days in {{ lv.year }}">{% else %}{{ v.days|days }}{% endif %}</td>{% endfor %}
     </tr>{% endfor %}</tbody>
   </table>

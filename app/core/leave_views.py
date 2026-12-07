@@ -100,11 +100,10 @@ class LeavePage:
         self.year = self.today.year
         self.open = leave.reviewer() is not None
         b = leave.balances(self.person, self.year)
-        self.balance = [b[k] for k in leave.KINDS]  # the allowance types, then other leave
         every = list(b.values())
         taken, waiting = sum((x.taken for x in every), leave.ZERO), sum((x.waiting for x in every), leave.ZERO)
         self.cards = [{"key": "all", "label": "All leave", "n": taken, "total": None, "waiting": waiting, "sel": self.k == "all"}]
-        for kind in ("casual", "sick", "annual", "other"):
+        for kind in leave.KINDS:
             x = b[kind]
             self.cards.append({"key": kind, "label": x.label, "n": x.taken if x.total is None else x.left, "total": x.total,
                                "taken": x.taken, "waiting": x.waiting, "sel": self.k == kind})
@@ -151,7 +150,7 @@ def person(request, pk):
 
 def year_page(request, v):
     if is_htmx(request):
-        if request.GET.get("m"):
+        if request.headers.get("HX-Target") == "lvcal":  # a month arrow; a type's tile redraws the whole page
             return render(request, "partials/leave_cal.html", {"v": v})
         return render(request, "partials/leave_page.html", {"v": v, "err": None})
     return render(request, "leave.html", {"v": v, "nav": "leave", **side_ctx(request.user)})
@@ -273,6 +272,8 @@ class ApplyForm:
         self.reviewer = leave.reviewer()
         self.picks_approvers = self.reviewer == viewer
         self.approvers = list(leave.approvers_for(viewer)) if self.picks_approvers else []
+        if typed is None and self.picks_approvers:  # a new form starts with who was picked last time
+            self.t["approvers"] = [str(pk) for pk in viewer.last_approvers.values_list("pk", flat=True)]
         self.q = leave.quote(viewer, self.t["kind"], self.days)
         if self.bad:
             self.q.error = self.bad
@@ -298,7 +299,7 @@ class ApplyForm:
             full = any(not m["half"] for m in mine) or len(mine) > 1
             off = rules.is_off(d, hol)
             out.append({"d": d, "iso": d.isoformat(), "n": f"{d.day:02d}", "off": off, "holiday": names.get(d),
-                        "today": d == self.today, "past": d < self.today, "label": rules.long(d), "leave": mine,
+                        "today": d == self.today, "label": rules.long(d), "leave": mine,
                         "pickable": not off and not full, "picked": d in picked, "part": picked.get(d, "")})
         return {**month_nav(self.month), "cells": out}
 

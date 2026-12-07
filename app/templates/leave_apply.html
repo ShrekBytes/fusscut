@@ -6,7 +6,7 @@
 <div class="lvsheet">
 <section class="lvreqf" aria-label="Your request">
   <div class="lvtype">
-  <div class="lvf-f lvkind"><label for="lv-kind">Leave type</label><select id="lv-kind" name="kind" required aria-describedby="lvkn">{% if not f.chosen %}<option value="" selected disabled hidden>Pick a leave type</option>{% endif %}{% for k in f.kinds %}<option value="{{ k.k }}" data-k="{{ k.k }}" data-name="{% if k.k == 'other' %}Other leave{% else %}{{ k.label }}{% endif %}" data-sub="{% if k.b.total is None %}No limit{% else %}{{ k.b.left|days }} of {{ k.b.total|days }} left{% endif %}"{% if k.k == f.t.kind %} selected{% endif %}>{% if k.k == 'other' %}Other leave{% else %}{{ k.label }}{% endif %}</option>{% endfor %}</select></div>
+  <div class="lvf-f lvkind"><label for="lv-kind">Leave type</label><select id="lv-kind" name="kind" required aria-describedby="lvkn">{% if not f.chosen %}<option value="" selected disabled hidden>Pick a leave type</option>{% endif %}{% for k in f.kinds %}<option value="{{ k.k }}" data-name="{% if k.k == 'other' %}Other leave{% else %}{{ k.label }}{% endif %}" data-sub="{% if k.b.total is None %}No limit{% else %}{{ k.b.left|days }} of {{ k.b.total|days }} left{% endif %}"{% if k.k == f.t.kind %} selected{% endif %}>{% if k.k == 'other' %}Other leave{% else %}{{ k.label }}{% endif %}</option>{% endfor %}</select></div>
   {% include "partials/leave_note.html" %}
   <div class="lvf-f lvwhat"><label for="lv-what">What is it for?</label><input id="lv-what" name="other_what" maxlength="120" value="{{ f.t.other_what }}" placeholder="Wedding, exam"></div>
   </div>
@@ -14,7 +14,7 @@
   {% if f.picks_approvers %}<fieldset class="lvappr"><legend>Who approves it</legend>
     <div class="ptabs">{% for p in f.approvers %}<label><input type="checkbox" name="approvers" value="{{ p.pk }}"{% if p.pk|stringformat:'s' in f.t.approvers %} checked{% endif %}>{% av p %}<span><b>{{ p.name }}</b>{% if p.designation %}<small>{{ p.designation }}</small>{% endif %}</span></label>{% endfor %}</div></fieldset>{% endif %}
   {% if f.err %}<p class="ferr" role="alert">{{ f.err }}</p>{% endif %}
-  <div class="lvfile"><input type="file" id="lv-files" name="files" multiple accept="application/pdf,image/jpeg,image/png,image/webp" aria-describedby="lv-files-h"><label class="btn ghost sm" for="lv-files">{% ic 'plus' 16 %}Attach a file</label><ul class="lvfl" id="lv-flist" aria-label="Files picked"></ul><p class="hint" id="lv-files-h">Up to 5 PDFs or pictures, 5 MB each. Photo location data is removed.</p></div>
+  <div class="lvfile"><input type="file" id="lv-files" name="files" multiple accept="application/pdf,image/jpeg,image/png,image/webp" aria-describedby="lv-files-h"><label class="btn ghost sm" for="lv-files">{% ic 'plus' 16 %}Attach a file</label><ul class="lvfl" id="lv-flist" aria-label="Files picked"></ul><template id="lv-xic">{% ic 'x' 16 %}</template><p class="ferr" id="lv-fskip" role="alert" hidden></p><p class="hint" id="lv-files-h">Up to 5 PDFs or pictures, 5 MB each. Photo location data is removed.</p></div>
 </section>
 <div class="lvright">{% include "partials/leave_pick.html" %}
   {% include "partials/leave_chips.html" %}

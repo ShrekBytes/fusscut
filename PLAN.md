@@ -166,7 +166,7 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   cancel approved leave themselves until it starts; after that an admin cancels it. Cancelling returns the days.
 - Approval: the super admin picks one reviewer, an admin. Until one is picked, leave requests are off and the
   Leave page says so.
-  - The reviewer rejects (optional reason, shown to the person) or forwards the request to one or more admins,
+  - The reviewer rejects (optional reason, read by the same people as the request's reason) or forwards the request to one or more admins,
     never the person who asked. The reviewer never approves.
   - The first approver to approve or reject settles the request.
   - The reviewer's own requests skip review: they pick the approvers when applying. Nobody decides on their
@@ -175,7 +175,8 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
     to is deactivated, it goes back to the reviewer.
 - Statuses: waiting for review, waiting for approval, approved, rejected, withdrawn, cancelled.
 - Updates: the reviewer when a request arrives, the chosen approvers when it is forwarded, the person when it
-  is rejected, approved or cancelled, and the other approvers when one of them settles it.
+  is rejected, approved or cancelled, and the other approvers when one of them settles it. A change of allowance,
+  their own or the default days, reaches the person too.
 - Files: PDF, JPG, PNG or WebP, up to 5 MB each. Images are re-encoded by the server (removing camera and
   location data). Only the person, the reviewer and the approvers that request went to can open them, through
   a checked page, never a public link. Kept with the request and included in backups.

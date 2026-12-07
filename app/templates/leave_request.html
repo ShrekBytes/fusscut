@@ -9,16 +9,16 @@
 <div><dt>Leave type</dt><dd class="lrkind k-{{ r.kind }}">{{ r.get_kind_display }}{% if r.other_what %} · {{ r.other_what }}{% endif %}</dd></div>
 <div><dt>Dates</dt><dd>{{ r.span }}</dd></div>
 <div><dt>Days</dt><dd>{{ r.n|days }}</dd></div>
-{% if not deciding %}<div><dt>Status</dt><dd><span class="pill st-{{ r.status }}">{{ r.state }}</span>{% if r.who %} <small>{{ r.who }}{% if r.decided %}, {{ r.decided|at }}{% endif %}</small>{% endif %}</dd></div>{% endif %}
+{% if not deciding %}<div><dt>Status</dt><dd><span class="pill st-{{ r.status }}">{{ r.state }}</span>{% if r.who or r.decided %} <small>{{ r.who }}{% if r.decided %}{% if r.who %}, {% endif %}{{ r.decided|at }}{% endif %}</small>{% endif %}</dd></div>{% endif %}
 </dl></div></header>
-{% if r.reject_reason %}<p class="lrwhy">{{ r.reject_reason }}</p>{% endif %}
+{% if r.reject_reason and read %}<p class="lrwhy">{{ r.reject_reason }}</p>{% endif %}
 {% if read %}<section aria-labelledby="lrr-h"><h2 class="sh" id="lrr-h">Reason</h2><p class="lrtext">{{ r.reason|linebreaksbr }}</p></section>
 {% if files %}<section aria-labelledby="lrf-h"><h2 class="sh" id="lrf-h">Files<span>{{ files|length }}</span></h2>
 <ul class="lrfiles">{% for f in files %}<li><a class="lnk" href="/leave/files/{{ f.pk }}/" target="_blank" rel="noopener">{{ f.name }}</a><small>{{ f.size|filesizeformat }}</small></li>{% endfor %}</ul></section>{% endif %}
 {% else %}<p class="lockline lrpriv">{% ic 'lock' 16 %}Only {{ r.user.name }}, the reviewer and the approvers it went to read the reason and files.</p>{% endif %}
 <div class="lrdays{% if own %} own{% endif %}">
 <div class="lvr-head" aria-hidden="true"><span>Day</span><span>Part</span>{% if not own %}<span>Also on leave</span>{% endif %}</div>
-<ul class="lvrows" aria-label="Days asked">{% for x in rows %}<li><div class="lvr"><span class="lvr-d"><span class="dtile s {{ x.d.day|daycls }}"><b>{{ x.d.day|date:"d" }}</b><span>{{ x.d.day|date:"M" }}</span></span><span><b>{{ x.d.day|date:"l" }}</b></span></span><span class="lvr-n">{{ x.d.get_part_display }}</span>{% if not own %}<span class="lraway">{% for p, part in x.others %}<span>{% av p 's' %}{{ p.name }}{% if part %}, {{ part }}{% endif %}</span>{% empty %}No one{% endfor %}</span>{% endif %}</div></li>{% endfor %}</ul>
+<ul class="lvrows" aria-label="Days asked">{% for x in rows %}<li><div class="lvr"><span class="lvr-d"><span class="dtile s {{ x.d.day|daycls }}"><b>{{ x.d.day|date:"d" }}</b><span>{{ x.d.day|date:"M" }}</span></span><span><b>{{ x.d.day|date:"l" }}</b></span></span><span class="lvr-n">{{ x.d.get_part_display }}</span>{% if not own %}<span class="lraway">{% for p, part in x.others %}<span>{% av p 's' %}{{ p.name }}{% if part %}, {{ part }}{% endif %}</span>{% empty %}<span class="mu">No one</span>{% endfor %}</span>{% endif %}</div></li>{% endfor %}</ul>
 </div>
 
 {% if deciding %}<div class="lrdec">
@@ -29,7 +29,8 @@
 {% if may_forward and forward_to %}<button class="btn" form="lr-fwd">{% if own %}Send{% else %}Approve{% endif %}</button>{% endif %}
 {% if may_approve %}<form method="post" action="/leave/{{ r.pk }}/approve/">{% csrf_token %}<button class="btn">Approve</button></form>{% endif %}
 {% if may_reject %}<details class="lrrej"><summary class="btn ghost danger">Reject</summary>
-<form method="post" action="/leave/{{ r.pk }}/reject/">{% csrf_token %}<label class="lrlabel" for="lr-why">Reason</label><textarea id="lr-why" name="reason" rows="2" maxlength="2000"></textarea>
+<form method="post" action="/leave/{{ r.pk }}/reject/">{% csrf_token %}<label class="lrlabel" for="lr-why">Reason</label><textarea id="lr-why" name="reason" rows="2" maxlength="2000" aria-describedby="lr-why-h"></textarea>
+<p class="hint" id="lr-why-h">Optional. Only {{ r.user.name }}, the reviewer and the approvers it went to can read it.</p>
 <div class="lrbtns"><button class="btn red">Confirm reject</button><a class="btn ghost" href="/leave/{{ r.pk }}/" data-act="rj-x">Cancel</a></div></form></details>{% endif %}
 </div></div>{% endif %}
 {% if may_withdraw %}<form class="lrundo" method="post" action="/leave/{{ r.pk }}/withdraw/" data-confirm="Withdraw this request? Its days are free again. To change it, send a new one." data-ok="Withdraw" data-danger>{% csrf_token %}<button class="btn ghost danger">Withdraw request</button></form>

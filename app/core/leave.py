@@ -43,8 +43,8 @@ def fmt_days(n):
 
 
 def days_word(n, what="day"):
-    """'1 annual day', '2½ annual days', '½ annual day'."""
-    return f"{fmt_days(n)} {what}{'' if Decimal(n) <= 1 else 's'}"
+    """'1 annual day', '2½ annual days', '½ annual day', '0 annual days'."""
+    return f"{fmt_days(n)} {what}{'' if 0 < Decimal(n) <= 1 else 's'}"
 
 
 def span(days):
@@ -272,6 +272,8 @@ def apply(actor, *, kind, days, reason, other_what="", files=(), approvers=()):
     req = LeaveRequest.objects.create(user=actor, kind=kind, other_what=other_what, reason=reason,
                                       status=LeaveRequest.APPROVAL if chosen else LeaveRequest.REVIEW)
     req.approvers.set(chosen)
+    if chosen:
+        actor.last_approvers.set(chosen)
     LeaveDay.objects.bulk_create(LeaveDay(request=req, day=d, part=p) for d, p in picked)
     LeaveFile.objects.bulk_create(LeaveFile(request=req, name=n, content_type=c, size=len(b), data=b)
                                   for n, c, b in kept)
@@ -425,15 +427,15 @@ def forward(actor, req, approvers):
 
 @transaction.atomic
 def reject(actor, req, reason=""):
-    """The reviewer or an approver says no, with an optional reason the person reads. That ends it."""
+    """The reviewer or an approver says no, with an optional reason. That ends it. The reason is read by those who
+    read the request's own (`scope.may_read_leave`), so it is never copied into Activity, which every admin reads."""
     now = _fresh(actor, req, may_reject)
     reason = (reason or "").strip()
     if len(reason) > COMMENT_MAX:
         raise ValidationError(TOO_LONG)
     others = [a for a in approvers_now(now) if a != actor] if not reviewing(now) else []
     _move(actor, now, LeaveRequest.REJECTED, decided_by=actor, decided=timezone.now(), reject_reason=reason)
-    _log(actor, now, f"rejected {{whose}} leave request for {span(_days_of(now))}" + (f": {lit(reason)}" if reason else ""),
-         notify=[now.user, *others])
+    _log(actor, now, f"rejected {{whose}} leave request for {span(_days_of(now))}", notify=[now.user, *others])
     req.refresh_from_db()
 
 

@@ -1290,52 +1290,43 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
 }
 
 /* ============ Leave ============ */
-/* the Leave page: the balance (a flat, read-only strip), then your requests as rows beside a rail with the month
-   and the year's holidays. Each leave type has one soft hue (a dot, its balance bar, its days in your month);
+/* the Leave page: Attendance's tiles (one per type, picking one filters), then your requests as rows and the month,
+   with the year's holidays in the rail. Each leave type has one soft hue (its name, its bar, its days in your month);
    a request's status is a pill: waiting warm, approved mauve (leave, DESIGN.md), rejected red, the rest grey */
 .k-casual{--k:var(--hue-teal)}.k-annual{--k:var(--hue-violet)}.k-sick{--k:var(--hue-clay)}.k-other{--k:var(--hue-rest)}
 /* a leave type is told by its colour alone: no dot beside the name */
-:is(.lvr-d small,.lvb-head span,.lvb dt,.pf-v,.lrkind,.lvtabs .rc-tn)[class*=k-],.lrbal [class*=k-] .lrkind,.lvtabs [class*=k-] .rc-tn{color:color-mix(in oklch,var(--k) 62%,#1b1b22)}
+:is(.lvr-d small span,.lvb-head span,.lrkind)[class*=k-],.lrbal [class*=k-] .lrkind,.lvtabs [class*=k-] .rc-tn{color:color-mix(in oklch,var(--k) 62%,#1b1b22)}
 .lvtabs .k-all .rc-tn{color:var(--muted-ink)}
 .pill:is(.st-review,.st-approval){background:var(--warm-wash);color:var(--warm)}
 .pill.st-approved{background:var(--absent-wash);color:var(--absent)}
 .pill.st-rejected{background:var(--blocked-wash);color:var(--blocked)}
 .pill:is(.st-withdrawn,.st-cancelled){background:var(--bubble);color:var(--muted-ink)}
-.wt{color:var(--warm)}  /* days still waiting */
 .lv-off{margin-bottom:var(--s-lg)}
 .lvwho-h{align-items:center}
 .lvwho-h .av{width:52px;height:52px;font-size:var(--t-body-s)}
-.lvbal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-lg) 40px;margin:0 0 28px}
-.lvb{display:grid;align-content:start;gap:7px}
-.lvb dt{display:flex;align-items:center;color:var(--muted-ink);font-size:var(--t-ui);font-weight:500}
-.lvb dd{margin:0}
-.lvb-v{font-size:var(--t-headline-s);font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.lvb-v small{color:var(--muted-ink);font-size:var(--t-ui);font-weight:500;letter-spacing:0}
 .lvb-bar{display:flex;height:6px;overflow:hidden;border-radius:var(--r-pill);background:var(--track)}
 .lvb-bar i{background:var(--k)}
 .lvb-bar i.w{background:color-mix(in oklch,var(--k) 40%,var(--paper))}
-.lvb-s{color:var(--muted-ink);font-size:var(--t-label);white-space:nowrap}
-.lvb.k-other .lvb-s{margin-top:13px}  /* no bar: the note stays on the others' line */
-.lvcols{grid-template-columns:minmax(0,1fr) 300px}
 .lvcols .rail{position:static}
 /* request rows: Attendance's day rows, the first day's tile then the dates and type, days, status */
 .lvrows{margin:0;padding:0;list-style:none}
-.lvr,.lvr-head{display:grid;grid-template-columns:minmax(0,1.5fr) 6em minmax(0,1.4fr);gap:var(--s-lg);align-items:center;padding:11px 12px;border-top:1px solid var(--hairline);color:inherit;font-size:var(--t-body-s);font-variant-numeric:tabular-nums;text-decoration:none}
+.lvr,.lvr-head{display:grid;grid-template-columns:minmax(0,1.5fr) 90px minmax(0,1.4fr);gap:var(--s-lg);align-items:center;padding:11px 12px;border-top:1px solid var(--hairline);color:inherit;font-size:var(--t-body-s);font-variant-numeric:tabular-nums;text-decoration:none}
 .lvr-head{padding-block:var(--s-xs) 6px;border-top:0;color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
 .lvr:hover{background:var(--hover-tint)}
 .lvr-d{display:flex;align-items:center;gap:var(--s-md);min-width:0}
 .lvr-d>span:last-child,.lvr-s{display:grid;justify-items:start;gap:3px;min-width:0;line-height:1.35}
-.lvr-d b{font-weight:500}
+.lvr-d>span:last-child b{font-weight:500}  /* not the date tile's number */
 :is(.lvr-d,.lvr-s) small{overflow:hidden;color:var(--muted-ink);font-size:var(--t-label);text-overflow:ellipsis;white-space:nowrap}
-.lvr-n{color:var(--muted-ink);white-space:nowrap}
+.lvr-n{white-space:nowrap}
 .lvr.approved .dtile{background:var(--absent-wash);border-color:transparent}
 .lvr:is(.review,.approval) .dtile{border-color:var(--absent-edge)}
 .lvr:is(.approved,.review,.approval) .dtile :is(b,span){color:var(--absent)}
-.lvr:is(.rejected,.withdrawn,.cancelled) .lvr-d b{color:var(--muted-ink);font-weight:400}
-/* the rail: the month (the mini calendar, leave marked in) and the year's holidays, the coming ones first */
+.lvr:is(.rejected,.withdrawn,.cancelled) :is(.lvr-d>span:last-child b,.lvr-n){color:var(--muted-ink);font-weight:400}
+.lvr-who .lvr-d>span:last-child b{font-weight:600}  /* a person's name, as in every list of people */
+/* the rail: the year's holidays, the coming ones first */
 .lvh-q{width:100%;margin:0 0 var(--s-sm)}
 .lvhol .hol{max-height:520px;margin:0;overflow-y:auto}
-.lvhol .hol li.hg{padding:var(--s-md) 0 2px;color:var(--muted-ink);font-size:var(--t-small);font-weight:600}  /* Coming, then Earlier in the year */
+.lvhol .hol li.hg{padding:var(--s-md) 0 2px;color:var(--muted-ink);font-size:var(--t-label);font-weight:600}  /* Coming, then Earlier in the year */
 .lvhol .hol li.hg:first-child{padding-top:var(--s-xs)}
 .lvhol .hol li{padding:4px 0}  /* one line each: the name, then the date */
 .lvhol .hol b{overflow:hidden;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
@@ -1343,22 +1334,21 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
 .lvteam .lvhol .hol{max-height:none}
 .hol li.past b{color:var(--muted-ink);font-weight:500}
 @media(max-width:1100px){
-  .lvcols{grid-template-columns:minmax(0,1fr)}
   .lvcols .rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start;gap:var(--s-lg)}
   .lvcols .rail .card{margin:0}
 }
 @media(max-width:760px){
-  .lvbal{grid-template-columns:repeat(2,minmax(0,1fr))}
   .lvr-head{display:none}
-  .lvr{grid-template-columns:minmax(0,1fr) auto;gap:var(--s-xs) var(--s-md);padding:11px var(--s-xs)}
+  .lvr{grid-template-columns:minmax(0,1fr) auto;gap:var(--s-xs) var(--s-md);padding:11px var(--s-md)}
   .lvr-s{grid-column:1/-1;padding-left:52px}
+  .lvr-who .lvr-s{padding-left:46px}
 }
 
 /* Apply for leave: a flat page, no wider than it needs. The request on the left, the month and the
    picked days to the right, Send along the foot. Room is kept for six weeks, five days, five files and a problem, so
    nothing jumps */
 .lvsheet{display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:40px;max-width:880px}
-.lvright{display:flex;flex-direction:column;gap:var(--s-md);min-width:0}
+.lvright{display:flex;flex-direction:column;gap:var(--s-md);min-width:0;padding-bottom:var(--s-sm)}
 /* the month is the request page's (.mg and .lrc), larger, each working day a checkbox */
 .pkcal .mh{margin-top:0}
 .pkcal .mh b{font-size:var(--t-body)}
@@ -1376,30 +1366,30 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
 .lvf-f>label,.lvd-t,.lvappr legend{margin:0 0 6px;padding:0;font-size:var(--t-ui);font-weight:500}
 .lvf-f textarea{width:100%}
 .lvtype{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-md);align-items:end}  /* beside the type: what is left, or for other leave what it is for */
-.lvkn{display:flex;align-items:center;min-height:42px;margin:0;color:var(--muted-ink);font-size:var(--t-label)}
+.lvkn{display:flex;align-items:center;min-height:42px;margin:0;color:var(--muted-ink);font-size:var(--t-ui)}
 .lvwhat{display:none}
 #lvform:has(select[name=kind] option[value=other]:checked) .lvwhat{display:grid}
 #lvform:has(select[name=kind] option[value=other]:checked) .lvkn{display:none}
 /* the picked days: room for five, longer picks make the sheet taller */
 .lvd-t{display:flex;justify-content:space-between}
-.lvd-t small{color:var(--muted-ink);font-size:var(--t-label);font-weight:400}
+.lvd-t small{color:var(--muted-ink);font-size:var(--t-ui);font-weight:400}
 .lvdl{min-height:225px}
 .lvdl .calm{margin:var(--s-sm) 0 0;font-size:var(--t-ui)}
-.lvchip{display:grid;grid-template-columns:minmax(0,1fr) 148px 30px;align-items:center;gap:var(--s-sm);height:45px}
+.lvchip{display:grid;grid-template-columns:minmax(0,1fr) 148px 32px;align-items:center;gap:var(--s-sm);height:45px}
 .lvc-d{font-size:var(--t-body-s);font-variant-numeric:tabular-nums;white-space:nowrap}
-.lvchip :is(select,.ddb){min-height:36px;padding-top:5px;padding-bottom:5px;font-size:var(--t-body-s)}
-.lvchip .ib{width:30px;height:30px}
+.lvchip :is(select,.ddb){min-height:34px;padding-top:4px;padding-bottom:4px;font-size:var(--t-body-s)}
+:is(.lvchip,.lvfl) .ib{width:32px;height:32px}
 /* files: Attach, then up to five picked files, one a line */
 .lvfile{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:34px;align-content:start;gap:6px;min-height:234px}
 .lvfile input{grid-column:1/-1;max-width:100%;font-size:var(--t-ui)}
 .lvfile label{display:none}
-.lvfile .hint{grid-column:1/-1}
+.lvfile :is(.hint,.ferr){grid-column:1/-1}
+.lvfile .ferr{margin:0}
 .lvfile:has(.lvfl:not(:empty)) .hint{display:none}  /* said once, before picking */
 .lvfl{display:contents;margin:0;padding:0;list-style:none}
-.lvfl li{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:6px;align-items:center;min-width:0;padding-left:10px;border:1px solid var(--hairline);border-radius:var(--r-field);font-size:var(--t-ui)}
+.lvfl li{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:6px;align-items:center;min-width:0;padding-left:10px;border:1px solid var(--hairline);border-radius:var(--r-field);font-size:var(--t-body-s)}
 .lvfn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lvfl small{color:var(--muted-ink);font-size:var(--t-small);font-variant-numeric:tabular-nums;white-space:nowrap}
-.lvfl .ib{width:28px;height:28px;font-size:var(--t-lead);line-height:1}
+.lvfl small{color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(scripting:enabled){
   .lvfile input{position:absolute;width:1px;height:1px;min-height:0;margin:0;padding:0;opacity:0;pointer-events:none}
   .lvfile label{display:inline-flex;justify-self:start}
@@ -1411,11 +1401,15 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
 .lvappr{min-width:0;margin:0;padding:0;border:0}
 .lvappr .ptabs{margin:0}
 .lvapply .ferr{margin:0}
-@media(max-width:1100px){.lvsheet{grid-template-columns:minmax(0,1fr)}.lvright{margin-bottom:var(--s-lg)}}
+@media(max-width:1100px){  /* stacked: no room is kept, and the month stays a month's width */
+  .lvsheet{grid-template-columns:minmax(0,1fr)}
+  .lvright{max-width:420px;margin-bottom:var(--s-lg)}
+  .lvdl,.lvfile{min-height:0}
+}
 @media(max-width:760px){
   .lvtype{grid-template-columns:minmax(0,1fr)}
   .lvkn{min-height:0}
-  .pkcal .mg,.lvdl,.lvfile{min-height:0}
+  .pkcal .mg{min-height:0}
   .lvf-f textarea{height:120px}
   .lvbar{flex-wrap:wrap}
   .lvbar .no{flex-basis:100%}
@@ -1423,9 +1417,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
   .lvappr .ptabs{margin:0;padding:0}
 }
 
-/* a request's own page: the task page's layout */
 /* a request's page: the person and their request, then deciding; the balance and a small month on the right */
-.lvreqp .rail{position:static}
+.lvreqp .rail{position:static;align-items:start}
 .lrhead{display:flex;align-items:flex-start;gap:18px;margin-bottom:var(--s-xl)}
 .lrhead h1{margin:0;font:600 var(--t-headline)/1.1 var(--font);letter-spacing:-.02em;overflow-wrap:anywhere}
 .lrasked{margin:6px 0 0;color:var(--muted-ink);font-size:var(--t-label)}
@@ -1441,13 +1434,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
 .lrfiles .lnk{padding:2px 0;font-size:var(--t-body-s);overflow-wrap:anywhere}
 .lrfiles small{color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
 .lrpriv{margin:0 0 var(--s-xl)}
-.lrwhy{margin:0 0 var(--s-lg);padding:var(--s-sm) var(--s-md);border-radius:var(--r-field);background:var(--bubble);font-size:var(--t-ui);overflow-wrap:anywhere}
+.lrwhy{margin:0 0 var(--s-lg);padding:var(--s-sm) var(--s-md);border-radius:var(--r-field);background:var(--bubble);font-size:var(--t-body-s);overflow-wrap:anywhere}
 .lrdays .lvrows{max-height:182px;overflow-y:auto}  /* three days show; more scroll */
-.lrdays :is(.lvr,.lvr-head){grid-template-columns:minmax(0,1.5fr) 7em minmax(0,1.4fr)}
+.lrdays :is(.lvr,.lvr-head){grid-template-columns:minmax(0,1.5fr) 105px minmax(0,1.4fr)}
 .lrdays.own :is(.lvr,.lvr-head){grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
 .lrdays .lvr{padding-block:7px}
 .lrdays .lvr:hover{background:none}
-.lraway{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-md);color:var(--muted-ink)}
+.lraway{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-md)}
+.lraway .mu,.lraway::before{color:var(--muted-ink)}
 .lraway>span{display:inline-flex;align-items:center;gap:var(--s-sm)}
 .lrdec,.lrundo{margin-top:calc(var(--s-xl) * 2)}  /* set off from the days */
 .lrlabel{display:block;margin:0 0 6px;font-size:var(--t-ui);font-weight:500}
@@ -1456,41 +1450,43 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
 .lrbtns .btn{min-width:128px;justify-content:center}
 .lrrej summary{list-style:none;cursor:pointer}
 .lrrej summary::-webkit-details-marker{display:none}
-.lrrej textarea{margin-bottom:var(--s-md)}
+.lrrej .hint{margin:6px 0 var(--s-md)}  /* who reads the reason */
 .lrrej[open]{flex:1 1 100%}
 .lrrej[open] summary{display:none}
 .lrdec:has(.lrrej[open]) :is(#lr-fwd,.lrbtns>:not(.lrrej)):not(.lrrej .lrbtns>*){display:none}  /* rejecting: only the reason */
 .lrbal ul{margin:0;padding:0;list-style:none}
-.lrbal li{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-sm);padding:5px 0;font-size:var(--t-ui)}
-.lrn{color:var(--muted-ink);font-size:var(--t-label)}
+.lrbal li{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-sm);padding:5px 0;font-size:var(--t-body-s)}
+.lrn{color:var(--muted-ink);font-size:var(--t-ui)}
 .lrn b{color:var(--ink);font-size:var(--t-body)}
 .lrbal .this .lrkind{font-weight:600}  /* the type this request draws on */
-.lrc{display:grid;place-items:center;height:30px;border-radius:var(--r-day);font-size:var(--t-label);font-variant-numeric:tabular-nums}
+.lrc{display:grid;place-items:center;height:34px;border-radius:var(--r-day);font-size:var(--t-label);font-variant-numeric:tabular-nums}
 .lrc.off{color:var(--ink-cal-weekend)}
 .lrc.hday{background:var(--weekend-paper)}
 .lrc.td{box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:600}
-.lrc.other{background:var(--blocked-wash);color:var(--blocked);font-weight:600}  /* the person's other leave */
-.lrc.other.wait{background:none;box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--blocked) 45%,#fff)}  /* still waiting */
+.lrc.other{background:var(--absent-wash);color:var(--absent);font-weight:600}  /* the person's other leave: mauve, as leave everywhere */
+.lrc.other.wait{background:none;box-shadow:inset 0 0 0 1px var(--absent-edge)}  /* still waiting */
 .lrc.asked,.lrc.other.asked{background:var(--accent);color:var(--paper);box-shadow:none;font-weight:600}  /* picked, as on My day's month */
-.lrkey i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--blocked-wash);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--blocked) 45%,#fff);vertical-align:-1px}
+.lrkey i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--absent-wash);box-shadow:inset 0 0 0 1px var(--absent-edge);vertical-align:-1px}
 .lrkey{margin:var(--s-md) 0 0;padding:var(--s-md) 0 0;border-top:1px solid var(--hairline);list-style:none}
-.lrkey li{display:grid;grid-template-columns:2em minmax(0,1fr);gap:var(--s-sm);padding:2px 0;color:var(--muted-ink);font-size:var(--t-label)}
+.lrkey li{display:grid;grid-template-columns:2em minmax(0,1fr);gap:var(--s-sm);padding:2px 0;color:var(--muted-ink);font-size:var(--t-ui)}
 .lrkey b{color:var(--ink);text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:760px){
+  .lrhead h1{font-size:var(--t-headline-s)}
   .lrdays .lvrows{max-height:none}
   .lrdays :is(.lvr,.lvr-head){grid-template-columns:minmax(0,1fr) auto}
   .lrdays .lvr-head{display:none}
   .lraway{grid-column:1/-1;padding-left:52px}
+  .lraway::before{content:"Also on leave:"}  /* the column header is hidden */
 }
 
-/* the admins' Leave page: what waits on you, then Month and Days taken as tabs (the Overview's), holidays in the rail */
+/* the admins' Leave page: what waits on you (under the Overview's tabs), the month, then Days taken; holidays in the rail */
 .lvwait{margin-bottom:var(--s-xl)}
-@media(min-width:761px){.lvwait .lvr{grid-template-columns:minmax(0,1.6fr) 6em minmax(0,1.2fr)}}
+@media(min-width:761px){.lvwait .lvr{grid-template-columns:minmax(0,1.6fr) 90px minmax(0,1.2fr)}}
 .lvwait .calm{margin:0}
 .lvwait .lvr{margin-inline:calc(-1 * var(--s-md))}  /* the faces line up with the tabs */
 .lvwait li:first-child .lvr{border-top:0}
-@media(max-width:760px){.lvwait .lvr{margin-inline:calc(-1 * var(--s-xs))}}
 .lvcal,.lvreq{margin-bottom:36px}
+.lvmain>:last-child{margin-bottom:0}  /* nothing under it but the rail, once stacked */
 .lvc-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s-sm)}
 .lvc-h .sh{margin:0}
 .lvw,.lvd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -1500,7 +1496,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
 .lvday b{font-size:var(--t-body-s);font-weight:500;font-variant-numeric:tabular-nums}
 .lvday.off{background:var(--weekend-paper)}
 .lvday.off b{color:var(--ink-cal-weekend)}
-.lvday.td b{display:inline-grid;place-items:center;align-self:flex-start;min-width:28px;height:28px;margin:-5px 0 -3px -6px;border-radius:var(--r-day);box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:600}
+.lvday.td b{display:inline-grid;place-items:center;align-self:flex-start;min-width:28px;height:28px;margin:-3px 0 -3px -6px;border-radius:var(--r-day);box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:600}
 .lvday.pad{background:var(--soft-surface)}
 .lvhn{overflow:hidden;color:var(--muted-ink);font-size:var(--t-label);line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
 .lvm{--c:var(--status-todo);display:block;padding:2px 8px;overflow:hidden;border-radius:var(--r-day);background:color-mix(in oklch,var(--c) 15%,var(--paper));color:color-mix(in oklch,var(--c) 75%,var(--ink));font-size:var(--t-label);font-weight:500;line-height:1.4;text-decoration:none;text-overflow:ellipsis;white-space:nowrap}
@@ -1516,7 +1512,6 @@ a.lvm:hover{box-shadow:inset 0 0 0 1px var(--c)}
 .lvm.kc{--c:var(--k)}  /* your own leave: the type's hue */
 .lvmore{padding:0 6px;color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
 .lvmonth{display:none}
-.lvl-s{color:var(--ink-status);font-weight:500}
 /* Days taken: Attendance's Everyone summary */
 .lvb-head,.lvbr{display:grid;grid-template-columns:minmax(170px,2fr) repeat(5,minmax(64px,1fr));gap:var(--s-lg);align-items:center;padding:14px 12px;border-top:1px solid var(--hairline);color:inherit;font-size:var(--t-body-s);font-variant-numeric:tabular-nums;text-decoration:none}
 .lvb-head{padding-block:var(--s-xs) 6px;border-top:0;color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
@@ -1524,11 +1519,12 @@ a.lvm:hover{box-shadow:inset 0 0 0 1px var(--c)}
 .lvbr:hover{background:var(--hover-tint)}
 .lvbrows{margin:0;padding:0;list-style:none}
 .lvbr .n small{color:var(--muted-ink);font-size:var(--t-body-s)}
-.lvbr .n .lvb-bar{width:72px;height:4px;margin:6px 0 2px auto}
+.lvbr .n{position:relative}
+.lvbr .n .lvb-bar{position:absolute;top:100%;right:0;width:72px;max-width:100%;height:4px;margin-top:4px}  /* out of the flow, so every number sits on one line */
 @media(max-width:760px){
   .lvw span{padding:0 0 var(--s-xs);text-align:center}
   .lvday{align-items:center;min-height:44px;padding:5px 0;gap:4px}
-  .lvday.td b{align-self:center;margin:-4px 0 -2px}
+  .lvday.td b{align-self:center;margin:-3px 0}
   .lvhn,.lvd .lvmore{display:none}
   .lvd .lvm{width:8px;height:8px;padding:0;border-radius:50%;background:var(--c);font-size:0}
   .lvd .lvm::before{display:none}
@@ -1536,18 +1532,19 @@ a.lvm:hover{box-shadow:inset 0 0 0 1px var(--c)}
   .lvmonth{display:grid;margin:var(--s-md) 0 0;padding:0;list-style:none;border-top:1px solid var(--hairline)}
   .lvmonth li{border-bottom:1px solid var(--hairline)}
   .lvmonth a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s-md);padding:10px 0;color:inherit;font-size:var(--t-body-s);text-decoration:none}
-  .lvmonth a>span:not(.lvl-s){color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
-  .lvmonth .lvl-s{grid-column:2;grid-row:1 / span 2;align-self:center;font-size:var(--t-label)}
+  .lvmonth a>span:not(.pill){color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
+  .lvmonth .pill{grid-column:2;grid-row:1 / span 2;align-self:center}
   .lvb-head{display:none}
-  .lvbr{grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s-sm);padding:12px var(--s-xs)}
-  .lvbr .rc-p{grid-column:1/-1}
+  .lvbr{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}  /* three across, as Attendance's summary */
+  .lvbr .rc-p{grid-area:auto;grid-column:1/-1}  /* the name first, not the roll call's named area */
   .lvbr .n{text-align:left}
+  .lvbr .n .lvb-bar{right:auto;left:0}
   .lvbr .n .sr{position:static;width:auto;height:auto;overflow:visible;clip-path:none;display:block;color:var(--muted-ink);font-size:var(--t-small)}
   .lvbr .n .sr.wsr{display:none}  /* the waiting note is for screen readers; the pale bar shows it */
 }
 
 /* Workspace: the reviewer and everyone's allowances for a year (other admins read them) */
-.lvyr{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.lvyr{display:inline-flex;align-items:center;gap:6px;margin:-5px 0 -5px auto}  /* the heading stays level with Holidays' */
 .lvyr .ib.bd{width:30px;height:30px}
 .lvyr a[aria-disabled]{opacity:.4;pointer-events:none}
 .lvyr b{min-width:3em;color:var(--ink);font-size:var(--t-body-s);text-align:center}
@@ -1567,12 +1564,13 @@ a.lvm:hover{box-shadow:inset 0 0 0 1px var(--c)}
 .wpair{display:grid;grid-template-columns:minmax(0,1fr);gap:0 20px;align-items:start}
 .wpair.two{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
 .wpair.two .holf{grid-template-columns:minmax(0,10em) minmax(0,1fr)}
-.wpair.two .holf .btn{grid-column:1/-1}
-.wpair.two .hol{max-height:360px;overflow-y:auto}
+.wpair.two .holf .btn{justify-self:start}
+.wpair.two .hol{max-height:396px;overflow-y:auto}  /* ends mid-row, so there is plainly more */
 .srow.lvdef{grid-template-columns:minmax(0,1fr) auto}
 .lvdef-c{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s-sm)}
-.lvdef-c label{display:grid;gap:4px;color:var(--muted-ink);font-size:var(--t-label);font-weight:500}
-.lvdef-c input{width:5.5em;min-height:34px;padding:var(--s-xs) var(--s-sm);text-align:right;font-variant-numeric:tabular-nums}
+.lvdef-c label{display:grid;gap:4px}
+.lvdef-c label span{font-size:var(--t-ui);font-weight:500}
+.lvdef-c input{width:5.5em;min-height:34px;padding:var(--s-xs) var(--s-sm);font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:1100px){.wpair.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.srow.lvdef{grid-template-columns:minmax(0,1fr)}}
 #leave .wsave{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--s-sm) var(--s-lg)}
