@@ -1,5 +1,5 @@
 {% load static portal %}<!DOCTYPE html>
-<html lang="en"{% if user.is_authenticated %} data-accent="{{ user.accent }}"{% endif %}>
+<html lang="en"{% if user.is_authenticated and not user.must_change_password %} data-accent="{{ user.look_accent }}" data-skin="{{ user.skin }}" data-palette="{{ user.palette }}"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,6 +8,7 @@
 {% if logo %}<link rel="icon" type="image/png" href="{% logo_inline logo %}">
 {% else %}<link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
 {% endif %}<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<link rel="stylesheet" href="{% static 'css/skins.css' %}">
 <script>try{const w=+localStorage.getItem('fusscut.sideW');if(w)document.documentElement.style.setProperty('--side-w',Math.max(200,Math.min(420,w))+'px')}catch(_){}</script>
 <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
 <script src="{% static 'js/app.js' %}" defer></script>

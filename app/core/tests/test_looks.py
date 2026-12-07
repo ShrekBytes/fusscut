@@ -1,4 +1,5 @@
-"""How an install and a person make the app their own: the office logo and each person's accent colour."""
+"""How an install and a person make the app their own: the office logo and each person's skin and accent colour."""
+import json
 from io import BytesIO
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -92,6 +93,68 @@ class AccentColour(Base):
         self.client.force_login(self.boss)
         self.assertContains(self.client.get("/profile/"), 'name="accent"')
         self.assertNotContains(self.client.get(f"/profile/{self.emp.pk}/"), 'name="accent"')
+
+
+class Skin(Base):
+    def pick(self, v, **kw):
+        return self.client.post("/profile/skin/", {"skin": v}, **kw)
+
+    def test_each_person_picks_their_own(self):
+        self.client.force_login(self.emp)
+        self.assertContains(self.client.get("/my-day/"), 'data-skin="standard"')
+        r = self.pick("classic", HTTP_HX_REQUEST="true")
+        self.assertEqual(r.status_code, 204)
+        self.assertEqual(json.loads(r["HX-Trigger"])["accent"], {"v": "green"})
+        self.assertContains(self.client.get("/my-day/"), 'data-skin="classic"')
+        self.client.force_login(self.boss)
+        self.assertContains(self.client.get("/my-day/"), 'data-skin="standard"')
+
+    def test_choosing_a_password_stays_standard(self):
+        User.objects.filter(pk=self.emp.pk).update(skin="colourful", must_change_password=True)
+        self.client.force_login(User.objects.get(pk=self.emp.pk))
+        self.assertNotContains(self.client.get("/set-password/"), "data-skin")
+
+    def test_without_script_it_returns_to_the_profile(self):
+        self.client.force_login(self.emp)
+        self.assertRedirects(self.pick("colourful"), "/profile/")
+
+    def test_standard_and_classic_each_keep_their_own_accent(self):
+        self.client.force_login(self.emp)
+        self.client.post("/profile/accent/", {"accent": "plum"})
+        self.pick("classic")
+        self.assertContains(self.client.get("/my-day/"), 'data-accent="green"')  # Classic starts green all the same
+        self.client.post("/profile/accent/", {"accent": "blue"})
+        self.assertContains(self.client.get("/my-day/"), 'data-accent="blue"')
+        self.pick("standard")
+        self.assertContains(self.client.get("/my-day/"), 'data-accent="plum"')
+
+    def test_a_skin_off_the_list_is_refused(self):
+        self.client.force_login(self.emp)
+        self.assertEqual(self.pick("dark").status_code, 400)
+        self.emp.refresh_from_db()
+        self.assertEqual(self.emp.skin, "standard")
+
+    def test_only_your_own_profile_offers_it(self):
+        self.client.force_login(self.boss)
+        self.assertContains(self.client.get("/profile/"), 'name="skin"')
+        self.assertNotContains(self.client.get(f"/profile/{self.emp.pk}/"), 'name="skin"')
+
+
+class Palette(Base):
+    def test_each_person_picks_their_own(self):
+        self.client.force_login(self.emp)
+        r = self.client.post("/profile/palette/", {"palette": "lagoon"}, HTTP_HX_REQUEST="true")
+        self.assertEqual(r.status_code, 204)
+        self.assertContains(self.client.get("/my-day/"), 'data-palette="lagoon"')
+        self.client.force_login(self.boss)
+        self.assertContains(self.client.get("/my-day/"), 'data-palette="nordic"')
+        self.assertNotContains(self.client.get(f"/profile/{self.emp.pk}/"), 'name="palette"')
+
+    def test_a_palette_off_the_list_is_refused(self):
+        self.client.force_login(self.emp)
+        self.assertEqual(self.client.post("/profile/palette/", {"palette": "neon"}).status_code, 400)
+        self.emp.refresh_from_db()
+        self.assertEqual(self.emp.palette, "nordic")
 
 
 class Pickers(Base):

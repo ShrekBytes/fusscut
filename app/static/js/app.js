@@ -501,6 +501,10 @@ htmx.onLoad(el => { const f = el.querySelector?.('[autofocus]'); if (f && f.setS
 document.addEventListener('change', ev => { const i = ev.target; if (i.type === 'file' && i.form?.classList.contains('autoup') && i.files.length) i.form.submit() });
 /* accent colour: the page takes it at once, while htmx saves it */
 document.addEventListener('change', ev => { if (ev.target.name === 'accent') document.documentElement.dataset.accent = ev.target.value });
+/* skin: the same; the server then names the accent you use in that skin */
+document.addEventListener('change', ev => { if (ev.target.name === 'skin') document.documentElement.dataset.skin = ev.target.value });
+document.addEventListener('change', ev => { if (ev.target.name === 'palette') document.documentElement.dataset.palette = ev.target.value });
+document.addEventListener('accent', ev => { const v = ev.detail.v; document.documentElement.dataset.accent = v; const r = document.querySelector(`.accents [value="${v}"]`); if (r) r.checked = true });
 })();
 
 /* ---------- sidebar width: drag the edge, or arrow keys on it; remembered on this computer ---------- */

@@ -94,7 +94,7 @@ class TaskPage:
 
     def _rel(self, d):
         n = (rules.today() - d).days
-        return "Today" if n == 0 else "Yesterday" if n == 1 else rules.WD[d.weekday()] if 1 < n < 7 else rules.short(d)
+        return "Today" if n == 0 else "Yesterday" if n == 1 else rules.WD[d.weekday()]  # the tile has the date
 
     def _day_href(self, person, d):
         if person == self.viewer and person.logs_work:

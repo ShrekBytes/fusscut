@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 
 from . import pictures, profile, scope
 from .htmx import form_again, go, sent_by_htmx
-from .models import ACCENTS
+from .models import ACCENTS, PALETTES, SKINS
 from .views import is_htmx, side_ctx
 
 LABELS = {"name": "Name", "designation": "Designation", "email": "Email", "phone": "Phone"}
@@ -42,7 +42,7 @@ def page(request, person, status=200, editing=None, typed=None, err=None, photo_
     r = rows(person, editing, typed)
     ctx = {"nav": "profile" if person == me else None, "p": person, "self": person == me, "can": can,
            "details": [r["name"], r["designation"], r["email"], r["phone"]],
-           "err": err, "photo_err": photo_err, "accents": ACCENTS, **side_ctx(me)}
+           "err": err, "photo_err": photo_err, "accents": ACCENTS, "skins": SKINS, "palettes": PALETTES, **side_ctx(me)}
     return render(request, "profile.html", ctx, status=status)
 
 
@@ -105,6 +105,36 @@ def accent(request):
     """Saved as soon as a colour is picked (the page recolours itself); without script, from the Save button."""
     try:
         profile.set_accent(request.user, request.user, request.POST.get("accent", ""))
+    except ValidationError as e:
+        return HttpResponse(e.messages[0], status=400)
+    if is_htmx(request):
+        resp = HttpResponse(status=204)
+        resp["HX-Trigger"] = json.dumps({"toast": {"msg": "Saved"}})
+        return resp
+    messages.success(request, "Saved")
+    return redirect("/profile/")
+
+
+@require_POST
+def skin(request):
+    """Saved as soon as a look is picked, like the accent; the answer names the accent that goes with it."""
+    try:
+        profile.set_skin(request.user, request.user, request.POST.get("skin", ""))
+    except ValidationError as e:
+        return HttpResponse(e.messages[0], status=400)
+    if is_htmx(request):
+        resp = HttpResponse(status=204)
+        resp["HX-Trigger"] = json.dumps({"toast": {"msg": "Saved"}, "accent": {"v": request.user.look_accent}})
+        return resp
+    messages.success(request, "Saved")
+    return redirect("/profile/")
+
+
+@require_POST
+def palette(request):
+    """Saved as soon as a colour set is picked, like the accent."""
+    try:
+        profile.set_palette(request.user, request.user, request.POST.get("palette", ""))
     except ValidationError as e:
         return HttpResponse(e.messages[0], status=400)
     if is_htmx(request):

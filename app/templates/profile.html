@@ -7,8 +7,12 @@
 <section class="fsec" aria-labelledby="pd-h"><h2 class="sh" id="pd-h">Details</h2>
 <div class="props">{% for r in details %}{% include "partials/profile_row.html" %}{% endfor %}</div></section>
 
-{% if self %}<section class="fsec" aria-labelledby="pc-h"><h2 class="sh" id="pc-h">Accent colour</h2>
-<form class="accents" method="post" action="/profile/accent/" hx-post="/profile/accent/" hx-trigger="change" hx-swap="none" role="radiogroup" aria-labelledby="pc-h">{% csrf_token %}{% for v, l in accents %}<label class="a-{{ v }}" title="{{ l }}"><input type="radio" name="accent" value="{{ v }}" aria-label="{{ l }}"{% if v == p.accent %} checked{% endif %}></label>{% endfor %}<noscript><button class="btn ghost sm">Save</button></noscript></form></section>
+{% if self %}<section class="fsec" aria-labelledby="pk-h"><h2 class="sh" id="pk-h">Skin</h2>
+<form class="skins" method="post" action="/profile/skin/" hx-post="/profile/skin/" hx-trigger="change" hx-swap="none" role="radiogroup" aria-labelledby="pk-h">{% csrf_token %}{% for v, l in skins %}<label><input type="radio" name="skin" value="{{ v }}"{% if v == p.skin %} checked{% endif %}><span class="skp {{ v }}" aria-hidden="true"><i></i><b></b><s></s><s></s><s></s></span>{{ l }}</label>{% endfor %}<noscript><button class="btn ghost sm">Save</button></noscript></form></section>
+<section class="fsec pf-palette" aria-labelledby="pp-h"><h2 class="sh" id="pp-h">Colours</h2>
+<form class="pals" method="post" action="/profile/palette/" hx-post="/profile/palette/" hx-trigger="change" hx-swap="none" role="radiogroup" aria-labelledby="pp-h">{% csrf_token %}{% for v, l in palettes %}<label class="pal-{{ v }}"><input type="radio" name="palette" value="{{ v }}"{% if v == p.palette %} checked{% endif %}><span aria-hidden="true"><i></i><i></i><i></i><i></i></span>{{ l }}</label>{% endfor %}<noscript><button class="btn ghost sm">Save</button></noscript></form></section>
+<section class="fsec pf-accent" aria-labelledby="pc-h"><h2 class="sh" id="pc-h">Accent colour</h2>
+<form class="accents" method="post" action="/profile/accent/" hx-post="/profile/accent/" hx-trigger="change" hx-swap="none" role="radiogroup" aria-labelledby="pc-h">{% csrf_token %}{% for v, l in accents %}<label class="a-{{ v }}" title="{{ l }}"><input type="radio" name="accent" value="{{ v }}" aria-label="{{ l }}"{% if v == p.look_accent %} checked{% endif %}></label>{% endfor %}<noscript><button class="btn ghost sm">Save</button></noscript></form></section>
 <section class="fsec" aria-labelledby="pa-h"><h2 class="sh" id="pa-h">Account</h2>
 <div class="fbtns"><a class="btn ghost sm" href="/profile/password/" data-act="dialog" data-d="pwd">Change password</a>
 <form method="post" action="/sign-out/">{% csrf_token %}<button class="btn ghost sm">Sign out</button></form></div></section>{% endif %}
