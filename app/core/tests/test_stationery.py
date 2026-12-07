@@ -1,5 +1,7 @@
 """Stationery: the rules in core/stationery.py, then who sees what through the real URLs."""
+from datetime import date, datetime, timezone as tz
 from io import BytesIO
+from unittest import mock
 
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -10,6 +12,7 @@ from PIL import Image
 
 from core import scope, stationery, workspace
 from core.models import Activity, Item, ItemPicture, ItemRequest, StockChange, User, Workspace
+from core.stationery import Period
 from core.tests.office import set_up_office
 
 HX = {"HTTP_HX_REQUEST": "true"}
@@ -70,10 +73,10 @@ class Requests(Base):
         stationery.approve(self.md, r)
         self.assertEqual(self.stock(), 7)
         year = timezone.localtime().year
-        self.assertEqual(stationery.taken(self.emp, year), [])
+        self.assertEqual(stationery.taken(self.emp, Period(year)), [])
         stationery.hand_over(self.keeper, r)
         self.assertEqual(self.stock(), 7)
-        self.assertEqual(stationery.taken(self.emp, year), [(self.pen, 3)])
+        self.assertEqual(stationery.taken(self.emp, Period(year)), [(self.pen, 3)])
 
     def test_more_than_is_in_stock_can_be_asked_for_but_not_approved(self):
         r = self.ask(11)
@@ -286,7 +289,7 @@ class Privacy(Base):
     def test_employees_have_no_stock_people_or_queues(self):
         r = self.ask()
         c = self.as_(self.other)
-        for url in ("stock/", f"stock/{self.pen.pk}/", "people/", f"people/{self.emp.pk}/", "requests/", "hand-over/",
+        for url in ("stock/", f"stock/{self.pen.pk}/", "usage/", f"usage/{self.emp.pk}/", "requests/", "hand-over/",
                     f"requests/{r.pk}/reject/", f"items/{self.calc.pk}/request/"):
             with self.subTest(url):
                 self.assertEqual(c.get(f"/stationery/{url}").status_code, 404)
@@ -312,8 +315,8 @@ class Privacy(Base):
         waiting, no = self.ask(note="secret note"), self.ask(who=self.other)
         stationery.reject(self.md, no, "secret reason")
         c = self.as_(self.keeper)
-        for url in ("/stationery/hand-over/", "/stationery/people/", f"/stationery/people/{self.emp.pk}/",
-                    f"/stationery/people/{self.other.pk}/", f"/stationery/stock/{self.pen.pk}/", "/feed/?tab=all"):
+        for url in ("/stationery/hand-over/", "/stationery/usage/", f"/stationery/usage/{self.emp.pk}/",
+                    f"/stationery/usage/{self.other.pk}/", f"/stationery/stock/{self.pen.pk}/", "/feed/?tab=all"):
             html = c.get(url).content.decode()
             self.assertNotIn("secret", html, url)
             self.assertNotIn("asked for", html, url)
@@ -337,8 +340,8 @@ class Privacy(Base):
         self.given()
         c = self.as_(self.gm)
         self.assertNotContains(c.get(f"/stationery/stock/{self.pen.pk}/"), "Add stock")
-        self.assertContains(c.get("/stationery/people/"), "Farhan Ali")
-        self.assertContains(c.get(f"/stationery/people/{self.emp.pk}/"), "Ballpoint pen")
+        self.assertContains(c.get("/stationery/usage/"), "Farhan Ali")
+        self.assertContains(c.get(f"/stationery/usage/{self.emp.pk}/"), "Ballpoint pen")
         self.assertEqual(c.get("/stationery/requests/").status_code, 404)
 
 
@@ -433,4 +436,97 @@ class Pages(Base):
         c = self.as_(self.emp)
         self.assertContains(c.get("/stationery/mine/"), f"Nothing taken in {last.year + 1}.")
         self.assertContains(c.get(f"/stationery/mine/?year={last.year}"), "<b>4</b>")
-        self.assertContains(self.as_(self.gm).get(f"/stationery/people/{self.emp.pk}/?year={last.year}"), "<b>4</b>")
+        self.assertContains(self.as_(self.gm).get(f"/stationery/usage/{self.emp.pk}/?year={last.year}"), "<b>4</b>")
+
+
+class Usage(Base):
+    """On 7 December 2026 in Dhaka (UTC+6)."""
+    def setUp(self):
+        p = mock.patch("core.rules.today", return_value=date(2026, 12, 7))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def took(self, n, when, who=None, item=None):
+        r = self.given(n, who, item)
+        ItemRequest.objects.filter(pk=r.pk).update(closed=when)
+
+    def used(self, how, n, when, item=None, **kw):
+        item = item or self.pen
+        stationery.change_stock(self.keeper, Item.objects.get(pk=item.pk), how, n, **kw)
+        StockChange.objects.filter(pk=item.changes.latest("pk").pk).update(created=when)
+
+    def at(self, month, day, hour=6, year=2026):
+        return datetime(year, month, day, hour, tzinfo=tz.utc)
+
+    def get(self, url, who=None):
+        return self.as_(who or self.gm).get(f"/stationery/usage/{url}")
+
+    def test_rows_add_up_to_the_total_and_only_usage_counts(self):
+        self.took(2, self.at(12, 2))
+        self.took(1, self.at(12, 3), self.other)
+        self.used("use", 1, self.at(12, 4))
+        self.used("use", 1, self.at(12, 4), self.calc)
+        self.used("add", 9, self.at(12, 4))
+        self.used("correct", 3, self.at(12, 5), why="Miscounted")
+        stationery.approve(self.md, self.ask(1))  # still on the shelf
+        u = self.get("").context["u"]
+        self.assertEqual(u["total"], [(self.pen, 4), (self.calc, 1)])
+        self.assertEqual(u["people"], [(self.emp, [2, 0]), (self.other, [1, 0])])
+        self.assertEqual(u["office"], [1, 1])
+
+    def test_a_month_is_the_offices_own_and_is_when_it_was_handed_over(self):
+        self.took(2, self.at(11, 30, 17))  # 23:00 on the 30th
+        self.took(3, self.at(11, 30, 19))  # 01:00 on the 1st
+        self.assertEqual(self.get("?month=2026-11").context["u"]["total"], [(self.pen, 2)])
+        self.assertEqual(self.get("").context["u"]["total"], [(self.pen, 3)])
+        self.assertEqual(self.get("?year=2026").context["u"]["total"], [(self.pen, 5)])
+
+    def test_a_month_lists_who_took_something_and_a_year_everyone(self):
+        self.took(2, self.at(12, 2))
+        self.assertNotContains(self.get(""), "Nadia Rahman")
+        self.assertContains(self.get("?year=2026"), "Nadia Rahman")
+
+    def test_the_graph_compares_with_the_period_before(self):
+        self.took(4, self.at(12, 20, year=2025))
+        self.took(2, self.at(1, 5))
+        self.used("use", 1, self.at(1, 6), self.calc)
+        r = self.get("?month=2026-01")
+        self.assertContains(r, "Compared with December 2025")
+        self.assertNotContains(r, "so far")
+        self.assertEqual([(c["item"], c["before"], c["now"]) for c in r.context["u"]["graph"]["cols"]],
+                         [(self.pen, 4, 2), (self.calc, 0, 1)])
+        self.assertContains(self.get("?year=2026"), "2026 so far")
+        self.assertNotContains(self.get("?month=2025-12"), "Compared with")  # nothing before it
+        r = self.get("?month=2026-02")  # nothing used, something before
+        self.assertContains(r, "Nothing used in February 2026.")
+        self.assertContains(r, "Compared with January")
+
+    def test_the_axis_ends_on_a_round_number_above_everything(self):
+        for top, end in ((1, 1), (5, 5), (6, 6), (7, 8), (11, 15), (99, 100), (101, 150), (499_995, 500_000)):
+            with self.subTest(top):
+                ticks = stationery._graph([(self.pen, 0, top)])["ticks"]
+                self.assertEqual(ticks[-1], (end, "100.00"))
+                self.assertLessEqual(len(ticks), 6)
+
+    def test_only_months_from_the_first_to_now(self):
+        self.took(1, self.at(11, 3))
+        for asked in ("month=2026-10", "month=2027-01", "month=2026-13", "month=x", "year=1", "year=x", "year=99999999999",
+                      "month=0000-00"):
+            with self.subTest(asked):
+                p = self.get(f"?{asked}").context["period"]
+                self.assertEqual(p, Period(2026, 0 if "year" in asked else 12))
+        c = self.get("?month=2026-11").context
+        self.assertEqual((c["prev"], c["next"]), (None, Period(2026, 12)))
+
+    def test_a_person_keeps_the_period_and_leads_back_to_it(self):
+        self.took(3, self.at(11, 3))
+        self.assertContains(self.get("?month=2026-11"), f"/stationery/usage/{self.emp.pk}/?month=2026-11")
+        r = self.get(f"{self.emp.pk}/?month=2026-11")
+        self.assertContains(r, "Ballpoint pen")
+        self.assertContains(r, 'href="/stationery/usage/?month=2026-11"')
+        self.assertContains(self.get(f"{self.emp.pk}/"), "Nothing taken in December 2026.")
+        self.assertEqual(self.get(f"{self.other.pk}/?month=2026-11").context["period"], Period(2026, 11))
+
+    def test_the_storekeeper_reads_it_and_other_employees_do_not(self):
+        self.assertContains(self.get("", self.keeper), "Nothing used in December 2026.")
+        self.assertEqual(self.get("", self.emp).status_code, 404)

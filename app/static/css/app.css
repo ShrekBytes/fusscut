@@ -1622,7 +1622,6 @@ a.snr:hover{background:var(--hover-tint)}
 .snr-dec{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 84px 74px 100px 176px}
 .snr-give{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 84px 84px 204px}
 .snr-had{grid-template-columns:minmax(0,1fr) 100px 150px}
-.snp{grid-template-columns:minmax(0,1fr) minmax(0,2.4fr)}
 .snc{grid-template-columns:52px 54px minmax(0,1fr) 44px;gap:var(--s-md);padding-inline:0}
 .snc>:last-child{text-align:right}
 .snit,.snwho{display:flex;align-items:center;gap:var(--s-md)}
@@ -1632,7 +1631,7 @@ a.snr:hover{background:var(--hover-tint)}
 .snit small.say{overflow-wrap:anywhere;white-space:normal}  /* written to be read: a reason, or what it is for */
 .snw{line-height:1.35;overflow-wrap:anywhere}
 .snw small{display:block}
-.snd,.snt .mu{color:var(--muted-ink)}
+.snd{color:var(--muted-ink)}
 .snq.short{color:var(--warm);font-weight:600}  /* less than they ask for */
 .snn{font-weight:600}
 .snn.up{color:var(--status-done)}
@@ -1642,8 +1641,6 @@ a.snr:hover{background:var(--hover-tint)}
 @media(hover:hover){.sna form{opacity:0}.snr:is(:hover,:focus-within) .sna form{opacity:1}}
 .snb{display:flex;justify-content:flex-end;align-items:center;gap:var(--s-sm)}
 .snb .btn:disabled{opacity:.45}
-.snt{display:flex;flex-wrap:wrap;gap:6px var(--s-lg)}
-.snt>span{display:inline-flex;align-items:center;gap:var(--s-sm)}
 .snlist{display:grid;gap:var(--s-xs);margin:0;padding:0;list-style:none}
 .snlist li{display:flex;align-items:center;gap:var(--s-md);padding:3px 0;font-size:var(--t-body-s)}
 .snlist b{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -1724,7 +1721,7 @@ a.snr:hover{background:var(--hover-tint)}
 @media(max-width:760px){
   .snr,.snh{padding-inline:0}
   .snr-mine{grid-template-columns:minmax(0,1fr) auto;gap:var(--s-xs) var(--s-md)}
-  .snh:is(.snr-mine,.snr-had,.snp){display:none}
+  .snh:is(.snr-mine,.snr-had){display:none}
   .snr-mine>:is(.snq,.snd){padding-left:52px;color:var(--muted-ink);font-size:var(--t-label)}
   .snr-mine>.snq{grid-area:2/1}
   .snr-mine>.snq::before{content:"Quantity "}
@@ -1732,8 +1729,6 @@ a.snr:hover{background:var(--hover-tint)}
   .snr-mine>.sns{grid-area:1/2}
   .snr-mine>.sna{grid-area:2/2}
   .snr-had{grid-template-columns:minmax(0,1fr) auto auto;gap:var(--s-md)}
-  .snp{grid-template-columns:minmax(0,1fr);gap:var(--s-sm)}
-  .snt{padding-left:46px}
   :is(.snr-dec,.snr-give)>.snb{grid-column:1/-1;justify-content:stretch}
   .snb>*{flex:1}
   .snb .btn{width:100%;min-height:44px}
@@ -1749,6 +1744,46 @@ a.snr:hover{background:var(--hover-tint)}
   .snih>div:not(.big){flex:1}
   .snih .big{flex-basis:100%;margin:0}
 }
+
+/* Usage: people by items, then each item beside the period before */
+.snper{display:flex;align-items:center;gap:var(--s-md);margin-bottom:var(--s-md)}
+.snpage .snper .sh{margin:0}
+.snper .snf{margin:0 0 0 auto}
+.snper a[aria-disabled]{opacity:.4;pointer-events:none}
+.snuse{overflow-x:auto}
+.snuse table{width:100%;border-collapse:collapse;font-size:var(--t-body-s);font-variant-numeric:tabular-nums}
+.snuse :is(th,td){min-width:84px;padding:7px 12px;border-top:1px solid var(--hairline);font-weight:400;text-align:center}
+.snuse tr>:first-child{position:sticky;left:0;z-index:1;min-width:190px;background:var(--paper);text-align:left}  /* stays while the items scroll */
+.snuse thead th{border-top:0;color:var(--muted-ink);font-size:var(--t-label);font-weight:500;line-height:1.3;vertical-align:bottom}
+.snuse thead .ip{margin:0 auto var(--s-xs)}
+.snuse a{color:inherit;text-decoration:none}
+.snuse a:hover{color:var(--accent)}
+.snuse tfoot :is(th,td){border-top:2px solid var(--rule);font-weight:600}
+.snuse .av.snoff{background:var(--bubble);color:var(--muted-ink)}
+.sngraph{margin-top:36px}
+.sngh{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-xs) 20px}
+.snpage .sngh .sh{margin:0 auto 0 0}
+:is(.sngh,.sngt)>span{display:flex;align-items:center;gap:var(--s-sm);color:var(--muted-ink);font-size:var(--t-label)}
+:is(.sngh,.sngt) i{width:10px;height:10px;border-radius:3px}
+.sngraph i{background:var(--accent)}
+.sngraph i.was{background:color-mix(in oklch,var(--muted-ink) 45%,var(--paper))}
+.sngs{margin-top:-64px;padding-top:112px;overflow-x:auto}  /* room inside for what hovering shows */
+.sng{position:relative;min-width:calc(var(--n) * 68px + 34px);padding-left:34px}
+.sngy{position:absolute;inset:0 0 auto;height:220px}
+.sngy span{position:absolute;left:0;width:24px;transform:translateY(50%);color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums;line-height:1;text-align:right}
+.sngy hr{position:absolute;right:0;left:34px;margin:0;border:0;border-top:1px solid var(--hairline)}
+.sng ul{position:relative;display:flex;margin:0;padding:0;list-style:none}
+.sng li{position:relative;flex:1;min-width:0;border-radius:var(--r-day);text-align:center}
+.sng li>b{display:block;padding:var(--s-sm) 3px 0;font-size:var(--t-label);font-weight:400;line-height:1.3;overflow-wrap:anywhere}
+.sngc{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:2px;height:220px;border-bottom:1px solid var(--rule)}
+.sngc>i{width:min(24px,32%);border-radius:4px 4px 0 0}
+.sngc>.ip{position:absolute;bottom:calc(var(--top) * 1% + 6px);left:50%;transform:translateX(-50%)}
+.sngt{position:absolute;z-index:2;top:calc(220px - var(--top) * 2.2px - 42px);left:50%;display:grid;gap:var(--s-xs);width:max-content;padding:var(--s-sm) var(--s-md);border:1px solid var(--rule);border-radius:var(--r-field);background:var(--paper);box-shadow:var(--shadow-float);transform:translate(-50%,-100%);visibility:hidden;pointer-events:none}
+.sngt b{margin-left:auto;padding-left:var(--s-md);color:var(--ink)}
+.sng li:is(:hover,:focus) .sngt{visibility:visible}
+.sng li:first-child .sngt{left:0;transform:translateY(-100%)}
+.sng li:last-child:not(:first-child) .sngt{right:0;left:auto;transform:translateY(-100%)}
+@media(max-width:760px){.snuse tr>:first-child{min-width:150px;max-width:170px;padding-left:0}.snuse .snwho{gap:var(--s-sm)}.snpage .sngh .sh{flex-basis:100%}}
 
 /* ============ Dropdowns ============ */
 /* the app's list over a select, with a mouse on a wide screen; phones and touch keep the browser's own */

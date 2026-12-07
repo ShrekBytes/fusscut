@@ -1,0 +1,12 @@
+{% extends "stationery_base.html" %}{% load portal %}
+{% block body_in %}{% include "partials/stationery_period.html" %}
+<section class="snreqs" aria-label="Used in {{ period }}">{% if u.any %}<div class="snuse" tabindex="0" role="region" aria-label="Used in {{ period }}, by person and item"><table>
+<thead><tr><th scope="col">Person</th>{% for i in u.items %}<th scope="col"><a href="/stationery/stock/{{ i.pk }}/">{% ip i 's' %}{{ i.name }}</a></th>{% endfor %}</tr></thead>
+<tbody>{% for p, ns in u.people %}<tr><th scope="row"><a class="snwho" href="/stationery/usage/{{ p.pk }}/{{ period.query }}">{% av p %}<span><b>{{ p.name }}</b>{% if not p.is_active %}<small>Deactivated</small>{% endif %}</span></a></th>{% for n in ns %}<td>{{ n|default:"" }}</td>{% endfor %}</tr>
+{% endfor %}{% if u.office %}<tr><th scope="row"><span class="snwho" title="Used without a request"><span class="av snoff" aria-hidden="true">{% ic 'stationery' 18 %}</span><span><b>Office use</b></span></span></th>{% for n in u.office %}<td>{{ n|default:"" }}</td>{% endfor %}</tr>{% endif %}</tbody>
+<tfoot><tr><th scope="row">Total</th>{% for i, n in u.total %}<td title="{{ n|amount:i.unit }}">{{ n }}</td>{% endfor %}</tr></tfoot></table></div>
+{% else %}<p class="calm">Nothing used in {{ period }}.</p>{% endif %}</section>
+{% if u.graph %}<section class="snreqs sngraph" aria-labelledby="sng-h"><div class="sngh"><h2 class="sh" id="sng-h">Compared with {{ before_name }}</h2><span><i class="was"></i>{{ before_name }}</span><span><i></i>{{ name }}</span></div>
+<div class="sngs"><div class="sng" style="--n:{{ u.graph.cols|length }}"><div class="sngy" aria-hidden="true">{% for n, at in u.graph.ticks %}<span style="bottom:{{ at }}%">{{ n }}</span><hr style="bottom:{{ at }}%">{% endfor %}</div>
+<ul>{% for c in u.graph.cols %}<li tabindex="0" style="--top:{{ c.top }}"><div class="sngc" aria-hidden="true"><i class="was" style="height:{{ c.before_h }}%"></i><i style="height:{{ c.now_h }}%"></i>{% ip c.item 's' %}</div><b>{{ c.item.name }}</b>
+<span class="sngt"><span><i class="was"></i>{{ before_name }} <b>{{ c.before|amount:c.item.unit }}</b></span><span><i></i>{{ name }} <b>{{ c.now|amount:c.item.unit }}</b></span></span></li>{% endfor %}</ul></div></div></section>{% endif %}{% endblock %}

@@ -231,6 +231,11 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - Pages: one Stationery link, with the tabs a person may use: My items (request, your requests, what you took
   this calendar year, earlier years selectable), Requests (the approver, with the stock and what the person took
   this year), To hand over (the storekeeper), Stock (the storekeeper edits, admins read; an item shows its stock
-  changes and who took it) and People (the storekeeper and admins: what each person took). The link counts what
+  changes and who took it) and Usage (the storekeeper and admins). The link counts what
   waits on you and opens there, otherwise on My items. On phones it is an icon in the top bar.
+- Usage: what was used in a month, or a year, by person and in total for each item (no grand total). It counts what
+  was handed over, when it was handed over, and what the storekeeper recorded with Use, as Office use; corrected
+  counts are not usage. A month lists those who took something, a year everyone. A graph compares each item with the
+  month or year before; one not over yet says "so far", and there is no graph when nothing was used before. A
+  person opens on the same month or year, an item in Stock.
 - Not included: prices, suppliers, purchase orders, limits per person, lending and returns, CSV export.

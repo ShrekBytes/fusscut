@@ -12,7 +12,7 @@ from django.shortcuts import get_object_or_404
 
 from . import rules
 from .models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Item, ItemPicture, ItemRequest,
-                     LeaveDay, LeaveFile, LeaveRequest, Logo, Photo, Task, TaskComment, Unlock, User, Workspace)
+                     LeaveDay, LeaveFile, LeaveRequest, Logo, Photo, StockChange, Task, TaskComment, Unlock, User, Workspace)
 
 
 def entries(viewer):
@@ -555,6 +555,12 @@ def given_requests(viewer):
     and withdrawn ones stay between them and the person."""
     require_stock(viewer)
     return ItemRequest.objects.filter(status__in=[ItemRequest.APPROVED, ItemRequest.HANDED])
+
+
+def office_use(viewer):
+    """Stock the storekeeper used without a request: nobody's in particular."""
+    require_stock(viewer)
+    return StockChange.objects.filter(kind=StockChange.USE)
 
 
 def stationery_people(viewer, year):

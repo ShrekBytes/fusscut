@@ -356,6 +356,8 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - Tabs under the title are links styled as the Overview's tabs; someone with only My items has none. The title row keeps its height with or without a button, so the tabs never move.
 - My items: pick an item by its picture, then a small dialog asks quantity (minus, number, plus) and note. Your requests are rows under it; what you took is a side card. Withdraw and Cancel show on hover.
 - Stock: the items on the left with their counts, the picked one on the right: picture, name, count in display size, actions, then Stock changes beside Taken by. On phones the list comes first and an item takes its place.
+- Usage: a table of people by items, the item's picture over its name, Office use last and a Total row under a 2 px rule. Nothing used is an empty cell. With many items it scrolls sideways inside itself and the names stay, with no line beside them. The month, its arrows and Month / Year sit above.
+- Usage's graph is its own section under the table: two columns per item (at most 24 px, 2 px apart, 220 px tall), the period before in grey and this one in the accent, the item's picture on top of them and its name below. One axis of whole numbers, hairline grid, the key beside the heading; hovering, tapping or focusing an item shows both amounts.
 - Request status is a pill: waiting warm, approved green (status-done), rejected red, the rest grey. Low is warm, as is a stock number smaller than what is asked for.
 - Approve and Reject, Handed over and Cancel are always visible: they are what those pages are for.
 - Short forms load into the one dialog from their own address, which is a page without script.

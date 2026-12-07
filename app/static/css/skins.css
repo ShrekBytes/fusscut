@@ -245,7 +245,7 @@
 
   .chip{background:color-mix(in oklch,var(--tc0) 22%,var(--paper))}
   a.chip:hover{background:color-mix(in oklch,var(--tc0) 32%,var(--paper))}
-  .av:not(.own,.all,.dchip){color:#fff}
+  .av:not(.own,.all,.dchip,.snoff){color:#fff}
   .lvm{--tint:color-mix(in oklch,var(--c) 24%,var(--paper));color:color-mix(in oklch,var(--c) 50%,var(--ink))}
   .lvr-d small .k-other{color:var(--muted-ink)}
   @media(min-width:761px){.lvm:not(.wait,[class*=half-]){background:var(--tint)}}  /* dots on phones */
@@ -271,6 +271,7 @@
   .lvtab input{border-color:transparent;background:var(--sub)}
   .rc-head,.al-head,.tk-head,.lvr-head,.lvb-head,.snh{padding-block:8px;border-radius:var(--r-day);background:var(--sub);color:var(--muted-ink);font-weight:600}
   :is(.rc-head,.al-head,.tk-head,.lvr-head,.lvb-head)+*,:is(.rc-head,.al-head,.lvr-head,.lvb-head,.snh)+:is(div,ul)>:first-child,.snh+ul>:first-child>.snr{border-top-color:transparent}
+  .snuse thead th,.snuse thead tr>:first-child{background:var(--sub);color:var(--muted-ink);font-weight:600}
   .snc{padding-inline:var(--s-md)}
   .snpane{gap:20px}
   .ip:not(.tint){background:var(--sub)}
@@ -405,7 +406,9 @@
 
   /* sheets: one cell per value */
   .rc-row.rc-head,.al-head,.lvr-head,.lvb-head,.snh,.tk-row.tk-head{background:var(--cell);color:var(--muted-ink);font-weight:600}
-  .ptab th,.lvtab th{background:var(--cell);font-weight:600}
+  .ptab th,.lvtab th,.snuse thead th,.snuse thead tr>:first-child{background:var(--cell);font-weight:600}
+  .snuse table{border-collapse:separate;border-spacing:0;border:solid var(--grid);border-width:1px 0 0 1px}  /* separate, so the names keep their lines while the items scroll */
+  .snuse :is(thead,tbody,tfoot) :is(th,td){border:solid var(--grid);border-width:0 1px 1px 0}
   @media(min-width:1101px){.ptab :is(td,th),.ptab tbody tr:last-child td{padding:10px 14px;border:1px solid var(--grid)}}
   @media(min-width:761px){.lvtab :is(td,th),.lvtab :is(td,th):is(:first-child,:last-child),.lvtab tbody tr:last-child td{padding:8px 14px;border:1px solid var(--grid)}}
   @media(min-width:761px){

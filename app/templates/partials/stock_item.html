@@ -7,4 +7,4 @@
 {% if more %}<a class="lnk snmore" href="/stationery/stock/{{ item.pk }}/?all=1">Show {{ more }} earlier</a>{% endif %}
 {% else %}<p class="calm">No stock added yet.</p>{% endif %}</section>
 <section aria-labelledby="snb-h"><h3 class="sh" id="snb-h">Taken by<span>{{ year }}</span></h3>
-{% if took %}<ul class="snlist">{% for p, n in took %}<li>{% av p %}<a href="/stationery/people/{{ p.pk }}/">{{ p.name }}</a><b>{{ n }}</b></li>{% endfor %}</ul>{% else %}<p class="calm">{% if item.requestable %}Nobody has taken any in {{ year }}.{% else %}This item is only counted.{% endif %}</p>{% endif %}</section></div>
+{% if took %}<ul class="snlist">{% for p, n in took %}<li>{% av p %}<a href="/stationery/usage/{{ p.pk }}/?year={{ year }}">{{ p.name }}</a><b>{{ n }}</b></li>{% endfor %}</ul>{% else %}<p class="calm">{% if item.requestable %}Nobody has taken any in {{ year }}.{% else %}This item is only counted.{% endif %}</p>{% endif %}</section></div>

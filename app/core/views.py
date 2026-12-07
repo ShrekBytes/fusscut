@@ -694,7 +694,8 @@ def stationery_target(user, a):
         return "/stationery/hand-over/"
     if r.user_id == user.id:
         return "/stationery/mine/"
-    return f"/stationery/people/{r.user_id}/" if scope.may_read_stock(user) else None
+    year = rules.local(r.closed or r.created).year
+    return f"/stationery/usage/{r.user_id}/?year={year}" if scope.may_read_stock(user) else None
 
 
 def feed_ctx(user, tab="up", pg=1, per=FEED_PAGE):

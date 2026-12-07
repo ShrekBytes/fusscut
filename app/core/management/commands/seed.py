@@ -223,7 +223,7 @@ class Command(BaseCommand):
         items = {}
         for name, unit, stock, low, asked, icon in (
                 ("Ballpoint pen", "", 20, 5, "1", "pen"), ("Notebook", "", 16, 4, "1", "notebook"),
-                ("A4 paper", "ream", 4, 3, "1", "paper"), ("Envelope", "", 40, 10, "1", "envelope"),
+                ("A4 paper", "ream", 5, 3, "1", "paper"), ("Envelope", "", 40, 10, "1", "envelope"),
                 ("File folder", "", 12, 5, "1", "folder"), ("Sticky notes", "pad", 9, 3, "1", "sticky"),
                 ("Tissue box", "box", 5, 2, "", "tissue"), ("Calculator", "", 2, "", "", "calculator")):
             items[name] = stationery.save_item(tanvir, None, {"name": name, "unit": unit, "stock": stock, "low_at": low,
@@ -245,12 +245,23 @@ class Command(BaseCommand):
             Activity.objects.filter(item_request=r).update(created=when)
             Activity.objects.filter(item=r.item).update(created=when)  # the item it left low
 
+        def use(name, n, d, why=""):
+            stationery.change_stock(tanvir, items[name], "use", n, why)
+            StockChange.objects.filter(pk=items[name].changes.latest("pk").pk).update(created=at(d, hm("10:20")))
+
+        want(farhan, "A4 paper", 1, back(19), "handed")
+        want(walid, "Notebook", 2, back(18), "handed")
+        want(nadia, "Envelope", 4, back(17), "handed")
+        use("Tissue box", 2, back(16), "Meeting room")
         want(farhan, "Ballpoint pen", 2, back(12), "handed")
         want(nadia, "Ballpoint pen", 3, back(11), "handed")
         want(nadia, "Notebook", 1, back(11), "handed")
         want(farhan, "Ballpoint pen", 5, back(8), "rejected", reason="Please ask for two at a time.")
         want(farhan, "Notebook", 1, back(6), "handed")
         want(walid, "Sticky notes", 1, back(5), "handed")
+        want(walid, "Envelope", 3, back(2), "handed")
+        want(nadia, "Ballpoint pen", 2, back(2), "handed")
+        use("Tissue box", 1, y, "Reception")
         want(farhan, "A4 paper", 1, y, "approved", note="For the showroom printer")
         want(nadia, "File folder", 2, y, "approved")
         want(farhan, "Ballpoint pen", 2, today, "waiting", note="For the site visit")
