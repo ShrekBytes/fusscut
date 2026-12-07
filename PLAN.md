@@ -142,6 +142,8 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   absent time, lock rule, 12/24-hour time.
 - Leave: the reviewer, and each person's casual, annual and sick allowance for the year (see Leave). Other
   admins can view balances but not change them.
+- Stationery: the storekeeper (any active person) and the stationery approver (an admin), never the same person
+  (see Stationery).
 - Office logo (optional): JPG, PNG or WebP up to 5 MB, re-encoded by the server as a small PNG that keeps its
   shape and transparency. It replaces the square beside the office name and on the sign-in page, and is the
   browser tab icon. It is the one upload anyone can load without signing in.
@@ -194,3 +196,41 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   on the request's calendar); a calendar of everyone's approved leave; everyone's balances.
   Any admin opens a request's page (days, type, status, and Cancel once it is approved), but only the person,
   the reviewer and the approvers it went to read its reason and files.
+
+### Stationery
+- The office's items and how many are left. Each item has a name, an optional picture (without one, a
+  built-in icon the storekeeper picks), an optional unit such as box or ream, a stock in whole numbers, an optional "low at" number and a
+  "Can be requested" switch. Items that can't be requested (say, calculators) are only counted.
+- The storekeeper, one active person the super admin picks (an employee may be), is the only one who adds and
+  edits items and changes stock. All admins read stock and what everyone has taken. Other employees see only
+  requestable items, their own requests and what they have taken: no stock numbers, no "out of stock", nobody
+  else's items (server-enforced, tested).
+- Changing stock: Add, Use (both with an optional reason) and Correct count (reason required). Every change is
+  kept with who, when, how many and why, including those made by approving and cancelling. Stock never goes
+  below zero.
+- Any active person can request a quantity of one requestable item, with an optional note, whether or not they
+  log work. There is no limit per person.
+- Approval: the stationery approver, one admin the super admin picks, never the storekeeper, approves the whole
+  quantity or rejects it with an optional reason that only the person and the approver read. There is no
+  approving fewer: the person asks again. They can't approve more than is in stock. One level only. The approver
+  may decide on their own requests, as the storekeeper still hands the items over.
+- Approving lowers the stock at once. The storekeeper sees a request only from then on, hands the items over and
+  marks it Handed over; only then do they count as taken. Items approved but still on the shelf are not in the
+  stock number, and Correct count says how many to leave out. Nothing is given without a request.
+- Requests are never edited. The person withdraws one while it waits. Until it is handed over, the person or the
+  storekeeper can cancel an approved one, which puts the stock back. After that it is final; things given back
+  are added to stock and leave the taken count alone.
+- Statuses: waiting for approval, approved, handed over, rejected, withdrawn, cancelled.
+- Items are retired, not deleted, and can be brought back. An item with waiting or approved requests can't be
+  retired or made non-requestable until they are finished.
+- Both roles are needed for new requests; while either is empty or its holder is deactivated, requests are off
+  and the page says so. The storekeeper can still manage stock. Open work moves to whoever holds the role now.
+- Updates: the approver when a request arrives; the person when theirs is approved, rejected or cancelled by the
+  storekeeper; the storekeeper when one is approved, when the person cancels an approved one, and once when an
+  approval brings an item down to its "low at" number (their own stock changes they see as they make them). Handing over is not an Update.
+- Pages: one Stationery link, with the tabs a person may use: My items (request, your requests, what you took
+  this calendar year, earlier years selectable), Requests (the approver, with the stock and what the person took
+  this year), To hand over (the storekeeper), Stock (the storekeeper edits, admins read; an item shows its stock
+  changes and who took it) and People (the storekeeper and admins: what each person took). The link counts what
+  waits on you and opens there, otherwise on My items. On phones it is an icon in the top bar.
+- Not included: prices, suppliers, purchase orders, limits per person, lending and returns, CSV export.

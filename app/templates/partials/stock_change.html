@@ -1,0 +1,8 @@
+{% load portal %}<form class="mform" method="post" action="/stationery/stock/{{ item.pk }}/{{ how }}/"{% if dialog %} hx-post="/stationery/stock/{{ item.pk }}/{{ how }}/" hx-target="this" hx-swap="outerHTML"{% endif %} novalidate autocomplete="off">{% csrf_token %}
+  {% if dialog %}<div class="sndh">{% ip item 'l' %}<div><h2 id="sdlg-h">{{ title }}</h2><p>{{ item.name }}</p></div></div>{% endif %}
+  <input type="hidden" name="was" value="{{ f.was }}">
+  <div class="f"><label for="sc-n">{{ label }}{% if item.unit %}<span class="opt">{{ item.unit }}</span>{% endif %}</label><span class="snstep"><button type="button" data-step="-1" tabindex="-1" aria-label="One less">−</button><input id="sc-n" name="n" value="{{ f.n }}" inputmode="numeric" data-least="{% if how == 'correct' %}0{% else %}1{% endif %}" required{% if not dialog or err %} autofocus{% endif %}><button type="button" data-step="1" tabindex="-1" aria-label="One more">+</button></span>{% if how == 'correct' and promised %}<p class="hint">Leave out {{ promised|amount:item.unit }} approved but not handed over yet.</p>{% else %}<p class="hint">{{ item.stock|amount:item.unit }} in stock now.</p>{% endif %}</div>
+  <div class="f"><label for="sc-t">Reason{% if how != 'correct' %}<span class="opt">optional</span>{% endif %}</label><input id="sc-t" name="why" value="{{ f.why|default:'' }}" maxlength="200"></div>
+  {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
+  <footer>{% if dialog %}<button type="button" class="btn ghost" data-act="close">Cancel</button>{% else %}<a class="btn ghost" href="{{ back }}">Cancel</a>{% endif %}<button class="btn">{{ title }}</button></footer>
+</form>

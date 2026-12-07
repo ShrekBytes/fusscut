@@ -1,0 +1,9 @@
+{% extends "stationery_base.html" %}{% load portal %}
+{% block head %}<h1>Stationery</h1>{% if keeping %}<a class="btn" href="/stationery/stock/new/" data-act="load">{% ic 'plus' 18 %}Add item</a>{% endif %}{% endblock %}
+{% block body_in %}<div class="snpane{% if one %} one{% endif %}" id="snpane">
+<section class="snside" aria-label="Items"><input type="search" placeholder="Search items" aria-label="Search items" data-filter="#snl">
+<nav class="snf" aria-label="Show">{% for k, label, n in filters %}<a href="/stationery/stock/{% if k != 'all' %}?show={{ k }}{% endif %}"{% if k == show %} aria-current="true"{% endif %}>{{ label }}<em>{{ n }}</em></a>{% endfor %}</nav>
+<ul class="snl" id="snl">{% for i in list %}<li><a href="/stationery/stock/{{ i.pk }}/{% if show == 'low' %}?show=low{% endif %}" hx-get="/stationery/stock/{{ i.pk }}/" hx-target="#sdet" hx-push-url="/stationery/stock/{{ i.pk }}/{% if show == 'low' %}?show=low{% endif %}"{% if i == item %} aria-current="true"{% endif %}>{% ip i 's' %}<span>{{ i.name }}</span><b{% if i.low %} class="low"{% endif %}>{{ i.stock }}{% if i.low %}<span class="sr"> low</span>{% endif %}</b></a></li>{% endfor %}</ul>
+<p class="calm" id="snl-n" hidden>No item matches.</p>{% if not list %}<p class="calm">{% if show == 'low' %}Nothing is low.{% elif show == 'retired' %}Nothing is retired.{% else %}No items yet.{% endif %}</p>{% endif %}</section>
+<section class="sndet" id="sdet" aria-label="Item">{% if item %}{% include "partials/stock_item.html" %}{% endif %}</section>
+</div>{% endblock %}

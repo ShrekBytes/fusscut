@@ -11,8 +11,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from . import rules
-from .models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, LeaveDay, LeaveFile, LeaveRequest,
-                     Logo, Photo, Task, TaskComment, Unlock, User, Workspace)
+from .models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Item, ItemPicture, ItemRequest,
+                     LeaveDay, LeaveFile, LeaveRequest, Logo, Photo, Task, TaskComment, Unlock, User, Workspace)
 
 
 def entries(viewer):
@@ -102,22 +102,29 @@ def comments(viewer):
 
 
 def feed(viewer):
-    """Employees get only items about their own work: their own actions, or an admin's on their work."""
+    """Employees get only items about their own work: their own actions, or an admin's on their work. About their
+    own stationery the storekeeper's too, who may be an employee; and the storekeeper, while they are, what they were
+    told about other people's requests."""
     if viewer.is_admin:
         return Activity.objects.all()
-    return Activity.objects.filter(Q(actor=viewer) | Q(subject=viewer, actor__role__in=["admin", "super"]))
+    mine = (Q(actor=viewer) | Q(subject=viewer, actor__role__in=["admin", "super"])
+            | Q(subject=viewer, kind=Activity.STATIONERY))
+    if storekeeper() == viewer:
+        told = Activity.notify.through.objects.filter(user=viewer).values("activity")
+        mine |= Q(kind=Activity.STATIONERY, pk__in=told)
+    return Activity.objects.filter(mine)
 
 
 def updates(viewer):
     """What others did that the viewer should know about. Employees: everything an admin did on their work.
     Admins: other people's comments, blocked and self-added tasks, and unlocks; the rest is only in Activity.
-    Leave is an Update only for the people each step names (`Activity.notify`)."""
+    Leave and stationery are Updates only for the people each step names (`Activity.notify`)."""
     others = feed(viewer).exclude(actor=viewer)
-    leave = Q(kind=Activity.LEAVE, notify=viewer)
-    rest = others.exclude(kind=Activity.LEAVE)
+    named = Q(kind__in=Activity.NAMED, notify=viewer)
+    rest = others.exclude(kind__in=Activity.NAMED)
     if viewer.is_admin:
         rest = rest.filter(kind__in=Activity.ADMIN_UPDATES)
-    return others.filter(Q(pk__in=rest) | leave).distinct()
+    return others.filter(Q(pk__in=rest) | named).distinct()
 
 
 def require_admin(viewer):
@@ -484,6 +491,91 @@ def leave_person(viewer, pk):
 def require_allowances(viewer):
     """Leave allowances: admins read them, the super admin sets them (workspace.set_allowances)."""
     require_admin(viewer)
+
+
+# ---------- stationery ----------
+
+def storekeeper():
+    """The one person who keeps the items and hands them over, or None. Someone deactivated is no storekeeper."""
+    p = Workspace.get().storekeeper
+    return p if p and p.is_active else None
+
+
+def stationery_approver():
+    """The one admin who decides on item requests, or None. Someone deactivated or no longer an admin is none."""
+    p = Workspace.get().stationery_approver
+    return p if p and p.is_active and p.is_admin else None
+
+
+def may_read_stock(viewer):
+    """Stock, every item and what everyone has taken: the storekeeper and admins."""
+    return viewer.is_authenticated and (viewer.is_admin or storekeeper() == viewer)
+
+
+def require_stock(viewer):
+    if not may_read_stock(viewer):
+        raise Http404
+
+
+def require_storekeeper(viewer):
+    """Every change to an item or its stock, and handing over."""
+    if not viewer.is_authenticated or storekeeper() != viewer:
+        raise Http404
+
+
+def require_stationery_approver(viewer):
+    if not viewer.is_authenticated or stationery_approver() != viewer:
+        raise Http404
+
+
+def items(viewer):
+    """Every item with its stock, retired ones too."""
+    require_stock(viewer)
+    return Item.objects.all()
+
+
+def requestable_items():
+    """What anyone may ask for. Pages for employees show only their names, units and pictures, never `stock`."""
+    return Item.objects.filter(requestable=True, retired=False)
+
+
+def item_picture(viewer, pk):
+    """An item's picture: those who read stock; others for what they may ask for or once asked for."""
+    if not may_read_stock(viewer):
+        get_object_or_404(Item, Q(pk__in=requestable_items()) | Q(pk__in=own_item_requests(viewer).values("item")), pk=pk)
+    return bytes(get_object_or_404(ItemPicture, pk=pk).data)
+
+
+def own_item_requests(viewer):
+    return ItemRequest.objects.filter(user=viewer)
+
+
+def given_requests(viewer):
+    """Everyone's requests that were approved: to hand over, or taken. Waiting ones are the approver's, and rejected
+    and withdrawn ones stay between them and the person."""
+    require_stock(viewer)
+    return ItemRequest.objects.filter(status__in=[ItemRequest.APPROVED, ItemRequest.HANDED])
+
+
+def stationery_people(viewer, year):
+    """Everyone active, and anyone else who took something that year (their history stays)."""
+    took = given_requests(viewer).filter(status=ItemRequest.HANDED, closed__year=year).values("user")
+    return User.objects.filter(Q(is_active=True) | Q(pk__in=took)).order_by("name")
+
+
+def stationery_person(viewer, pk):
+    require_stock(viewer)
+    return get_object_or_404(User, pk=pk)
+
+
+def item_request(viewer, pk):
+    """A request someone may act on: their own; a waiting or decided one for the approver; one that was approved
+    for the storekeeper. What each may do with it is checked in `stationery`."""
+    r = get_object_or_404(ItemRequest.objects.select_related("user", "item", "decided_by", "closed_by"), pk=pk)
+    if not (r.user_id == viewer.pk or stationery_approver() == viewer
+            or (storekeeper() == viewer and r.decided_by_id and r.status != ItemRequest.REJECTED)):
+        raise Http404
+    return r
 
 
 def day_status(person, day):

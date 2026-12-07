@@ -6,6 +6,7 @@
 <a href="/tasks/"{% if nav == 'tasks' %} aria-current="page"{% endif %}>{% ic 'tasks' s %}<span>Tasks</span>{% if open_all and not tabs %}<span class="bd">{{ open_all }}</span>{% endif %}</a>{% endif %}
 <a href="/attendance/" hx-boost="true"{% if nav == 'attendance' %} aria-current="page"{% endif %}>{% ic 'cal' s %}<span>Attendance</span></a>{% if user.is_admin %}{% if not tabs %}
 <a href="/leave/team/"{% if nav == 'leave' %} aria-current="page"{% endif %}>{% ic 'leave' s %}<span>Leave</span>{% if leave_waiting %}<span class="bd">{{ leave_waiting }}</span>{% endif %}</a>{% endif %}{% elif user.logs_work %}
-<a href="/leave/"{% if nav == 'leave' %} aria-current="page"{% endif %}>{% ic 'leave' s %}<span>Leave</span></a>{% endif %}{% if user.is_admin and not tabs %}
+<a href="/leave/"{% if nav == 'leave' %} aria-current="page"{% endif %}>{% ic 'leave' s %}<span>Leave</span></a>{% endif %}{% if not tabs %}
+<a href="/stationery/"{% if nav == 'stationery' %} aria-current="page"{% endif %}>{% ic 'stationery' s %}<span>Stationery</span>{% if stationery_waiting %}<span class="bd">{{ stationery_waiting }}</span>{% endif %}</a>{% endif %}{% if user.is_admin and not tabs %}
 <a href="/workspace/"{% if nav == 'workspace' %} aria-current="page"{% endif %}>{% ic 'sliders' s %}<span>Workspace</span></a>{% endif %}{% if tabs and not user.is_admin %}
 <a href="/updates/"{% if nav == 'updates' %} aria-current="page"{% endif %}>{% ic 'bell' s %}<span>Updates</span>{% if feed.unread %}<span class="dot" role="img" aria-label="{{ feed.unread }} unread"></span>{% endif %}</a>{% endif %}{% endwith %}

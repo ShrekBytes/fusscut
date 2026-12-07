@@ -1,0 +1,8 @@
+{% extends "stationery_base.html" %}{% load portal %}
+{% block title %}{{ who.name }}'s stationery · {{ brand }}{% endblock %}
+{% block head %}<div class="tt lvwho-h">{% av who %}<h1>{{ who.name }}<span class="h1d">Stationery</span></h1></div>{% endblock %}
+{% block body_in %}<div class="cols sncols"><section class="snreqs snmain" aria-labelledby="sng-h"><h2 class="sh" id="sng-h">Handed over<span>{{ y.year }}</span></h2>
+{% if given %}<div class="snh snr-had" aria-hidden="true"><span>Item</span><span>Quantity</span><span>Handed over</span></div>
+<ul class="snrows">{% for r in given %}<li class="snr snr-had"><span class="snit">{% ip r.item %}<span><b>{{ r.item.name }}</b>{% if r.note %}<small class="say">{{ r.note }}</small>{% endif %}</span></span><span class="snq">{{ r.quantity|amount:r.item.unit }}</span><span class="snw">{{ r.closed|shortday }}<small>by {{ r.closed_by.name }}</small></span></li>{% endfor %}</ul>
+{% else %}<p class="calm">Nothing handed over in {{ y.year }}.</p>{% endif %}</section>
+<aside class="rail">{% include "partials/item_taken.html" %}</aside></div>{% endblock %}

@@ -21,6 +21,7 @@
     <nav class="nav" aria-label="Main">{% include "partials/nav.html" with tabs=False %}</nav>
     {% if feed and not user.is_admin and nav != "updates" %}{% include "partials/feed.html" %}{% endif %}
     {% include "partials/me.html" %}
+    <a class="tbw" href="/stationery/"{% if nav == 'stationery' %} aria-current="page"{% endif %} aria-label="Stationery{% if stationery_waiting %}, {{ stationery_waiting }} waiting on you{% endif %}" title="Stationery">{% ic 'stationery' 22 %}{% if stationery_waiting %}<span class="dot" aria-hidden="true"></span>{% endif %}</a>
     {% if user.is_admin %}<a class="tbw" href="/leave/team/"{% if nav == 'leave' %} aria-current="page"{% endif %} aria-label="Leave{% if leave_waiting %}, {{ leave_waiting }} waiting on you{% endif %}" title="Leave">{% ic 'leave' 22 %}{% if leave_waiting %}<span class="dot" aria-hidden="true"></span>{% endif %}</a>{% endif %}
     {% if user.is_admin %}<a class="tbw" href="/workspace/"{% if nav == 'workspace' %} aria-current="page"{% endif %} aria-label="Workspace" title="Workspace">{% ic 'sliders' 22 %}</a>{% endif %}
     <a class="acct" href="/profile/" aria-label="Your profile">{% av user %}</a>

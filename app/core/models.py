@@ -5,6 +5,7 @@ import re
 
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 HUES = ["teal", "plum", "ochre", "violet", "clay", "sage", "steel"]
@@ -238,6 +239,9 @@ class Workspace(models.Model):
     default_casual = models.DecimalField(max_digits=4, decimal_places=1, default=0)
     default_annual = models.DecimalField(max_digits=4, decimal_places=1, default=0)
     default_sick = models.DecimalField(max_digits=4, decimal_places=1, default=0)
+    # who keeps the stationery and who approves requests for it, never the same person; requests need both
+    storekeeper = models.ForeignKey("User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    stationery_approver = models.ForeignKey("User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     @classmethod
     def get(cls):
@@ -331,6 +335,80 @@ class LeaveFile(models.Model):
         ordering = ["pk"]
 
 
+class Item(models.Model):
+    """A kind of thing the office keeps and counts. `stock` is what is free to give or use: an approved request has
+    already left it, even before it is handed over. It always equals the sum of the item's StockChanges."""
+    ICONS = [("box", "Box"), ("pen", "Pen"), ("notebook", "Notebook"), ("paper", "Paper"), ("envelope", "Envelope"),
+             ("folder", "Folder"), ("sticky", "Sticky notes"), ("clip", "Paper clip"), ("scissors", "Scissors"),
+             ("tissue", "Tissue box"), ("calculator", "Calculator")]  # drawn in core/icons.py, shown without a picture
+    name = models.CharField(max_length=80)
+    unit = models.CharField(max_length=20, blank=True)  # "box", "ream"; "" counts single things
+    stock = models.PositiveIntegerField(default=0)
+    low_at = models.PositiveIntegerField(null=True, blank=True)
+    requestable = models.BooleanField(default=True)
+    retired = models.BooleanField(default=False)
+    icon = models.CharField(max_length=12, choices=ICONS, default="box")
+    picture_v = models.CharField(max_length=12, blank=True)  # a hash of the picture, "" without one: its address
+
+    class Meta:
+        ordering = [Lower("name"), "pk"]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def low(self):
+        return self.low_at is not None and self.stock <= self.low_at and not self.retired
+
+
+class ItemPicture(models.Model):
+    """An item's picture, re-encoded by the server. Kept apart so listing items never loads it."""
+    item = models.OneToOneField(Item, on_delete=models.CASCADE, primary_key=True, related_name="picture")
+    data = models.BinaryField()
+
+
+class ItemRequest(models.Model):
+    """A person asking for some of one item. Never edited: a waiting one is withdrawn and sent again. Approving takes
+    it out of stock; only handing it over makes it taken."""
+    WAITING, APPROVED, HANDED, REJECTED, WITHDRAWN, CANCELLED = (
+        "waiting", "approved", "handed", "rejected", "withdrawn", "cancelled")
+    STATUS = [(WAITING, "Waiting"), (APPROVED, "Approved"), (HANDED, "Handed over"), (REJECTED, "Rejected"),
+              (WITHDRAWN, "Withdrawn"), (CANCELLED, "Cancelled")]
+    OPEN = (WAITING, APPROVED)
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="item_requests")
+    item = models.ForeignKey(Item, on_delete=models.PROTECT, related_name="requests")
+    quantity = models.PositiveIntegerField()
+    note = models.CharField(max_length=200, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS, default=WAITING)
+    created = models.DateTimeField(default=timezone.now)
+    decided_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    decided = models.DateTimeField(null=True, blank=True)  # approved or rejected
+    reject_reason = models.TextField(blank=True)
+    closed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    closed = models.DateTimeField(null=True, blank=True)  # handed over, withdrawn or cancelled
+
+    class Meta:
+        ordering = ["-created", "-pk"]
+
+
+class StockChange(models.Model):
+    """One rise or fall in an item's stock. Never edited or deleted: this is the register."""
+    FIRST, ADD, USE, CORRECT, OUT, BACK = "first", "add", "use", "correct", "out", "back"
+    KINDS = [(FIRST, "First count"), (ADD, "Added"), (USE, "Used"), (CORRECT, "Corrected"), (OUT, "Approved"),
+             (BACK, "Put back")]
+    item = models.ForeignKey(Item, on_delete=models.PROTECT, related_name="changes")
+    by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    created = models.DateTimeField(default=timezone.now)
+    kind = models.CharField(max_length=8, choices=KINDS)
+    delta = models.IntegerField()
+    after = models.PositiveIntegerField()  # the stock it left
+    why = models.CharField(max_length=200, blank=True)
+    request = models.ForeignKey(ItemRequest, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["-created", "-pk"]
+
+
 def lit(s):
     """Text typed by someone (a task title), made safe to put in an Activity's text: braces stay braces."""
     return s.replace("{", "{{").replace("}", "}}")
@@ -347,10 +425,11 @@ class Activity(models.Model):
     Typed text inside it goes through `lit`."""
     COMMENT, UNLOCK, LOCK, CHANGE = "comment", "unlock", "lock", "change"
     TASK, BLOCKED, SELF_ADDED = "task", "blocked", "self_added"
-    LEAVE = "leave"
+    LEAVE, STATIONERY = "leave", "stationery"
     KINDS = [(COMMENT, "Comment"), (UNLOCK, "Unlock"), (LOCK, "Lock again"), (CHANGE, "Change on an unlocked day"),
              (TASK, "Task change"), (BLOCKED, "Task blocked"), (SELF_ADDED, "Self-added task"),
-             (LEAVE, "Leave")]
+             (LEAVE, "Leave"), (STATIONERY, "Stationery")]
+    NAMED = (LEAVE, STATIONERY)  # an Update only for the people in `notify`
     ADMIN_UPDATES = (COMMENT, UNLOCK, BLOCKED, SELF_ADDED)  # what admins get as Updates from others
     kind = models.CharField(max_length=12, choices=KINDS)
     actor = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
@@ -359,10 +438,12 @@ class Activity(models.Model):
     task = models.ForeignKey(Task, null=True, blank=True, on_delete=models.SET_NULL)
     entry = models.ForeignKey(Entry, null=True, blank=True, on_delete=models.SET_NULL)
     leave = models.ForeignKey(LeaveRequest, null=True, blank=True, on_delete=models.SET_NULL)
+    item_request = models.ForeignKey(ItemRequest, null=True, blank=True, on_delete=models.SET_NULL)
+    item = models.ForeignKey(Item, null=True, blank=True, on_delete=models.SET_NULL)  # an item that became low
     day = models.DateField(null=True, blank=True)
     created = models.DateTimeField(default=timezone.now)
     read_by = models.ManyToManyField(User, blank=True, related_name="+")
-    notify = models.ManyToManyField(User, blank=True, related_name="+")  # leave: the only people it is an Update for
+    notify = models.ManyToManyField(User, blank=True, related_name="+")  # NAMED kinds: the only people it is an Update for
 
     class Meta:
         ordering = ["-created"]

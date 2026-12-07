@@ -95,6 +95,16 @@
     <p class="hint">Everyone's entries and tasks, deactivated people included. Opens in any spreadsheet.</p>
     <div class="wbtns"><a class="btn ghost sm" href="/export/work-log.csv" download>Export work log as CSV</a><a class="btn ghost sm" href="/export/tasks.csv" download>Export tasks as CSV</a></div>
   </section>
+  <section class="wcard" id="stationery" aria-labelledby="st-h"><h2 class="sh" id="st-h">Stationery</h2>
+    <form method="post" action="/workspace/stationery/">{% csrf_token %}
+      <div class="srow"><div><label for="w-keep">Storekeeper</label><p class="hint" id="w-keep-h">Keeps the items and their stock, and hands over what is approved. Sees nothing else of other people's.</p></div>
+        <div><select id="w-keep" name="storekeeper" aria-describedby="w-keep-h"><option value="">Nobody</option>{% for p in keepers %}<option value="{{ p.pk }}" data-name="{{ p.name }}" data-sub="{{ p.designation }}"{% if p.pk == st.keeper %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% for p in keepers %}<template data-face="{{ p.pk }}">{% av p 's' %}</template>{% endfor %}</div></div>
+      <div class="srow"><div><label for="w-stap">Approver</label><p class="hint" id="w-stap-h">An admin who approves or rejects each request. Never the storekeeper. Requests are off until both are chosen.</p></div>
+        <div><select id="w-stap" name="approver" aria-describedby="w-stap-h"><option value="">Nobody</option>{% for p in reviewers %}<option value="{{ p.pk }}" data-name="{{ p.name }}" data-sub="{{ p.designation }}"{% if p.pk == st.approver %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% for p in reviewers %}<template data-face="{{ p.pk }}">{% av p 's' %}</template>{% endfor %}</div></div>
+      {% if st.err %}<p class="ferr" role="alert">{{ st.err }}</p>{% endif %}
+      <div class="wsave"><button class="btn ghost sm">Save stationery</button></div>
+    </form>
+  </section>
   <section class="wcard" aria-labelledby="log-h"><h2 class="sh" id="log-h">Work log</h2>
     <form method="post" action="/workspace/settings/">{% csrf_token %}
       <div class="srow"><div><label for="w-lock">Lock entries after</label><p class="hint" id="w-lock-h">Entries and office times lock together. Working days skip weekends and holidays.</p></div>

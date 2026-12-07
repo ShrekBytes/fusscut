@@ -7,9 +7,9 @@ from datetime import datetime, time, timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from core import rules
-from core.models import (Activity, Allowance, Attendance, DayNote, Entry, EntryComment, Holiday, LeaveDay, LeaveRequest,
-                         Task, TaskComment, User, Workspace)
+from core import rules, stationery
+from core.models import (Activity, Allowance, Attendance, DayNote, Entry, EntryComment, Holiday, Item, ItemRequest, LeaveDay,
+                         LeaveRequest, StockChange, Task, TaskComment, User, Workspace)
 
 PASSWORD = "fusscut"
 SAMPLE_OFFICE = {"office_name": "Sample Office", "time_zone": "Asia/Dhaka", "weekend": "4,5", "week_start": 6}
@@ -24,7 +24,7 @@ class Command(BaseCommand):
     help = "Reset the database to sample data (development only)."
 
     def handle(self, *args, **opts):
-        for M in (Activity, LeaveRequest, Allowance, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday,
+        for M in (Activity, StockChange, ItemRequest, Item, LeaveRequest, Allowance, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday,
                   Workspace, User):
             M.objects.all().delete()
         Workspace.objects.create(pk=1, **SAMPLE_OFFICE)
@@ -217,5 +217,45 @@ class Command(BaseCommand):
             other_what="Exam", reject_reason="Month-end close that day. Please pick another date.")
         ask(nadia, "annual", [(fwd(4), "full"), (fwd(5), "full"), (fwd(6), "full")], "Visiting family in Sylhet.",
             "approval", back(2)).approvers.set([walid])
+
+        # stationery: Tanvir keeps it, Kamal approves
+        Workspace.objects.filter(pk=1).update(storekeeper=tanvir, stationery_approver=kamal)
+        items = {}
+        for name, unit, stock, low, asked, icon in (
+                ("Ballpoint pen", "", 20, 5, "1", "pen"), ("Notebook", "", 16, 4, "1", "notebook"),
+                ("A4 paper", "ream", 4, 3, "1", "paper"), ("Envelope", "", 40, 10, "1", "envelope"),
+                ("File folder", "", 12, 5, "1", "folder"), ("Sticky notes", "pad", 9, 3, "1", "sticky"),
+                ("Tissue box", "box", 5, 2, "", "tissue"), ("Calculator", "", 2, "", "", "calculator")):
+            items[name] = stationery.save_item(tanvir, None, {"name": name, "unit": unit, "stock": stock, "low_at": low,
+                                                              "requestable": asked, "icon": icon})
+        StockChange.objects.update(created=at(back(20), hm("09:40")))
+
+        def want(who, name, n, d, upto, note="", reason=""):
+            r = stationery.ask(who, items[name].pk, n, note)
+            if upto == "rejected":
+                stationery.reject(kamal, r, reason)
+            elif upto != "waiting":
+                stationery.approve(kamal, r)
+                if upto == "handed":
+                    stationery.hand_over(tanvir, r)
+            when = at(d, hm("11:15"))
+            ItemRequest.objects.filter(pk=r.pk).update(created=when, decided=when if r.decided else None,
+                                                       closed=when if r.closed else None)
+            StockChange.objects.filter(request=r).update(created=when)
+            Activity.objects.filter(item_request=r).update(created=when)
+            Activity.objects.filter(item=r.item).update(created=when)  # the item it left low
+
+        want(farhan, "Ballpoint pen", 2, back(12), "handed")
+        want(nadia, "Ballpoint pen", 3, back(11), "handed")
+        want(nadia, "Notebook", 1, back(11), "handed")
+        want(farhan, "Ballpoint pen", 5, back(8), "rejected", reason="Please ask for two at a time.")
+        want(farhan, "Notebook", 1, back(6), "handed")
+        want(walid, "Sticky notes", 1, back(5), "handed")
+        want(farhan, "A4 paper", 1, y, "approved", note="For the showroom printer")
+        want(nadia, "File folder", 2, y, "approved")
+        want(farhan, "Ballpoint pen", 2, today, "waiting", note="For the site visit")
+        want(nadia, "A4 paper", 4, today, "waiting")
+        for a in Activity.objects.filter(kind=Activity.STATIONERY, created__lt=at(y, 0)):
+            a.read_by.set(User.objects.all())
 
         self.stdout.write(f"Seeded. Sign in as farhan@ (employee), walid@ (super admin) or kamal@ (admin) company.example / {PASSWORD}")

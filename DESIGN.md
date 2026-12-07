@@ -351,6 +351,15 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - The footer line describes the day under the pointer (or its holiday's name) and how far off it is, such as "Thu 17 Dec, in 14 days". No fill is drawn between today and that day (rejected as busy).
 - On phones it is a bottom sheet with 44 px days. Without script the browser's own date field remains.
 
+### Stationery
+- An item is its picture on a soft-surface tile (40 px in rows, 32 px in lists, 60 px to pick from), or its line icon when it has none. The picture keeps its shape and is never cropped.
+- Tabs under the title are links styled as the Overview's tabs; someone with only My items has none. The title row keeps its height with or without a button, so the tabs never move.
+- My items: pick an item by its picture, then a small dialog asks quantity (minus, number, plus) and note. Your requests are rows under it; what you took is a side card. Withdraw and Cancel show on hover.
+- Stock: the items on the left with their counts, the picked one on the right: picture, name, count in display size, actions, then Stock changes beside Taken by. On phones the list comes first and an item takes its place.
+- Request status is a pill: waiting warm, approved green (status-done), rejected red, the rest grey. Low is warm, as is a stock number smaller than what is asked for.
+- Approve and Reject, Handed over and Cancel are always visible: they are what those pages are for.
+- Short forms load into the one dialog from their own address, which is a page without script.
+
 ### Person pickers
 - Name with the designation under it: the person tabs on Team log and Attendance and New task's assignee menu.
 - People are always named in full; in many places a name starts with a title. Avatar initials pass over titles such as Md. or Dr.
@@ -365,7 +374,7 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - Open tasks and Updates sit side by side under the roll call, set off by space, not a rule. Both open with the same tabs (16 px, indigo underline on the picked one): Open tasks, Overdue and Blocked, then Updates and Activity. A task tab's count is muted grey, indigo when picked, and blocked red when Overdue or Blocked has any. All tasks sits at the right end of the task tabs. On phones the task tabs drop to 14 px so they stay on one line.
 
 ### Navigation
-- Sidebar items are 42 px tall with an icon, 15 px semibold label and an optional count. The current item is a white tile with a hairline outline and the Lift shadow. On phones: a bottom tab bar with icons and 13 px labels, and an indigo dot for unread Updates. The tab bar holds at most five items; admins reach Workspace from a sliders icon beside the avatar in the phone's top bar (indigo while open), and admins who log work reach Leave from a sun icon before it. Employees have Leave as their fourth tab.
+- Sidebar items are 42 px tall with an icon, 15 px semibold label and an optional count. The current item is a white tile with a hairline outline and the Lift shadow. On phones: a bottom tab bar with icons and 13 px labels, and an indigo dot for unread Updates. The tab bar holds at most five items; everyone reaches Stationery from a box icon in the phone's top bar; admins reach Workspace from a sliders icon beside the avatar in the phone's top bar (indigo while open), and admins who log work reach Leave from a sun icon before it. Employees have Leave as their fourth tab.
 - Keyboard shortcuts: `?` opens their list as a dialog (the Add person dialog's look, with each key as a `kbd` chip); `/` focuses the page's search box; `1` to the number of sidebar items opens them in sidebar order. None fire while typing in a field or with a dialog open.
 
 ### Entry row (signature)
