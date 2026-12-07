@@ -201,7 +201,7 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 - **Muted Brick** (blocked, blocked-wash): the Blocked task status, errors and overdue. It is a muted red, never a bright one.
 
 ### Tertiary
-- **Identity hues** (hue-teal, hue-plum, hue-ochre, hue-violet, hue-clay, hue-sage, hue-steel): one per task swatch, assigned in order, Avatars use the same hues a step darker (av-teal, av-clay, av-violet, av-ochre, av-plum, av-sage, av-steel; a person's colour class p1 to p7 picks them in that order, and new people take them in turn) so their initials are always white. Weekday dots use the same family (d0 Sunday to d6 Saturday), with hue-rest on the office's weekend days, whichever they are.
+- **Identity hues** (hue-teal, hue-plum, hue-ochre, hue-violet, hue-clay, hue-sage, hue-steel): one per task swatch and stationery icon, assigned in order. Avatars use the same hues a step darker (av-teal, av-clay, av-violet, av-ochre, av-plum, av-sage, av-steel; a person's colour class p1 to p7 picks them in that order, and new people take them in turn) so their initials are always white. Weekday dots use the same family (d0 Sunday to d6 Saturday), with hue-rest on the office's weekend days, whichever they are.
 - **Status inks** (status-todo, status-doing, status-done): the shaped status icons for To do, In progress and Done.
 
 ### Neutral
@@ -352,7 +352,7 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - On phones it is a bottom sheet with 44 px days. Without script the browser's own date field remains.
 
 ### Stationery
-- An item is its picture on a soft-surface tile (40 px in rows, 32 px in lists, 60 px to pick from), or its line icon when it has none. The picture keeps its shape and is never cropped.
+- An item is its picture on a soft-surface tile (40 px in rows, 32 px in lists, 60 px to pick from), or its line icon when it has none. The icon and a pale wash behind it take the item's own identity hue, given in order as tasks' are, so an item is the same colour everywhere; a picture stays on the grey tile. Nothing else in Stationery is coloured by item. The picture keeps its shape and is never cropped.
 - Tabs under the title are links styled as the Overview's tabs; someone with only My items has none. The title row keeps its height with or without a button, so the tabs never move.
 - My items: pick an item by its picture, then a small dialog asks quantity (minus, number, plus) and note. Your requests are rows under it; what you took is a side card. Withdraw and Cancel show on hover.
 - Stock: the items on the left with their counts, the picked one on the right: picture, name, count in display size, actions, then Stock changes beside Taken by. On phones the list comes first and an item takes its place.

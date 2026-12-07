@@ -273,7 +273,7 @@
   :is(.rc-head,.al-head,.tk-head,.lvr-head,.lvb-head)+*,:is(.rc-head,.al-head,.lvr-head,.lvb-head,.snh)+:is(div,ul)>:first-child,.snh+ul>:first-child>.snr{border-top-color:transparent}
   .snc{padding-inline:var(--s-md)}
   .snpane{gap:20px}
-  .ip{background:var(--sub)}
+  .ip:not(.tint){background:var(--sub)}
   .ptab th,.lvtab th{border-bottom:0;background:var(--sub);font-weight:600}
   .ptab :is(td,th):first-child,.lvtab :is(td,th):first-child{padding-left:var(--s-md)}
   .lvtab :is(td,th):last-child{padding-right:var(--s-md)}

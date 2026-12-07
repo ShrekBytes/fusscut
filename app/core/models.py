@@ -357,6 +357,10 @@ class Item(models.Model):
         return self.name
 
     @property
+    def colour(self):
+        return f"var(--hue-{HUES[(self.pk - 1) % len(HUES)]})"  # in order, like tasks, and for good
+
+    @property
     def low(self):
         return self.low_at is not None and self.stock <= self.low_at and not self.retired
 
