@@ -1,0 +1,1 @@
+{% load portal %}{% with k=f.chosen %}<p class="lvkn" id="lvkn" aria-live="polite"{% if oob %} hx-swap-oob="true"{% endif %}>{% if k %}{% if k.b.total is None %}No limit{% elif f.after %}{{ f.after }}{% else %}{{ k.b.left|days }} of {{ k.b.total|days }} days left{% endif %}{% endif %}</p>{% endwith %}

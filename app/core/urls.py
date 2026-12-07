@@ -71,6 +71,7 @@ urlpatterns = [
     path("workspace/holidays/", wv.holiday_add),
     path("workspace/leave/reviewer/", wv.leave_reviewer),
     path("workspace/leave/allowances/", wv.leave_allowances),
+    path("workspace/leave/default/", wv.leave_default),
     path("workspace/holidays/<int:pk>/delete/", wv.holiday_delete),
     path("workspace/people/new/", wv.person_new),
     path("workspace/people/<int:pk>/", wv.person_details),

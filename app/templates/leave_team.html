@@ -1,18 +1,14 @@
 {% extends "base.html" %}{% load portal %}
 {% block title %}Leave · {{ brand }}{% endblock %}
 {% block main %}<div class="wrap lvpage lvteam">
-<header class="vh lv-vh"><div><h1>Leave</h1></div>{% if v.has_own_leave %}<a class="btn ghost" href="/leave/">{% ic 'leave' 18 %}Your leave</a>{% endif %}</header>
+<header class="vh rc-vh"><h1>Leave</h1>{% if v.has_own_leave %}<a class="btn ghost" href="/leave/">{% ic 'leave' 18 %}Your leave</a>{% endif %}</header>
 {% if not v.open %}<p class="rc-we lv-off">Leave requests open once the super admin chooses a reviewer in Workspace.</p>{% endif %}
-<div class="lvbody">
-<aside class="lvrail">
-{% with w=v.waiting %}<section class="card lvwait" aria-labelledby="lvw-h"><h3 id="lvw-h">Waiting on you <span>{{ w|length }}</span></h3>
-{% if w %}<ul class="lvlist">{% for r in w %}<li><a href="/leave/{{ r.pk }}/"><span class="lvl-t"><b>{{ r.user.name }}</b><span>{{ r.n|days }} day{% if r.n > 1 %}s{% endif %}</span></span><span class="lvl-k">{{ r.span }} · {{ r.label }}</span><span class="lvl-s">{% if r.user_id == user.pk %}Pick who approves it{% else %}{{ r.state }}{% endif %}</span></a></li>{% endfor %}</ul>
-{% else %}<p class="hint">Nothing is waiting on you.</p>{% endif %}</section>{% endwith %}
-<section class="card lvbal" aria-labelledby="lvb-h"><h3 id="lvb-h">Balances <span>{{ v.year }}, used of allowance</span></h3>
-<div class="lvb-head" aria-hidden="true"><span>Person</span><span>Casual</span><span>Annual</span><span>Sick</span><span>Other</span></div>
-<ul class="lvblist">{% for row in v.balances %}<li><a href="/leave/team/{{ row.person.pk }}/"><span class="lvb-p">{% av row.person 'xs' %}<b>{{ row.person.name }}</b></span>{% for b in row.kinds %}<span class="n"><span class="sr">{{ b.label }}: </span>{{ b.taken|days }}<small> / {{ b.total|days }}</small></span>{% endfor %}<span class="n"><span class="sr">Other: </span>{{ row.other.taken|days }}</span></a></li>
-{% empty %}<li class="hint">Nobody logs work yet.</li>{% endfor %}</ul></section>
-</aside>
+<div class="cols lvcols">
+<div class="lvmain">
+{% include "partials/leave_waiting.html" %}
 {% include "partials/leave_team_cal.html" %}
+{% include "partials/leave_team_bal.html" %}
+</div>
+<aside class="rail lvrail">{% include "partials/leave_holidays.html" %}</aside>
 </div>
 </div>{% endblock %}

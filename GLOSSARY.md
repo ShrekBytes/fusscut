@@ -92,7 +92,7 @@ Leave outside the allowance, where the person says what it is for. It has no lim
 _Avoid_: Unpaid leave, special leave (unless the person writes that)
 
 **Allowance**:
-The number of casual, annual or sick days a person may take in a calendar year, set per person by the super admin. Nothing carries over.
+The number of casual, annual or sick days a person may take in a calendar year, set per person by the super admin. Anyone without their own for a year gets the office's default days. Nothing carries over.
 _Avoid_: Quota, entitlement, allocation
 
 **Balance**:

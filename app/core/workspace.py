@@ -262,7 +262,8 @@ def allowances(actor, year):
     them; only the super admin changes them."""
     scope.require_allowances(actor)
     have = {a.user_id: a for a in Allowance.objects.filter(year=year)}
-    return [(p, have.get(p.pk) or Allowance(user=p, year=year)) for p in scope.loggers()]
+    d = Workspace.get().default_allowance
+    return [(p, have.get(p.pk) or Allowance(user=p, year=year, **d)) for p in scope.loggers()]
 
 
 BAD_ALLOWANCE = "Allowances are whole or half days, such as 10 or 7.5."
@@ -298,6 +299,16 @@ def set_allowances(actor, year, data):
             text = (f"set {{whose}} {changed[0]} allowance for {year} to {days_word(new[p.pk][changed[0]])}"
                     if len(changed) == 1 else f"set {{whose}} leave allowances for {year}: {said}")
             Activity.objects.create(actor=actor, subject=p, kind=Activity.LEAVE, text=text).notify.add(p)
+
+
+def set_default_allowance(actor, data):
+    """The days a year starts with for anyone whose own allowance isn't set. Their own, once set, stay."""
+    require_super(actor)
+    new = {k: _days(data.get(f"default_{k}", "")) for k in ALLOWED_KINDS}
+    ws = Workspace.get()
+    for k, v in new.items():
+        setattr(ws, f"default_{k}", v)
+    ws.save(update_fields=[f"default_{k}" for k in ALLOWED_KINDS])
 
 
 def year_of(v):

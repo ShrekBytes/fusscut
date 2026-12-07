@@ -31,7 +31,11 @@ class Command(BaseCommand):
         today = rules.today()
         holidays = {}
         y0 = today.year
-        for d, n in [(f"{y0}-12-16", "Victory Day"), (f"{y0 + 1}-02-21", "Language Martyrs' Day")]:
+        for d, n in [(f"{y0}-02-21", "Language Martyrs' Day"), (f"{y0}-03-26", "Independence Day"),
+                     (f"{y0}-04-14", "Pohela Boishakh"), (f"{y0}-05-01", "May Day"),
+                     (f"{y0}-08-15", "National Mourning Day"), (f"{y0}-10-20", "Durga Puja"),
+                     (f"{y0}-12-16", "Victory Day"), (f"{y0}-12-25", "Christmas Day"),
+                     (f"{y0 + 1}-02-21", "Language Martyrs' Day")]:
             Holiday.objects.create(day=d, name=n)
 
         def back(n):  # n working days before today
@@ -180,6 +184,7 @@ class Command(BaseCommand):
 
         # leave: Kamal reviews; everyone who logs work has this year's allowance and a few requests
         Workspace.objects.filter(pk=1).update(leave_reviewer=kamal)
+        kamal.last_approvers.set([walid])  # picked for him on the next request
         for p in (walid, nadia, tanvir, farhan):
             Allowance.objects.create(user=p, year=today.year, casual=10, annual=14, sick=10)
 

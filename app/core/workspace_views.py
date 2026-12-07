@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 
 from . import leave, pictures, rules, scope, workspace
 from .htmx import form_again, go, sent_by_htmx
-from .models import ALLOWED_KINDS
+from .models import ALLOWED_KINDS, Workspace
 
 
 def page(request, status=200, **extra):
@@ -23,7 +23,8 @@ def page(request, status=200, **extra):
                                "typed": typed.get(f"a-{p.pk}-{k}", f"{Decimal(getattr(a, k)).normalize():f}")}
                               for k in ALLOWED_KINDS]} for p, a in workspace.allowances(me, year)]
     ctx = {"nav": "workspace", "people": ppl, "active_count": sum(p.is_active for p in ppl),
-           "lv": {"year": year, "rows": rows, "reviewer": leave.reviewer(),
+           "lv": {"year": year, "default": [{"kind": k, "name": f"default_{k}", "typed": typed.get(f"default_{k}", f"{Decimal(v).normalize():f}")}
+                                          for k, v in Workspace.get().default_allowance.items()], "rows": rows, "reviewer": leave.reviewer(),
                   "prev": year - 1 if year - 1 >= workspace.year_of(None) - 5 else None,
                   "next": year + 1 if year + 1 <= workspace.year_of(None) + 5 else None}, **extra}
     if not me.is_super_admin:
@@ -217,6 +218,17 @@ def leave_reviewer(request):
         return page(request, status=400, lv_err=e.messages[0])
     messages.success(request, f"{p.name} reviews leave requests")
     return redirect("workspace")
+
+
+@require_POST
+def leave_default(request):
+    workspace.require_super(request.user)
+    try:
+        workspace.set_default_allowance(request.user, request.POST)
+    except ValidationError as e:
+        return page(request, status=400, lv_err=e.messages[0], lv_typed=request.POST)
+    messages.success(request, "Default allowance saved")
+    return redirect(f"/workspace/?year={workspace.year_of(request.POST.get('year'))}#leave")
 
 
 @require_POST
