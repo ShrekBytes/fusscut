@@ -13,9 +13,9 @@ from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
-from . import leave, rules, scope
+from . import leave, rules, scope, stationery
 from . import attendance as att
-from .models import COMMENT_MAX, TOO_LONG, Activity, Attendance, DayNote, Entry, EntryComment
+from .models import COMMENT_MAX, TOO_LONG, Activity, Attendance, DayNote, Entry, EntryComment, ItemRequest
 from .overview import FILTERS, RollCall, open_tasks
 
 FEED_PAGE = 4  # sidebar
@@ -250,7 +250,8 @@ def day_page(request, person, day, team, **kw):
 def side_ctx(user):
     """What the sidebar shows on every page: the open task count, and the feed for employees.
     Admins read Updates and Activity on the Overview; the sidebar shows only how many are unread."""
-    ctx = {"open_tasks": scope.tasks(user).filter(assignee=user).exclude(status="done").count()}
+    ctx = {"open_tasks": scope.tasks(user).filter(assignee=user).exclude(status="done").count(),
+           "stationery_waiting": stationery.waiting_count(user)}
     if user.is_admin:
         ctx["updates_unread"] = scope.updates(user).exclude(read_by=user).count()
         ctx["open_all"] = scope.tasks(user).exclude(status="done").count()
@@ -275,7 +276,7 @@ def home(request):
         return redirect("my_day", day=rules.today().isoformat())
     if request.user.is_admin:
         return redirect("overview")
-    return render(request, "soon.html", {"nav": None})
+    return redirect("stationery")  # the one page for someone who doesn't log work
 
 
 def overview(request, day=None):
@@ -669,6 +670,8 @@ def feed_target(user, a, tasks=None):
         if a.leave_id:
             return f"/leave/{a.leave_id}/" if scope.may_open_leave(user, a.leave) else None
         return "/leave/" if a.subject_id == user.id and user.logs_work else None
+    if a.kind == Activity.STATIONERY:
+        return stationery_target(user, a)
     if not a.day:
         return None
     if a.subject_id == user.id and user.logs_work:
@@ -678,9 +681,25 @@ def feed_target(user, a, tasks=None):
     return None
 
 
+def stationery_target(user, a):
+    """An item that became low; a request where it is acted on now, else among what the person has; a role."""
+    if a.item_id:
+        return f"/stationery/stock/{a.item_id}/" if scope.may_read_stock(user) else None
+    r = a.item_request
+    if r is None:
+        return "/stationery/" if a.subject_id == user.id else None
+    if r.status == ItemRequest.WAITING and scope.stationery_approver() == user:
+        return "/stationery/requests/"
+    if r.status == ItemRequest.APPROVED and scope.storekeeper() == user:
+        return "/stationery/hand-over/"
+    if r.user_id == user.id:
+        return "/stationery/mine/"
+    return f"/stationery/people/{r.user_id}/" if scope.may_read_stock(user) else None
+
+
 def feed_ctx(user, tab="up", pg=1, per=FEED_PAGE):
-    allq = scope.feed(user).select_related("actor", "subject", "task", "leave")
-    up = scope.updates(user).select_related("actor", "subject", "task", "leave")
+    allq = scope.feed(user).select_related("actor", "subject", "task", "leave", "item_request")
+    up = scope.updates(user).select_related("actor", "subject", "task", "leave", "item_request")
     unread = up.exclude(read_by=user)
     n_unread = unread.count()
     unread_ids = set(unread.values_list("id", flat=True))

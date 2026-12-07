@@ -6,7 +6,7 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 from .. import pictures, rules, scope
-from ..icons import ICONS
+from ..icons import ICONS, ITEM_ICONS
 
 register = template.Library()
 
@@ -47,6 +47,41 @@ def av(context, person, cls=""):
         return format_html('<span class="av {} {}" aria-hidden="true"><img src="/profile/{}/photo/?v={}" alt=""></span>',
                            person.colour, cls, person.pk, person.photo_v)
     return format_html('<span class="av {} {}" aria-hidden="true">{}</span>', person.colour, cls, person.initials)
+
+
+@register.simple_tag
+def item_icon(name):
+    return mark_safe('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
+                     f'stroke-linejoin="round" aria-hidden="true">{ITEM_ICONS[name]}</svg>')
+
+
+@register.simple_tag
+def ip(item, cls=""):
+    """An item's picture, or its icon."""
+    inner = (format_html('<img src="/stationery/items/{}/picture/?v={}" alt="">', item.pk, item.picture_v)
+             if item.picture_v else item_icon(item.icon))
+    return format_html('<span class="ip {}" aria-hidden="true">{}</span>', cls, inner)
+
+
+@register.filter
+def amount(n, unit):
+    """'2 reams', or '2' for single things."""
+    from ..stationery import amount
+    return amount(n, unit)
+
+
+@register.filter
+def units(n, unit):
+    """The unit alone, as that many take it: 'reams'."""
+    from ..stationery import units
+    return units(n, unit)
+
+
+@register.filter
+def shortday(dt):
+    """'07 Dec', with the year when it isn't this one."""
+    d = rules.local(dt).date()
+    return rules.short(d) + ("" if d.year == rules.today().year else f" {d.year}")
 
 
 @register.filter

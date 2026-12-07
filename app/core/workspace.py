@@ -329,6 +329,42 @@ def year_of(v):
     return int(v) if str(v).isdigit() and today - 5 <= int(v) <= today + 5 else today
 
 
+# ---------- stationery ----------
+
+def storekeeper_choices(actor):
+    """Who can keep the stationery: anyone active."""
+    require_super(actor)
+    return User.objects.filter(is_active=True).order_by("name")
+
+
+def set_stationery_roles(actor, storekeeper, approver):
+    """Both roles at once, as they are never the same person. "" leaves a role empty, which turns requests off. Open
+    work is always with whoever holds the role now, so it moves with it."""
+    require_super(actor)
+
+    def pick(choices, pk, error):
+        if not pk:
+            return None
+        p = choices.filter(pk=pk).first() if str(pk).isdigit() else None
+        if p is None:
+            raise ValidationError(error)
+        return p
+    new = {"storekeeper": pick(storekeeper_choices(actor), storekeeper, "Pick an active person as the storekeeper."),
+           "stationery_approver": pick(scope.admins(), approver, "Pick an active admin as the approver.")}
+    if new["storekeeper"] and new["storekeeper"] == new["stationery_approver"]:
+        raise ValidationError("The storekeeper and the approver must be two people.")
+    ws = Workspace.get()
+    said = {"storekeeper": "the storekeeper", "stationery_approver": "the stationery approver"}
+    with transaction.atomic():
+        for field, p in new.items():
+            was = getattr(ws, f"{field}_id")
+            setattr(ws, field, p)
+            if p and p.pk != was:
+                Activity.objects.create(actor=actor, subject=p, kind=Activity.STATIONERY,
+                                        text=f"made {{who}} {said[field]}").notify.set([p] if p != actor else [])
+        ws.save(update_fields=list(new))
+
+
 def add_holiday(actor, day, name):
     require_super(actor)
     name = (name or "").strip()

@@ -9,7 +9,7 @@ Anyone with a sign-in, whatever their role.
 _Avoid_: User, account (in conversation; fine in code)
 
 **Employee**:
-A person without admin rights. Sees and changes only their own work, even if their designation is "manager".
+A person without admin rights. Sees and changes only their own work, even if their designation is "manager". The one exception is the storekeeper, within stationery.
 _Avoid_: Member, team member, staff, normal user
 
 **Admin**:
@@ -112,6 +112,52 @@ _Avoid_: Main approver, final reviewer
 **On leave**:
 A working day covered by approved leave. Never counted as absent.
 _Avoid_: Off, away, absent
+
+## Stationery
+
+**Item**:
+A kind of thing the office keeps and counts, such as pens, tissue boxes or calculators. Not one single pen.
+_Avoid_: Product, asset, article
+
+**Stock**:
+How many of an item the office has left to give or use. Never below zero. Only the storekeeper and admins see it.
+_Avoid_: Inventory, balance (that is leave)
+
+**Requestable**:
+An item people may ask for. Other items are only counted, and only the storekeeper and admins see them.
+_Avoid_: Handoverable, public
+
+**Item request**:
+A person asking for a quantity of one requestable item, with an optional note. Anyone may make one, whether or not they log work.
+_Avoid_: Application, order, requisition
+
+**Storekeeper**:
+The one person the super admin chooses to keep the items and their stock, and to hand over what is approved. May be an employee; it gives no access outside stationery.
+_Avoid_: Staff, record keeper, stock manager
+
+**Stationery approver**:
+The one admin the super admin chooses to approve or reject item requests. Separate from leave's reviewer and approvers, though it may be the same person. Never the storekeeper. May decide on their own item requests.
+_Avoid_: Reviewer, approver (alone; those are leave)
+
+**Handed over**:
+An approved item request whose items the storekeeper has given to the person. Stock drops earlier, on approval.
+_Avoid_: Delivered, issued, collected
+
+**Taken**:
+What has been handed over to a person, counted per item. Approved items not yet handed over are not taken.
+_Avoid_: Used, received
+
+**Stock change**:
+One recorded rise or fall in an item's stock: who, when, how many and why.
+_Avoid_: Transaction, movement, adjustment
+
+**Low**:
+An item whose stock has fallen to the number the storekeeper set for it, or below. Items without that number are never low.
+_Avoid_: Running out, reorder level
+
+**Retired**:
+An item the office no longer keeps. It leaves the lists but stays in past records, and can be brought back.
+_Avoid_: Deleted, archived, deactivated (that is people)
 
 ## Tasks
 

@@ -1,0 +1,7 @@
+{% load portal %}<form class="mform" method="post" action="/stationery/requests/{{ r.pk }}/reject/"{% if dialog %} hx-post="/stationery/requests/{{ r.pk }}/reject/" hx-target="this" hx-swap="outerHTML"{% endif %} novalidate autocomplete="off">{% csrf_token %}
+  {% if dialog %}<h2 id="sdlg-h">{{ title }}</h2>{% endif %}
+  <p class="snwhat">{{ what }}</p>
+  <div class="f"><label for="sr-t">Reason<span class="opt">optional</span></label><textarea id="sr-t" name="reason" rows="2" maxlength="2000" aria-describedby="sr-h">{{ reason|default:'' }}</textarea><p class="hint" id="sr-h">Only {{ r.user.name }} and the approver can read it.</p></div>
+  {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
+  <footer>{% if dialog %}<button type="button" class="btn ghost" data-act="close">Cancel</button>{% else %}<a class="btn ghost" href="{{ back }}">Cancel</a>{% endif %}<button class="btn red">Reject</button></footer>
+</form>

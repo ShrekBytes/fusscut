@@ -1,0 +1,11 @@
+{% extends "stationery_base.html" %}{% load portal %}
+{% block body_in %}<div class="cols sncols"><div class="snmain">
+<section class="snask" aria-labelledby="sna-h"><h2 class="sh" id="sna-h">Request an item</h2>
+{% if not open %}<p class="rc-we">{{ off }}</p>
+{% elif items %}<ul class="snshelf">{% for i in items %}<li><a href="/stationery/items/{{ i.pk }}/request/" data-act="load">{% ip i 'l' %}<span>{{ i.name }}</span></a></li>{% endfor %}</ul>
+{% else %}<p class="calm">There are no items to request yet.</p>{% endif %}</section>
+<section class="snreqs" aria-labelledby="snr-h"><h2 class="sh" id="snr-h">Your requests<span>{{ y.year }}</span></h2>
+{% if requests %}<div class="snh snr-mine" aria-hidden="true"><span>Item</span><span>Quantity</span><span>Status</span><span>Asked</span><span></span></div>
+<ul class="snrows">{% for r in requests %}<li class="snr snr-mine {{ r.status }}"><span class="snit">{% ip r.item %}<span><b>{{ r.item.name }}</b>{% if r.reject_reason %}<small class="say">{{ r.reject_reason }}</small>{% elif r.note %}<small>{{ r.note }}</small>{% endif %}</span></span><span class="snq">{{ r.quantity|amount:r.item.unit }}</span><span class="sns"><span class="pill sn-{{ r.status }}">{{ r.get_status_display }}</span></span><span class="snd">{{ r.created|shortday }}</span><span class="sna">{% if r.status == 'waiting' %}<form method="post" action="/stationery/requests/{{ r.pk }}/withdraw/" data-confirm="Withdraw this request? To change it, send a new one." data-ok="Withdraw" data-danger>{% csrf_token %}<button class="lnk quiet" aria-label="Withdraw your request for {{ r.item.name }}">Withdraw</button></form>{% elif r.status == 'approved' %}<form method="post" action="/stationery/requests/{{ r.pk }}/cancel/" data-confirm="Cancel this request? It is approved but not handed over yet." data-ok="Cancel request" data-danger>{% csrf_token %}<button class="lnk quiet" aria-label="Cancel your request for {{ r.item.name }}">Cancel</button></form>{% endif %}</span></li>{% endfor %}</ul>
+{% else %}<p class="calm">No requests in {{ y.year }}.</p>{% endif %}</section></div>
+<aside class="rail">{% include "partials/item_taken.html" %}</aside></div>{% endblock %}

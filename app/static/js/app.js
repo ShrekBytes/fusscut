@@ -472,6 +472,8 @@ document.addEventListener('click', ev => {
     ev.preventDefault(); d.showModal(); d.querySelector('#nt-title')?.focus() }
   else if (a && a.dataset.act === 'dialog') { const d = document.getElementById(a.dataset.d); if (!d || !d.showModal) return;
     ev.preventDefault(); d.showModal(); d.querySelector('input:not([type=hidden]):not([type=checkbox])')?.focus() }  /* Add person, Change password: the link opens a page without script */
+  else if (a && a.dataset.act === 'load') { const d = $('#sdlg'); if (!d || !d.showModal || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+    ev.preventDefault(); htmx.ajax('GET', a.getAttribute('href'), { target: '#sdlg', swap: 'innerHTML', source: '#sdlg' }) }  /* Stationery's short forms: each opens here from its own address, a page without script */
   else if (a && a.dataset.act === 'close') a.closest('dialog')?.close();
   /* a pill menu closes when you click elsewhere */
   document.querySelectorAll('details.pm[open]').forEach(d => { if (!d.contains(ev.target)) d.open = false });
@@ -489,6 +491,18 @@ document.addEventListener('keydown', ev => { const l = ev.target.closest?.('[rol
   ev.preventDefault(); ev.stopImmediatePropagation(); const ts = [...l.querySelectorAll('[role=tab]')], i = ts.findIndex(t => t.getAttribute('aria-selected') === 'true');
   const b = ts[(i + (ev.key === 'ArrowRight' ? 1 : -1) + ts.length) % ts.length]; if (b && b !== ts[i]) { ftabKey = l.getAttribute('aria-label'); b.click() } }, true);
 document.body.addEventListener('htmx:afterSettle', () => { if (!ftabKey) return; const l = [...document.querySelectorAll('[role=tablist]')].find(x => x.getAttribute('aria-label') === ftabKey); ftabKey = null; l?.querySelector('[aria-selected=true]')?.focus() });
+/* Stationery: the loaded form opens in its dialog with the cursor at the end of the first field */
+document.addEventListener('htmx:afterSwap', ev => { const d = ev.detail.target; if (d.id !== 'sdlg' || d.open) return; d.showModal();
+  const f = d.querySelector('input:not([type=hidden],[type=checkbox],[type=file]),textarea'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length) } });
+/* minus and plus beside a number */
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-step]'); if (!b) return; const i = b.parentNode.querySelector('input');
+  i.value = Math.max(+i.dataset.least, (parseInt(i.value, 10) || 0) + +b.dataset.step) });
+/* the picture picked for an item: its name on the button */
+document.addEventListener('change', ev => { const i = ev.target; if (i.name === 'picture' && i.files.length) i.previousElementSibling.textContent = i.files[0].name });
+/* Stock: the item opened beside the list is the marked one; on a phone it takes the list's place */
+document.addEventListener('htmx:afterSwap', ev => { if (ev.detail.target.id !== 'sdet') return; const at = ev.detail.requestConfig.elt;
+  document.querySelectorAll('#snl a').forEach(x => x === at ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current'));
+  $('#snpane').classList.add('one'); if (phone.matches) scrollTo(0, 0) });
 /* the progress value follows the slider; the change is saved when you let go */
 document.addEventListener('input', ev => { const r = ev.target; if (r.id !== 'tp-p') return; r.style.setProperty('--v', r.value + '%'); const b = $('#tp-pv'); if (b) b.textContent = r.value + '%' });
 

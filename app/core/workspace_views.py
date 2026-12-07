@@ -41,6 +41,9 @@ def page(request, status=200, **extra):
         "weekdays": list(enumerate(rules.WD)),
         "weekend": ws.weekend_days,
         "reviewers": workspace.reviewer_choices(me),
+        "st": extra.get("st") or {"keeper": getattr(scope.storekeeper(), "pk", None),
+                                  "approver": getattr(scope.stationery_approver(), "pk", None)},
+        "keepers": workspace.storekeeper_choices(me),
     }
     return render(request, "workspace.html", ctx, status=status)
 
@@ -218,6 +221,18 @@ def leave_reviewer(request):
         return page(request, status=400, lv_err=e.messages[0])
     messages.success(request, f"{p.name} reviews leave requests")
     return redirect("workspace")
+
+
+@require_POST
+def stationery(request):
+    k, a = request.POST.get("storekeeper", ""), request.POST.get("approver", "")
+    try:
+        workspace.set_stationery_roles(request.user, k, a)
+    except ValidationError as e:
+        as_pk = lambda v: int(v) if v.isdigit() else None
+        return page(request, status=400, st={"keeper": as_pk(k), "approver": as_pk(a), "err": e.messages[0]})
+    messages.success(request, "Stationery saved")
+    return redirect("/workspace/#stationery")
 
 
 @require_POST

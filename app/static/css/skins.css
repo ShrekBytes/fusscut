@@ -161,7 +161,7 @@
   .pill:is(.abs,.absent),.av.dchip.absent{background:var(--blocked-wash);color:var(--blocked)}
   .al-row.absent .dtile{background:var(--blocked-wash)}
   .al-row.absent .dtile :is(b,span){color:var(--blocked)}
-  .pill.st-approved{background:var(--good-wash);color:var(--good)}
+  .pill:is(.st-approved,.sn-approved){background:var(--good-wash);color:var(--good)}
   .lvb-head .k-other{color:var(--muted-ink)}
   .vcol .due{justify-self:start}
   .tp-head{margin-bottom:var(--s-lg)}
@@ -251,10 +251,10 @@
   @media(min-width:761px){.lvm:not(.wait,[class*=half-]){background:var(--tint)}}  /* dots on phones */
 
   /* panels: the palette's lightest tint, with a plain heading; the space round them separates, not more colour */
-  .rc,.alist,.tk-list:has(.tk-row),.ovtasks,.ovfeed,.lvwait,.lvreq,.lvcal,.lvtaken,.tp-sec,.fpage .fsec,.fpage>.mform,.card,.mini,.wcard,.upage .sfeed,.tsearch:has(.tg),.lrmain,.lvsheet{--px:18px;margin-bottom:20px;padding:16px var(--px);border:0;border-radius:var(--r-surface);background:var(--paper)}
+  .rc,.alist,.tk-list:has(.tk-row),.ovtasks,.ovfeed,.lvwait,.lvreq,.lvcal,.lvtaken,.tp-sec,.fpage .fsec,.fpage>.mform,.card,.mini,.wcard,.upage .sfeed,.tsearch:has(.tg),.lrmain,.lvsheet,.snask,.snreqs,.snside,.sndet{--px:18px;margin-bottom:20px;padding:16px var(--px);border:0;border-radius:var(--r-surface);background:var(--paper)}
   .card,.mini,.day:not(.ovday){border:0}
   .fpage>.cp{border:0;background:var(--paper)}
-  @media(max-width:760px){.rc,.alist,.tk-list:has(.tk-row),.ovtasks,.ovfeed,.lvwait,.lvreq,.lvcal,.lvtaken,.tp-sec,.fpage .fsec,.fpage>.mform,.card,.mini,.wcard,.upage .sfeed,.tsearch:has(.tg),.lrmain,.lvsheet{--px:12px}}
+  @media(max-width:760px){.rc,.alist,.tk-list:has(.tk-row),.ovtasks,.ovfeed,.lvwait,.lvreq,.lvcal,.lvtaken,.tp-sec,.fpage .fsec,.fpage>.mform,.card,.mini,.wcard,.upage .sfeed,.tsearch:has(.tg),.lrmain,.lvsheet,.snask,.snreqs,.snside,.sndet{--px:12px}}
   .sh,.card h3,.mh b{font-size:var(--t-lead);font-weight:600;letter-spacing:-.01em}
   .card h3,.mh b,.tp-side>h3{font-size:var(--t-body)}
   .tk-list:has(.tk-row){padding-top:8px}
@@ -269,8 +269,11 @@
   @media(min-width:761px){.tg-e+.tg-e{border-top:1px solid var(--hairline)}}
   /* the table is the frame: its fields are filled cells, not boxes */
   .lvtab input{border-color:transparent;background:var(--sub)}
-  .rc-head,.al-head,.tk-head,.lvr-head,.lvb-head{padding-block:8px;border-radius:var(--r-day);background:var(--sub);color:var(--muted-ink);font-weight:600}
-  :is(.rc-head,.al-head,.tk-head,.lvr-head,.lvb-head)+*,:is(.rc-head,.al-head,.lvr-head,.lvb-head)+:is(div,ul)>:first-child{border-top-color:transparent}
+  .rc-head,.al-head,.tk-head,.lvr-head,.lvb-head,.snh{padding-block:8px;border-radius:var(--r-day);background:var(--sub);color:var(--muted-ink);font-weight:600}
+  :is(.rc-head,.al-head,.tk-head,.lvr-head,.lvb-head)+*,:is(.rc-head,.al-head,.lvr-head,.lvb-head,.snh)+:is(div,ul)>:first-child,.snh+ul>:first-child>.snr{border-top-color:transparent}
+  .snc{padding-inline:var(--s-md)}
+  .snpane{gap:20px}
+  .ip{background:var(--sub)}
   .ptab th,.lvtab th{border-bottom:0;background:var(--sub);font-weight:600}
   .ptab :is(td,th):first-child,.lvtab :is(td,th):first-child{padding-left:var(--s-md)}
   .lvtab :is(td,th):last-child{padding-right:var(--s-md)}
@@ -321,8 +324,8 @@
   .ptabs :is(a[aria-current=page],button[aria-pressed=true],label:has(:checked)) small{color:#fff}
   .lrmain .ptabs :is(a,button,label),.lvsheet .ptabs :is(a,button,label){border-color:var(--rule)}
   .tbar :is(input,.ddb,select){border-color:transparent}
-  .ftabs button{padding:5px 0;border-bottom-width:3px}
-  .ftabs button[aria-selected=true]{color:var(--accent-deep)}
+  .ftabs button,.sntabs a{padding:5px 0;border-bottom-width:3px}
+  .ftabs button[aria-selected=true],.sntabs a[aria-current]{color:var(--accent-deep)}
   .modal>h2{margin:calc(-1 * var(--s-xl)) calc(-1 * var(--s-xl)) 20px;padding:14px var(--s-xl);background:var(--band);color:#fff;font-size:var(--t-lead)}
   .cp-ft{background:var(--sub)}
 }
@@ -401,7 +404,7 @@
   .sw input{min-height:0}
 
   /* sheets: one cell per value */
-  .rc-row.rc-head,.al-head,.lvr-head,.lvb-head,.tk-row.tk-head{background:var(--cell);color:var(--muted-ink);font-weight:600}
+  .rc-row.rc-head,.al-head,.lvr-head,.lvb-head,.snh,.tk-row.tk-head{background:var(--cell);color:var(--muted-ink);font-weight:600}
   .ptab th,.lvtab th{background:var(--cell);font-weight:600}
   @media(min-width:1101px){.ptab :is(td,th),.ptab tbody tr:last-child td{padding:10px 14px;border:1px solid var(--grid)}}
   @media(min-width:761px){.lvtab :is(td,th),.lvtab :is(td,th):is(:first-child,:last-child),.lvtab tbody tr:last-child td{padding:8px 14px;border:1px solid var(--grid)}}
@@ -420,7 +423,23 @@
     .rc-head .ticks{height:auto}
     .rc-head .ticks span{top:7px}
     .lvbr .n .lvb-bar{position:static;margin:4px 0 0 auto}
+    .snc{gap:0;align-items:stretch;padding:0;border:solid var(--grid);border-width:0 1px 1px;grid-template-columns:78px 78px minmax(0,1fr) 62px}
+    .snc>*{align-content:center;padding:8px 14px}
+    .snc>*+*{border-left:1px solid var(--grid)}
+    .snh{border-top-width:1px}
   }
+  @media(min-width:1001px){
+    .snr,.snh{gap:0;align-items:stretch;padding:0;border:solid var(--grid);border-width:0 1px 1px}
+    .snh{border-top-width:1px}
+    :is(.snr,.snh)>*{align-content:center;padding:8px 14px}
+    :is(.snr,.snh)>*+*{border-left:1px solid var(--grid)}
+    .snr-mine{grid-template-columns:minmax(0,1fr) 110px 130px 100px 106px}
+    .snr-dec{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 108px 100px 128px 196px}
+    .snr-give{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 108px 112px 226px}
+    .snr-had{grid-template-columns:minmax(0,1fr) 120px 180px}
+    .snr>.snq.short{background:var(--warm-wash)}
+  }
+  .snl a{border-radius:0}
   @media(min-width:1001px){
     .tk-row{--cols:minmax(0,2.8fr) minmax(140px,1.4fr) 132px minmax(124px,1fr) 100px 150px;gap:0;align-items:stretch;padding:0;border:solid var(--grid);border-width:0 1px 1px}
     .tk-row>*{align-content:center;padding:12px 14px}
@@ -462,8 +481,9 @@
   .ptabs :is(a,button,label){min-height:52px;margin-bottom:-1px;padding:4px 12px 8px 8px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none}
   .ptabs :is(a[aria-current=page],button[aria-pressed=true],label:has(:checked)){border-color:var(--accent);background:none;color:var(--accent-deep)}
   .ftabs,:is(.ovtasks,.ovfeed,.lvwait,.upage) .ftabs{margin-bottom:0;border-bottom:1px solid var(--rule)}
-  .ftabs button{margin-bottom:-1px;padding:6px 0;border-bottom-width:3px}
-  .ftabs button[aria-selected=true]{color:var(--accent-deep)}
+  .sntabs{border-bottom:1px solid var(--rule)}
+  .ftabs button,.sntabs a{margin-bottom:-1px;padding:6px 0;border-bottom-width:3px}
+  .ftabs button[aria-selected=true],.sntabs a[aria-current]{color:var(--accent-deep)}
   .tline{margin:0;padding:13px 8px}
   .ovfeed .al,.upage .al{padding:12px 8px}
 

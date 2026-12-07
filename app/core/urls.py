@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from . import leave_views as lv, profile_views as pv, task_views as tv, views, workspace_views as wv
+from . import leave_views as lv, profile_views as pv, stationery_views as sv, task_views as tv, views, workspace_views as wv
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -42,6 +42,25 @@ urlpatterns = [
     path("leave/team/", lv.team, name="leave_team"),
     path("leave/team/<int:pk>/", lv.person),
     path("leave/files/<int:pk>/", lv.file),
+    path("stationery/", sv.index, name="stationery"),
+    path("stationery/mine/", sv.mine),
+    path("stationery/items/<int:pk>/request/", sv.ask),
+    path("stationery/items/<int:pk>/picture/", sv.picture),
+    path("stationery/requests/", sv.requests),
+    path("stationery/requests/<int:pk>/approve/", sv.approve),
+    path("stationery/requests/<int:pk>/reject/", sv.reject),
+    path("stationery/requests/<int:pk>/withdraw/", sv.withdraw),
+    path("stationery/requests/<int:pk>/cancel/", sv.cancel),
+    path("stationery/requests/<int:pk>/handed/", sv.handed),
+    path("stationery/hand-over/", sv.hand_over),
+    path("stationery/stock/", sv.stock),
+    path("stationery/stock/new/", sv.item_form),
+    path("stationery/stock/<int:pk>/", sv.stock),
+    path("stationery/stock/<int:pk>/edit/", sv.item_form),
+    path("stationery/stock/<int:pk>/retire/", sv.retire),
+    path("stationery/stock/<int:pk>/<str:how>/", sv.stock_change),
+    path("stationery/people/", sv.people),
+    path("stationery/people/<int:pk>/", sv.person),
     path("updates/", views.updates, name="updates"),
     path("team-log/", views.team_log, name="team_log_start"),
     path("team-log/<int:pk>/<str:day>/", views.team_log, name="team_log"),
@@ -71,6 +90,7 @@ urlpatterns = [
     path("workspace/logo/remove/", wv.logo_remove),
     path("workspace/settings/", wv.settings),
     path("workspace/holidays/", wv.holiday_add),
+    path("workspace/stationery/", wv.stationery),
     path("workspace/leave/reviewer/", wv.leave_reviewer),
     path("workspace/leave/allowances/", wv.leave_allowances),
     path("workspace/leave/default/", wv.leave_default),

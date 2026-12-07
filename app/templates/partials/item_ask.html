@@ -1,0 +1,7 @@
+{% load portal %}<form class="mform" method="post" action="/stationery/items/{{ item.pk }}/request/"{% if dialog %} hx-post="/stationery/items/{{ item.pk }}/request/" hx-target="this" hx-swap="outerHTML"{% endif %} novalidate autocomplete="off">{% csrf_token %}
+  {% if dialog %}<div class="sndh">{% ip item 'l' %}<h2 id="sdlg-h">{{ item.name }}</h2></div>{% endif %}
+  <div class="f"><label for="sq-n">Quantity{% if item.unit %}<span class="opt">{{ item.unit }}</span>{% endif %}</label><span class="snstep"><button type="button" data-step="-1" tabindex="-1" aria-label="One less">−</button><input id="sq-n" name="quantity" value="{{ f.quantity }}" inputmode="numeric" data-least="1" required{% if not dialog or err %} autofocus{% endif %}><button type="button" data-step="1" tabindex="-1" aria-label="One more">+</button></span></div>
+  <div class="f"><label for="sq-t">Note<span class="opt">optional</span></label><input id="sq-t" name="note" value="{{ f.note|default:'' }}" maxlength="200"></div>
+  {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
+  <footer>{% if dialog %}<button type="button" class="btn ghost" data-act="close">Cancel</button>{% else %}<a class="btn ghost" href="{{ back }}">Cancel</a>{% endif %}<button class="btn">Send request</button></footer>
+</form>
