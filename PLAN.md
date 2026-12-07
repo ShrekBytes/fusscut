@@ -155,7 +155,7 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - Anyone who logs work can make a leave request: a leave type (casual, annual, sick or other), one or more
   dates, full day or half day (first or second half), a reason, and up to 5 optional files.
 - Only working days count; weekends and holidays inside the dates are skipped. A half day counts as 0.5.
-- Allowance: the super admin sets each person's casual, annual and sick days per calendar year in Workspace.
+- Allowance: the super admin sets each person's casual, annual and sick days per calendar year in Workspace. The office's default days a year (also set there, sitting beside Holidays) apply to anyone with none of their own for that year; changing the default never touches days already set.
   Nothing carries over. Balance = allowance minus approved and waiting requests.
 - Other leave has no allowance and no limit; the person says what it is for. It still needs approval and
   never reduces casual, annual or sick.
@@ -166,7 +166,7 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   cancel approved leave themselves until it starts; after that an admin cancels it. Cancelling returns the days.
 - Approval: the super admin picks one reviewer, an admin. Until one is picked, leave requests are off and the
   Leave page says so.
-  - The reviewer rejects (optional reason, shown to the person) or forwards the request to one or more admins,
+  - The reviewer rejects (optional reason, read by the same people as the request's reason) or forwards the request to one or more admins,
     never the person who asked. The reviewer never approves.
   - The first approver to approve or reject settles the request.
   - The reviewer's own requests skip review: they pick the approvers when applying. Nobody decides on their
@@ -175,7 +175,8 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
     to is deactivated, it goes back to the reviewer.
 - Statuses: waiting for review, waiting for approval, approved, rejected, withdrawn, cancelled.
 - Updates: the reviewer when a request arrives, the chosen approvers when it is forwarded, the person when it
-  is rejected, approved or cancelled, and the other approvers when one of them settles it.
+  is rejected, approved or cancelled, and the other approvers when one of them settles it. A change of allowance,
+  their own or the default days, reaches the person too.
 - Files: PDF, JPG, PNG or WebP, up to 5 MB each. Images are re-encoded by the server (removing camera and
   location data). Only the person, the reviewer and the approvers that request went to can open them, through
   a checked page, never a public link. Kept with the request and included in backups.
@@ -185,7 +186,11 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - Employee's Leave page: balance tiles for casual, annual and sick (remaining of total), Other leave taken this
   year, Apply for leave, a calendar of their own leave and holidays, their requests with status, and the year's
   holidays. Employees never see anyone else's leave (server-enforced, tested).
-- Admins: requests waiting on them (all waiting requests for the reviewer), each showing the person's balance
-  and their other leave that week; a calendar of everyone's approved leave; everyone's balances.
+- A request's page lists, for an admin, who else has granted leave on each day asked (never waiting requests);
+  the reviewer's last choice of approvers is picked for them next time.
+- Admins: requests waiting on them (the reviewer also gets a With approvers list of requests others are
+  deciding; approvers never see what is with the reviewer in that list), each showing the person's balance
+  and their other leave in the month (marked
+  on the request's calendar); a calendar of everyone's approved leave; everyone's balances.
   Any admin opens a request's page (days, type, status, and Cancel once it is approved), but only the person,
   the reviewer and the approvers it went to read its reason and files.

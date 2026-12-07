@@ -28,10 +28,11 @@ def month_of(v, fallback, since=None):
 
 
 def month_cells(first):
-    """The month's days in weeks from the office's first day of the week; None pads the first week."""
+    """The month's days in weeks from the office's first day of the week; None pads the first and last weeks."""
     last = first.replace(day=monthrange(first.year, first.month)[1])
     pad = (first.weekday() - rules.office().first) % 7
-    return [None] * pad + [first + timedelta(days=i) for i in range((last - first).days + 1)]
+    cells = [None] * pad + [first + timedelta(days=i) for i in range((last - first).days + 1)]
+    return cells + [None] * (-len(cells) % 7)
 
 
 def month_nav(first, since=None):
@@ -49,7 +50,7 @@ def leave_mark(d):
     r = d.request
     word = r.other_what if r.kind == "other" and r.other_what else leave.KINDS[r.kind]
     return {"text": word, "half": "" if d.part == LeaveDay.FULL else leave.PARTS[d.part].lower(),
-            "approved": r.status == LeaveRequest.APPROVED, "pk": r.pk}
+            "approved": r.status == LeaveRequest.APPROVED, "pk": r.pk, "kind": r.kind, "p": d.part}
 
 
 # ---------- a request, as the lists and its page show it ----------
@@ -79,11 +80,19 @@ def describe(req, viewer):
 
 # ---------- the Leave page ----------
 
+def year_holidays(today):
+    """This year's holidays in date order, as two groups: the coming ones, then those gone by."""
+    hs = [{"d": d, "name": n} for d, n in sorted(scope.holiday_names().items()) if d.year == today.year]
+    return {"coming": [h for h in hs if h["d"] >= today], "past": [h for h in hs if h["d"] < today], "all": hs}
+
+
 class LeavePage:
     """A person's leave for the year: their own, or for an admin anyone's, read only (`person`)."""
 
-    def __init__(self, viewer, m=None, person=None):
+    def __init__(self, viewer, m=None, person=None, k=None):
         self.viewer = viewer
+        self.k = k if k in leave.KINDS else "all"  # the card picked: all leave, or one type
+        self.q = "" if self.k == "all" else f"&k={self.k}"  # carried by the calendar's month links
         self.person = person or viewer
         self.theirs = self.person != viewer  # an admin reading someone's year
         self.base = f"/leave/team/{self.person.pk}/" if self.theirs else "/leave/"
@@ -91,15 +100,20 @@ class LeavePage:
         self.year = self.today.year
         self.open = leave.reviewer() is not None
         b = leave.balances(self.person, self.year)
-        self.tiles = [b[k] for k in ALLOWED_KINDS]
-        self.other = b["other"]
+        every = list(b.values())
+        taken, waiting = sum((x.taken for x in every), leave.ZERO), sum((x.waiting for x in every), leave.ZERO)
+        self.cards = [{"key": "all", "label": "All leave", "n": taken, "total": None, "waiting": waiting, "sel": self.k == "all"}]
+        for kind in leave.KINDS:
+            x = b[kind]
+            self.cards.append({"key": kind, "label": x.label, "n": x.taken if x.total is None else x.left, "total": x.total,
+                               "taken": x.taken, "waiting": x.waiting, "sel": self.k == kind})
         self.month = month_of(m, self.today)
         start = date(self.year, 1, 1)
         reqs = (scope.own_leave(self.person).filter(days__day__range=(start, date(start.year, 12, 31))).distinct()
                 .select_related("decided_by").prefetch_related("days", "approvers"))
-        self.requests = sorted((describe(r, viewer) for r in reqs), key=lambda r: r.day_list[0].day, reverse=True)
-        self.holidays = [{"d": d, "name": n, "past": d < self.today}
-                         for d, n in sorted(scope.holiday_names().items()) if d.year == self.year]
+        self.requests = sorted((describe(r, viewer) for r in reqs if self.k in ("all", r.kind)),
+                               key=lambda r: r.day_list[0].day, reverse=True)
+        self.holidays = year_holidays(self.today)
 
     @property
     def calendar(self):
@@ -114,7 +128,7 @@ class LeavePage:
                 continue
             out.append({"d": d, "n": f"{d.day:02d}", "off": rules.is_off(d, hol), "holiday": names.get(d),
                         "today": d == self.today, "label": rules.long(d),
-                        "leave": [leave_mark(x) for x in held.get(d, [])]})
+                        "leave": [leave_mark(x) for x in held.get(d, []) if self.k in ("all", x.request.kind)]})
         return {**month_nav(self.month), "cells": out}
 
 
@@ -125,18 +139,20 @@ def require_leave(request):
 def index(request):
     """Your own leave: balances, a month of it, your requests this year and the year's holidays."""
     require_leave(request)
-    return year_page(request, LeavePage(request.user, request.GET.get("m")))
+    return year_page(request, LeavePage(request.user, request.GET.get("m"), k=request.GET.get("k")))
 
 
 def person(request, pk):
     """An admin reading someone's leave for the year, read only."""
     who = scope.leave_person(request.user, pk)
-    return year_page(request, LeavePage(request.user, request.GET.get("m"), person=who))
+    return year_page(request, LeavePage(request.user, request.GET.get("m"), person=who, k=request.GET.get("k")))
 
 
 def year_page(request, v):
-    if is_htmx(request) and request.GET.get("m"):
-        return render(request, "partials/leave_cal.html", {"v": v})
+    if is_htmx(request):
+        if request.headers.get("HX-Target") == "lvcal":  # a month arrow; a type's tile redraws the whole page
+            return render(request, "partials/leave_cal.html", {"v": v})
+        return render(request, "partials/leave_page.html", {"v": v, "err": None})
     return render(request, "leave.html", {"v": v, "nav": "leave", **side_ctx(request.user)})
 
 
@@ -147,15 +163,16 @@ def team_mark(d):
     r = d.request
     part = leave.PARTS[d.part].lower()
     return {"name": r.user.name, "short": r.user.name.split()[0], "half": d.part != LeaveDay.FULL, "part": part,
-            "approved": r.status == LeaveRequest.APPROVED, "pk": r.pk}
+            "approved": r.status == LeaveRequest.APPROVED, "pk": r.pk, "colour": r.user.colour, "p": d.part}
 
 
 class TeamPage:
-    """Requests waiting on the admin, a month of everyone's leave, and everyone's balances for the year."""
+    """Requests waiting on the admin, a month of everyone's leave, everyone's balances and the year's holidays."""
     MARKS = 3  # names written in a day; the rest as "+2"
-
-    def __init__(self, viewer, m=None):
+    def __init__(self, viewer, m=None, w=None):
         self.viewer = viewer
+        self.reviews = viewer == leave.reviewer()  # only the reviewer also follows what is with the approvers
+        self.w = "approvers" if w == "approvers" and self.reviews else "you"
         self.today = rules.today()
         self.year = self.today.year
         first = (scope.leave_requests(viewer).filter(status__in=LeaveRequest.HOLDS)
@@ -164,10 +181,16 @@ class TeamPage:
         self.month = month_of(m, self.today, self.since)
         self.open = leave.reviewer() is not None
         self.has_own_leave = viewer.logs_work  # their own Leave page, beside everyone's
+        self.holidays = year_holidays(self.today)
 
     @property
     def waiting(self):
-        return [describe(r, self.viewer) for r in leave.waiting_on(self.viewer)]
+        """The tabs over the waiting list, and the picked tab's requests."""
+        lists = [("you", "Waiting on you", leave.waiting_on(self.viewer))]
+        if self.reviews:
+            lists.append(("approvers", "With approvers", leave.with_approvers(self.viewer)))
+        return {"tab": self.w, "tabs": [{"k": k, "label": l, "n": len(rs), "sel": k == self.w} for k, l, rs in lists],
+                "rows": [describe(r, self.viewer) for k, _, rs in lists if k == self.w for r in rs]}
 
     @property
     def calendar(self):
@@ -198,15 +221,25 @@ class TeamPage:
         rows = []
         for p in scope.leave_people(self.viewer, self.year):
             b = leave.balances(p, self.year)
-            rows.append({"person": p, "kinds": [b[k] for k in ALLOWED_KINDS], "other": b["other"]})
+            every = list(b.values())
+            taken = sum((x.taken for x in every), leave.ZERO)
+            waiting = sum((x.waiting for x in every), leave.ZERO)
+            o = b["other"]
+            span = o.taken + o.waiting  # Other has no allowance: its bar shows what was taken against what waits
+            o.pt = int(100 * o.taken / span) if span else 0
+            o.pw = 100 - o.pt if o.waiting else 0
+            rows.append({"person": p, "kinds": [b[k] for k in ALLOWED_KINDS], "other": o,
+                         "all": {"taken": taken, "waiting": waiting}})
         return rows
 
 
 def team(request):
     """The admins' Leave page."""
-    v = TeamPage(request.user, request.GET.get("m"))
+    v = TeamPage(request.user, request.GET.get("m"), request.GET.get("w"))
     if is_htmx(request) and request.GET.get("m"):
         return render(request, "partials/leave_team_cal.html", {"v": v})
+    if is_htmx(request) and request.GET.get("w"):
+        return render(request, "partials/leave_waiting.html", {"v": v})
     return render(request, "leave_team.html", {"v": v, "nav": "leave", **side_ctx(request.user)})
 
 
@@ -239,6 +272,8 @@ class ApplyForm:
         self.reviewer = leave.reviewer()
         self.picks_approvers = self.reviewer == viewer
         self.approvers = list(leave.approvers_for(viewer)) if self.picks_approvers else []
+        if typed is None and self.picks_approvers:  # a new form starts with who was picked last time
+            self.t["approvers"] = [str(pk) for pk in viewer.last_approvers.values_list("pk", flat=True)]
         self.q = leave.quote(viewer, self.t["kind"], self.days)
         if self.bad:
             self.q.error = self.bad
@@ -265,21 +300,29 @@ class ApplyForm:
             off = rules.is_off(d, hol)
             out.append({"d": d, "iso": d.isoformat(), "n": f"{d.day:02d}", "off": off, "holiday": names.get(d),
                         "today": d == self.today, "label": rules.long(d), "leave": mine,
-                        "pickable": not off and not full, "picked": d in picked})
+                        "pickable": not off and not full, "picked": d in picked, "part": picked.get(d, "")})
         return {**month_nav(self.month), "cells": out}
 
     @property
-    def summary(self):
-        """The live total: '3½ working days · 1½ of 5 annual left after this'."""
-        q = self.q
-        if not q.days:
-            return None
-        parts = [leave.days_word(q.total, "working day")]
-        what = leave.KINDS.get(q.kind, "").lower()
-        for year, left, total in q.after:
-            when = "" if year == self.today.year else f" in {year}"
-            parts.append(f"{leave.fmt_days(max(left, 0))} of {leave.fmt_days(total)} {what} left after this{when}")
-        return " · ".join(parts)
+    def chosen(self):
+        """The picked leave type with its balance, or None."""
+        return next((k for k in self.kinds if k["k"] == self.t["kind"]), None)
+
+    @property
+    def after(self):
+        """What is left once these days are taken; nothing when they go over, which the error under Send says."""
+        if not self.days or not self.q.after:
+            return ""
+        this_year = self.today.year
+        year, left = next(((y, l) for y, l, _ in self.q.after if y == this_year), self.q.after[0][:2])
+        if left < 0:
+            return ""
+        what = leave.days_word(left, f"{leave.KINDS[self.q.kind].lower()} day")
+        return f"{what} left after this" + (f" in {year}" if year != this_year else "")
+
+    @property
+    def count(self):
+        return leave.days_word(self.q.total) if self.q.days else ""
 
 
 def apply_ctx(request, form):
@@ -301,7 +344,7 @@ def apply(request):
     typed = read_typed(p)
     if p.get("preview") or p.get("go") or p.get("drop"):
         f = ApplyForm(me, typed, m=p.get("go") or p.get("m"))
-        if is_htmx(request) and p.get("preview"):  # a day or kind: the picked days and total; a month: the calendar too
+        if is_htmx(request):  # a day or kind: the picked days and total; a month or a removed day: the calendar too
             return render(request, "partials/leave_preview.html",
                           {**apply_ctx(request, f), "whole": bool(p.get("go") or p.get("drop"))})
         return render(request, "leave_apply.html", apply_ctx(request, f))
@@ -321,6 +364,28 @@ def apply(request):
 
 # ---------- a request's own page ----------
 
+def request_month(req, own, m=None):
+    """The small month beside a request: its days, the holidays, and for an admin reading someone else's, the
+    person's other granted and waiting leave."""
+    days = [d.day for d in req.day_list]
+    first = days[0] if days else rules.today()
+    month = month_of(m, first, min(first.year, rules.today().year))
+    cells = month_cells(month)
+    real = [c for c in cells if c]
+    names, hol, today = scope.holiday_names(), scope.holidays(), rules.today()
+    other = {}
+    if not own:
+        for day, held in leave.held_days(req.user, min(c for c in cells if c), max(c for c in cells if c)).items():
+            for x in held:
+                if x.request_id != req.pk:
+                    other.setdefault(day, leave_mark(x))
+    out = [None if d is None else
+           {"n": f"{d.day:02d}", "label": rules.long(d), "off": rules.is_off(d, hol), "holiday": names.get(d),
+            "asked": d in days, "today": d == today, "other": other.get(d)} for d in cells]
+    return {**month_nav(month, min(first.year, today.year)), "cells": out, "theirs": bool(other),
+            "holidays": [{"n": f"{d.day:02d}", "name": names[d]} for d in real if d in names]}
+
+
 def detail(request, pk):
     """A request: its days, and for the person, the reviewer and its approvers its reason and files. Whoever it
     waits on decides here, seeing the person's balance and their other leave that week."""
@@ -328,19 +393,26 @@ def detail(request, pk):
     req = describe(scope.leave_request(me, pk), me)
     own = req.user_id == me.pk
     read = scope.may_read_leave(me, req)
+    if is_htmx(request) and request.GET.get("m"):
+        return render(request, "partials/leave_req_cal.html",
+                      {"r": req, "cal": request_month(req, own, request.GET["m"])})
     ctx = {"r": req, "own": own, "read": read, "files": list(req.files.defer("data")) if read else [],
            "may_withdraw": own and req.status in LeaveRequest.WAITING, "may_cancel": leave.may_cancel(me, req),
            "may_forward": leave.may_forward(me, req), "may_reject": leave.may_reject(me, req),
            "may_approve": leave.may_approve(me, req),
            "back": ("/leave/", "Leave") if own and me.logs_work else ("/leave/team/", "Leave") if me.is_admin
            else ("/", "Home"), "nav": "leave", **side_ctx(me)}
+    ctx["deciding"] = ctx["may_forward"] or ctx["may_reject"] or ctx["may_approve"]
     if ctx["may_forward"]:
         ctx["forward_to"] = list(leave.forward_to(me, req))
-    if not own:
-        first = req.day_list[0].day if req.day_list else rules.today()
-        b = leave.balances(req.user, first.year)
-        ctx["balance"] = {"year": first.year, "kinds": [b[k] for k in ALLOWED_KINDS], "other": b["other"]}
-        ctx["week"] = [describe(r, me) for r in leave.leave_that_week(req)] if req.day_list else []
+        ctx["picked"] = set(me.last_approvers.values_list("pk", flat=True))
+    days = [d.day for d in req.day_list]
+    first = days[0] if days else rules.today()
+    b = leave.balances(req.user, first.year)
+    ctx["balance"] = {"year": first.year, "kinds": [b[k] for k in leave.KINDS]}
+    others = {} if own or not days else leave.also_on_leave(me, req, days[0], days[-1])
+    ctx["rows"] = [{"d": d, "others": others.get(d.day, [])} for d in req.day_list]
+    ctx["cal"] = request_month(req, own, request.GET.get("m"))
     return render(request, "leave_request.html", ctx)
 
 

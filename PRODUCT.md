@@ -52,7 +52,7 @@ A small, private, self-hosted record that follows each office's own rules (its w
 
 ## Evidence on Hand
 
-- Design prototype: `prototype/index.html`, with option mock-ups in `prototype/options/`.
+- Design prototype: `prototype/index.html`.
 - Working My day spike: `app/`.
 - All names and entries in the prototype and spike are sample data. There are no real users, quotes or usage numbers yet; do not invent any.
 

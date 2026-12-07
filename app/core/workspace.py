@@ -258,11 +258,12 @@ def set_reviewer(actor, pk):
 
 
 def allowances(actor, year):
-    """Each active person who logs work with their allowance for `year` (zero where none is set). Admins read
+    """Each active person who logs work with their allowance for `year` (the default days where none is set). Admins read
     them; only the super admin changes them."""
     scope.require_allowances(actor)
     have = {a.user_id: a for a in Allowance.objects.filter(year=year)}
-    return [(p, have.get(p.pk) or Allowance(user=p, year=year)) for p in scope.loggers()]
+    d = Workspace.get().default_allowance
+    return [(p, have.get(p.pk) or Allowance(user=p, year=year, **d)) for p in scope.loggers()]
 
 
 BAD_ALLOWANCE = "Allowances are whole or half days, such as 10 or 7.5."
@@ -298,6 +299,28 @@ def set_allowances(actor, year, data):
             text = (f"set {{whose}} {changed[0]} allowance for {year} to {days_word(new[p.pk][changed[0]])}"
                     if len(changed) == 1 else f"set {{whose}} leave allowances for {year}: {said}")
             Activity.objects.create(actor=actor, subject=p, kind=Activity.LEAVE, text=text).notify.add(p)
+
+
+def set_default_allowance(actor, data):
+    """The days a year starts with for anyone whose own allowance isn't set. Their own, once set, stay. Whoever a
+    change reaches this year or next (leave can be asked for both) is told, and it is in Activity."""
+    require_super(actor)
+    new = {k: _days(data.get(f"default_{k}", "")) for k in ALLOWED_KINDS}
+    ws = Workspace.get()
+    if new == ws.default_allowance:
+        return
+    for k, v in new.items():
+        setattr(ws, f"default_{k}", v)
+    years = (rules.today().year, rules.today().year + 1)
+    own = set(Allowance.objects.filter(year__in=years).values_list("user_id", "year"))
+    said = ", ".join(f"{k} {fmt_days(v)}" for k, v in new.items())
+    with transaction.atomic():
+        ws.save(update_fields=[f"default_{k}" for k in ALLOWED_KINDS])
+        for p in scope.loggers():
+            reached = " and ".join(str(y) for y in years if (p.pk, y) not in own)
+            if reached:
+                text = f"changed the default days, so {{whose}} leave allowance for {reached} is now {said}"
+                Activity.objects.create(actor=actor, subject=p, kind=Activity.LEAVE, text=text).notify.add(p)
 
 
 def year_of(v):

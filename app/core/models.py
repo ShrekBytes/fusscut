@@ -49,6 +49,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     photo_v = models.PositiveIntegerField(default=0)  # 0: no photo; bumped on each upload so the URL changes
     is_active = models.BooleanField(default=True)
     must_change_password = models.BooleanField(default=False)  # set by a temporary password
+    # the leave approvers they picked last as reviewer: picked for them next time
+    last_approvers = models.ManyToManyField("self", symmetrical=False, blank=True, related_name="+")
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["name"]
@@ -215,10 +217,18 @@ class Workspace(models.Model):
     logo_v = models.CharField(max_length=12, blank=True)  # a hash of the logo, "" without one: its address
     # the admin who checks leave requests first; until there is one, leave requests are off
     leave_reviewer = models.ForeignKey("User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # a year's days for anyone with no allowance of their own set for it; setting one overrides these
+    default_casual = models.DecimalField(max_digits=4, decimal_places=1, default=0)
+    default_annual = models.DecimalField(max_digits=4, decimal_places=1, default=0)
+    default_sick = models.DecimalField(max_digits=4, decimal_places=1, default=0)
 
     @classmethod
     def get(cls):
         return cls.objects.get_or_create(pk=1)[0]
+
+    @property
+    def default_allowance(self):
+        return {k: getattr(self, f"default_{k}") for k in ALLOWED_KINDS}
 
     @property
     def weekend_days(self):

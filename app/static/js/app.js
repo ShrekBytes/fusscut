@@ -69,6 +69,11 @@ document.addEventListener('submit', ev => { const f = ev.target, q = f.dataset.c
 document.addEventListener('htmx:confirm', ev => { if (!ev.detail.question) return;
   ev.preventDefault(); ask(ev.detail.question, ev.detail.elt, () => ev.detail.issueRequest(true)) });
 
+/* Reject opens the reason box with the cursor in it; Cancel closes it (without script it reloads the page) */
+document.addEventListener('toggle', ev => { if (ev.target.matches?.('details.lrrej[open]')) ev.target.querySelector('textarea').focus() }, true);
+document.addEventListener('click', ev => { const a = ev.target.closest('[data-act=rj-x]'); if (!a) return;
+  ev.preventDefault(); const d = a.closest('details'); d.querySelector('form').reset(); d.open = false; d.querySelector('summary').focus() });
+
 /* ---------- clicks that need no server ---------- */
 document.addEventListener('click', ev => {
   const a = ev.target.closest('[data-act]'); if (!a) return;
@@ -380,7 +385,7 @@ function ddMark(i, scroll = true) { const list = DD.p.querySelector('.dd-list');
   if (scroll) { if (r.offsetTop < list.scrollTop) list.scrollTop = r.offsetTop; else if (r.offsetTop + r.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = r.offsetTop + r.offsetHeight - list.clientHeight } }
 const ddText = o => o.textContent.toLowerCase().replace(/_/g, ' ');
 function ddDraw(q = '') { const s = DD.s, list = DD.p.querySelector('.dd-list'); list.textContent = '';
-  DD.hit = [...s.options].filter(o => !q || ddText(o).includes(q.trim().toLowerCase()));
+  DD.hit = [...s.options].filter(o => !o.hidden && (!q || ddText(o).includes(q.trim().toLowerCase())));  // a hidden option is a prompt, never a choice
   DD.hit.forEach((o, k) => { const r = make('div', 'ddo'); r.id = 'ddo-' + k; r.setAttribute('role', 'option'); r.setAttribute('aria-selected', o.selected); r.append(...ddParts(s, o)); list.append(r) });
   if (!DD.hit.length) list.append(make('p', 'dd-none', s.dataset.none || 'Nothing matches'));
   ddMark(DD.hit.length ? Math.max(0, DD.hit.findIndex(o => o.selected)) : -1) }
@@ -520,3 +525,44 @@ document.addEventListener('change', ev => { if (ev.target.name === 'accent') doc
 /* ---------- a textarea grows with what is typed, never below its starting rows (as the prototype's task title, brief and comments) ---------- */
 document.addEventListener('input', ev => { const t = ev.target; if (t.tagName !== 'TEXTAREA') return;
   t.style.height = 'auto'; if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 2 + 'px' });
+
+/* ---------- a search box with data-filter hides the rows of the list it names that don't contain what is typed ---------- */
+document.addEventListener('input', ev => { const i = ev.target, sel = i.dataset && i.dataset.filter; if (!sel) return;
+  const list = document.querySelector(sel), q = i.value.trim().toLowerCase(); let n = 0;
+  for (const li of list.children) { if (li.classList.contains('hg')) { li.hidden = !!q; continue }  // a group heading: only without a search
+    const hit = li.textContent.toLowerCase().includes(q); li.hidden = !hit; if (hit) n++ }
+  const none = document.querySelector(sel + '-n'); if (none) none.hidden = n > 0 || !q });
+
+/* Apply for leave: a half day shades its calendar day at once */
+document.addEventListener('change', e => {
+  const sel = e.target.closest && e.target.closest('#lvform select[name^="part-"]'); if (!sel) return;
+  const box = document.querySelector(`#lvform input[name=day][value="${sel.name.slice(5)}"]`);
+  const day = box?.closest('label'); if (day) day.dataset.part = sel.value;  // a day in another month has no cell
+});
+
+/* Apply for leave: files picked in several goes add up (a file field alone keeps only the last pick), at most five,
+   each listed with its size and a button to take it out; the field holds them all, so the form posts them as usual */
+const lvPicked = new WeakMap();
+const lvEl = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+function lvSkipped(n) { const p = document.getElementById('lv-fskip'); if (!p) return;
+  p.hidden = !n; p.textContent = n ? `5 files at most: ${n} not added.` : '' }
+function lvFileList(i) {
+  const dt = lvPicked.get(i), ul = document.getElementById('lv-flist'); if (!dt || !ul) return;
+  const size = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+  ul.replaceChildren(...[...dt.files].map((f, n) => { const li = lvEl('li');
+    const x = Object.assign(lvEl('button', 'ib lvfx'), { type: 'button', title: 'Remove' });
+    x.append(document.getElementById('lv-xic').content.cloneNode(true));  // the picked days' remove icon
+    x.dataset.n = n; x.setAttribute('aria-label', 'Remove ' + f.name);
+    li.append(lvEl('span', 'lvfn', f.name), lvEl('small', '', size(f.size)), x); return li }));
+}
+document.addEventListener('change', e => { const i = e.target; if (!i.matches || !i.matches('#lv-files')) return;
+  const dt = lvPicked.get(i) || new DataTransfer();
+  let over = 0;
+  for (const f of i.files) { if ([...dt.files].some(g => g.name === f.name && g.size === f.size)) continue;
+    if (dt.files.length < 5) dt.items.add(f); else over++ }
+  lvPicked.set(i, dt); i.files = dt.files; lvFileList(i); lvSkipped(over);
+});
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.lvfx'); if (!b) return;
+  const i = document.getElementById('lv-files'), dt = lvPicked.get(i); if (!dt) return;
+  dt.items.remove(Number(b.dataset.n)); i.files = dt.files; lvFileList(i); lvSkipped(0); i.focus();
+});

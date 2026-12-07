@@ -5,7 +5,7 @@ Only working days count: weekends and holidays can't be picked, and a half day c
 type is its allowance for the calendar year of the day, less what is approved and what is waiting. Other leave has no
 limit and never touches a balance. Requests are never edited."""
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 from pathlib import PurePath
 
@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from . import pictures, rules, scope
 from .models import (ALLOWED_KINDS, COMMENT_MAX, LEAVE_KINDS, TOO_LONG, Activity, Allowance, LeaveDay, LeaveFile,
-                     LeaveRequest, lit)
+                     LeaveRequest, Workspace, lit)
 
 HALF, ONE, ZERO = Decimal("0.5"), Decimal("1"), Decimal("0")
 PARTS = dict(LeaveDay.PARTS)
@@ -43,8 +43,8 @@ def fmt_days(n):
 
 
 def days_word(n, what="day"):
-    """'1 annual day', '2½ annual days', '½ annual day'."""
-    return f"{fmt_days(n)} {what}{'' if Decimal(n) <= 1 else 's'}"
+    """'1 annual day', '2½ annual days', '½ annual day', '0 annual days'."""
+    return f"{fmt_days(n)} {what}{'' if 0 < Decimal(n) <= 1 else 's'}"
 
 
 def span(days):
@@ -90,7 +90,7 @@ class Balance:
 
 def allowance(person, year):
     a = Allowance.objects.filter(user=person, year=year).first()
-    return {k: getattr(a, k) if a else ZERO for k in ALLOWED_KINDS}
+    return {k: getattr(a, k) for k in ALLOWED_KINDS} if a else Workspace.get().default_allowance
 
 
 def balances(person, year):
@@ -272,6 +272,8 @@ def apply(actor, *, kind, days, reason, other_what="", files=(), approvers=()):
     req = LeaveRequest.objects.create(user=actor, kind=kind, other_what=other_what, reason=reason,
                                       status=LeaveRequest.APPROVAL if chosen else LeaveRequest.REVIEW)
     req.approvers.set(chosen)
+    if chosen:
+        actor.last_approvers.set(chosen)
     LeaveDay.objects.bulk_create(LeaveDay(request=req, day=d, part=p) for d, p in picked)
     LeaveFile.objects.bulk_create(LeaveFile(request=req, name=n, content_type=c, size=len(b), data=b)
                                   for n, c, b in kept)
@@ -418,21 +420,22 @@ def forward(actor, req, approvers):
         raise ValidationError("Pick who approves it.")
     _move(actor, now, LeaveRequest.APPROVAL)
     now.approvers.set(chosen)
+    actor.last_approvers.set(chosen)
     _log(actor, now, f"sent {{whose}} leave request for {span(_days_of(now))} to {lit(names(chosen))}", notify=chosen)
     req.refresh_from_db()
 
 
 @transaction.atomic
 def reject(actor, req, reason=""):
-    """The reviewer or an approver says no, with an optional reason the person reads. That ends it."""
+    """The reviewer or an approver says no, with an optional reason. That ends it. The reason is read by those who
+    read the request's own (`scope.may_read_leave`), so it is never copied into Activity, which every admin reads."""
     now = _fresh(actor, req, may_reject)
     reason = (reason or "").strip()
     if len(reason) > COMMENT_MAX:
         raise ValidationError(TOO_LONG)
     others = [a for a in approvers_now(now) if a != actor] if not reviewing(now) else []
     _move(actor, now, LeaveRequest.REJECTED, decided_by=actor, decided=timezone.now(), reject_reason=reason)
-    _log(actor, now, f"rejected {{whose}} leave request for {span(_days_of(now))}" + (f": {lit(reason)}" if reason else ""),
-         notify=[now.user, *others])
+    _log(actor, now, f"rejected {{whose}} leave request for {span(_days_of(now))}", notify=[now.user, *others])
     req.refresh_from_db()
 
 
@@ -457,6 +460,15 @@ def waiting_on(viewer):
     return [r for r in reqs if viewer in with_whom(r)]
 
 
+def with_approvers(viewer):
+    """For the reviewer only: the requests they follow while others decide, oldest first. Nobody else gets any."""
+    if viewer != reviewer():
+        return []
+    reqs = (scope.leave_requests(viewer).filter(status=LeaveRequest.APPROVAL, user__is_active=True)
+            .select_related("user", "decided_by").prefetch_related("approvers", "days").order_by("created"))
+    return [r for r in reqs if not reviewing(r)]
+
+
 def everyones_days(viewer, first, last):
     """Everyone's waiting and approved days of leave in [first, last], by day then name. Someone who has left is
     on leave only up to today."""
@@ -466,16 +478,10 @@ def everyones_days(viewer, first, last):
     return [d for d in days if d.request.user.is_active or d.day <= rules.today()]
 
 
-def week_of(day):
-    """The office week a day falls in, as (first, last)."""
-    first = day - timedelta(days=(day.weekday() - rules.office().first) % 7)
-    return first, first + timedelta(days=6)
-
-
-def leave_that_week(req):
-    """The person's other waiting and approved leave in the weeks the request touches."""
-    days = _days_of(req)
-    first, last = week_of(days[0])[0], week_of(days[-1])[1]
-    return (LeaveRequest.objects.filter(user_id=req.user_id, status__in=LeaveRequest.HOLDS,
-                                        days__day__range=(first, last))
-            .exclude(pk=req.pk).distinct().select_related("decided_by").prefetch_related("days", "approvers"))
+def also_on_leave(viewer, req, first, last):
+    """Who else has granted leave in [first, last], by day, as (person, part). Waiting requests don't count."""
+    out = {}
+    for d in everyones_days(viewer, first, last):
+        if d.request.status == LeaveRequest.APPROVED and d.request.user_id != req.user_id:
+            out.setdefault(d.day, []).append((d.request.user, "" if d.part == LeaveDay.FULL else PARTS[d.part].lower()))
+    return out

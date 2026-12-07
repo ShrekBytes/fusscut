@@ -153,7 +153,30 @@ class Who(Base):
         self.assertEqual(set(leave.with_whom(r)), {self.gm, self.boss})
 
 
+class Wording(Base):
+    def test_none_left_is_plural_and_a_half_is_not(self):
+        self.assertEqual(leave.days_word(0), "0 days")
+        self.assertEqual(leave.days_word(Decimal("0.5")), "½ day")
+
+
+class RememberedApprovers(Base):
+    def test_the_reviewers_own_picks_are_there_next_time(self):
+        Workspace.objects.filter(pk=1).update(leave_reviewer=self.boss)
+        self.ask(who=self.boss, approvers=[self.md.pk])
+        self.client.force_login(self.boss)
+        html = self.client.get("/leave/apply/").content.decode()
+        self.assertInHTML(f'<input type="checkbox" name="approvers" value="{self.md.pk}" checked>', html)
+        self.assertInHTML(f'<input type="checkbox" name="approvers" value="{self.gm.pk}">', html)
+
+
 class WithdrawAndCancel(Base):
+    def test_a_withdrawn_request_says_when(self):
+        r = self.ask()
+        leave.withdraw(self.emp, r)
+        self.client.force_login(self.emp)
+        self.assertRegex(self.client.get(f"/leave/{r.pk}/").content.decode(),
+                         r"Withdrawn</span> <small>[^<]*\d{1,2}:\d\d")
+
     def test_a_waiting_request_can_be_withdrawn_any_time(self):
         r = self.ask(days=on("2026-11-02"))
         leave.withdraw(self.emp, r)
@@ -326,6 +349,24 @@ class Review(Base):
         self.assertEqual(leave.with_whom(r), [self.boss])
 
 
+class RejectionReason(Base):
+    def test_only_those_who_read_the_requests_reason_read_why_it_was_rejected(self):
+        from core.models import Activity
+        r = self.ask()
+        leave.reject(self.md, r, "Month-end close")
+        for who, reads in ((self.emp, True), (self.md, True), (self.gm, False), (self.boss, False)):
+            with self.subTest(who.name):
+                self.client.force_login(who)
+                page = self.client.get(f"/leave/{r.pk}/").content.decode()
+                self.assertEqual("Month-end close" in page, reads)
+        self.assertFalse(Activity.objects.filter(text__contains="Month-end close").exists())
+
+    def test_the_reject_box_says_who_reads_it(self):
+        r = self.ask()
+        self.client.force_login(self.md)
+        self.assertContains(self.client.get(f"/leave/{r.pk}/"), "the reviewer and the approvers it went to can read it")
+
+
 class LeaveUpdates(Base):
     """Updates go only to the people the rules name; every step is in Activity."""
 
@@ -355,7 +396,7 @@ class LeaveUpdates(Base):
         self.assertEqual(self.updated(self.emp), [
             "Walid Hasan cancelled your annual leave, 15 Dec",
             "Rina Akter approved your annual leave, 15 Dec",
-            "Kamal Uddin rejected your leave request for 14 Dec: Busy"])
+            "Kamal Uddin rejected your leave request for 14 Dec"])
         self.assertEqual(self.updated(self.other), [])
 
     def test_the_other_approvers_hear_when_one_settles_it(self):
@@ -418,6 +459,42 @@ class WorkspaceLeave(Base):
         self.assertEqual(a.wording(self.emp), "set your annual allowance for 2026 to 7½ days")
         self.save(annual="7.5")
         self.assertEqual(Activity.objects.filter(kind=Activity.LEAVE).count(), 1)  # nothing changed, nothing said
+
+    def post_default(self, **values):
+        return self.client.post("/workspace/leave/default/", {"year": "2026", "default_casual": "10",
+                                                              "default_annual": "14", "default_sick": "8", **values})
+
+    def test_the_default_days_apply_to_anyone_without_their_own(self):
+        self.assertEqual(leave.allowance(self.emp, 2027)["casual"], 0)  # nothing set yet: no days, as before
+        self.assertRedirects(self.post_default(default_sick="7.5"), "/workspace/?year=2026#leave",
+                             fetch_redirect_response=False)
+        self.assertEqual(leave.allowance(self.emp, 2027), {"casual": 10, "annual": 14, "sick": Decimal("7.5")})
+        self.assertContains(self.client.get("/workspace/?year=2027"), 'value="14"')  # the table starts from them
+
+    def test_whoever_a_new_default_reaches_is_told(self):
+        from core.models import Activity
+        self.post_default()
+        told = Activity.objects.get(kind=Activity.LEAVE, subject=self.emp)
+        self.assertEqual(told.wording(self.emp),  # 2026 is their own, so only next year follows the default
+                         "changed the default days, so your leave allowance for 2027 is now casual 10, annual 14, sick 8")
+        self.assertEqual(list(told.notify.all()), [self.emp])
+        before = Activity.objects.count()
+        self.post_default()
+        self.assertEqual(Activity.objects.count(), before)  # nothing changed, nothing said
+
+    def test_a_default_never_changes_days_already_set(self):
+        self.save(annual="5")
+        self.post_default(default_annual="20")
+        self.assertEqual(leave.allowance(self.emp, 2026)["annual"], 5)
+        self.assertEqual(leave.allowance(self.emp, 2027)["annual"], 20)
+
+    def test_the_default_is_whole_or_half_days_and_the_super_admin_only(self):
+        r = self.post_default(default_casual="7.3")
+        self.assertContains(r, "Allowances are whole or half days, such as 10 or 7.5.", status_code=400)
+        self.assertEqual(Workspace.get().default_casual, 0)
+        for who in (self.md, self.emp):
+            self.client.force_login(who)
+            self.assertEqual(self.post_default().status_code, 404)
 
     def test_an_allowance_is_whole_or_half_days(self):
         for bad in ("7.3", "-1", "lots", "400"):
@@ -491,6 +568,28 @@ class Pages(Base):
         self.assertNotContains(self.client.get("/overview/"), 'href="/leave/"')
         self.assertContains(self.client.get("/overview/"), 'href="/leave/team/"')
 
+    def test_the_five_cards_filter_the_requests_by_type(self):
+        self.ask(kind="annual", days=on("2026-12-14"))
+        self.ask(kind="sick", days=on("2026-12-15"))
+        page = self.client.get("/leave/").content.decode()
+        for name in ("All leave", "Casual", "Sick", "Annual", "Other"):
+            self.assertIn(f'<span class="rc-tn">', page)
+            self.assertIn(name, page)
+        self.assertEqual(page.count('class="lvr '), 2)
+        sick = self.client.get("/leave/?k=sick", headers={"HX-Request": "true"}).content.decode()
+        self.assertEqual(sick.count('class="lvr '), 1)
+        self.assertNotIn("<html", sick)
+        self.assertIn('aria-pressed="true"', sick)
+        self.assertEqual(self.client.get("/leave/?k=bogus").content.decode().count('class="lvr '), 2)
+
+    def test_picking_a_type_keeps_the_month_on_show(self):
+        card = self.client.get("/leave/?k=sick&m=2027-01", headers={"HX-Request": "true", "HX-Target": "main"})
+        self.assertContains(card, "January 2027")
+        self.assertContains(card, "Your requests")
+        arrow = self.client.get("/leave/?m=2027-01", headers={"HX-Request": "true", "HX-Target": "lvcal"})
+        self.assertContains(arrow, '<input type="hidden" name="m" value="2027-01">')
+        self.assertNotContains(arrow, "Your requests")
+
     def test_leave_sits_after_attendance_in_the_sidebar(self):
         html = self.client.get("/leave/").content.decode()
         nav = html[html.index('class="nav"'):html.index("</nav>")]
@@ -511,10 +610,9 @@ class Pages(Base):
         self.assertEqual([(d.day.isoformat(), d.part) for d in req.days.all()],
                          [("2026-12-14", "full"), ("2026-12-15", "first")])
         html = text(self.client.get("/leave/"))
-        self.assertIn("3½ of 5 left", html)  # the annual tile
+        self.assertIn("3½ of 5 left", html)  # the annual balance
         self.assertIn("1½ waiting", html)
         self.assertIn("Waiting for review", html)
-        self.assertIn("Kamal Uddin", html)  # who it is with
         self.assertIn("Victory Day", html)  # in the calendar and the year's holidays
 
     def test_the_server_refuses_over_balance_overlap_and_empty(self):
@@ -529,12 +627,20 @@ class Pages(Base):
     def test_the_live_total(self):
         r = self.client.post("/leave/apply/", {"kind": "annual", "day": ["2026-12-14", "2026-12-15", "2026-12-17", "2026-12-20"],
                                                "part-2026-12-20": "second", "preview": "1"}, HTTP_HX_REQUEST="true")
-        self.assertContains(r, "3½ working days · 1½ of 5 annual left after this")
+        self.assertContains(r, "<small>3½ days</small>")  # the count beside Days
+        self.assertContains(r, "1½ annual days left after this")  # under the leave type
         self.assertNotContains(r, "disabled")
         r = self.client.post("/leave/apply/", {"kind": "annual", "day": ["2026-12-%02d" % d for d in (7, 8, 9, 10, 13, 14)],
                                                "preview": "1"}, HTTP_HX_REQUEST="true")
         self.assertContains(r, "Ask for the rest as other leave.")
         self.assertContains(r, "disabled")
+
+    def test_removing_a_day_swaps_the_month_not_the_whole_page(self):
+        r = self.client.post("/leave/apply/", {"kind": "annual", "day": ["2026-12-14", "2026-12-15"],
+                                               "drop": "2026-12-14"}, HTTP_HX_REQUEST="true")
+        self.assertContains(r, 'id="lvpick"')
+        self.assertContains(r, "<small>1 day</small>")
+        self.assertNotContains(r, 'id="lvform"')
 
     def test_an_employee_gets_not_found_for_anyone_elses_request(self):
         theirs = self.ask(who=self.other)
@@ -604,19 +710,35 @@ class Deciding(Base):
         self.client.force_login(self.md)
         self.client.post(f"/leave/{r.pk}/reject/", {"reason": "Audit week"})
         self.client.force_login(self.emp)
-        self.assertContains(self.client.get("/leave/"), "Audit week")
+        self.assertNotContains(self.client.get("/leave/"), "Audit week")  # not in the update, only on its page
         self.assertContains(self.client.get(f"/leave/{r.pk}/"), "Audit week")
 
-    def test_deciders_see_the_balance_and_the_persons_other_leave_that_week(self):
-        theirs = self.ask(kind="sick", days=on("2026-12-13"))
+    def test_deciders_see_the_balance_and_the_persons_other_leave_in_the_month(self):
+        self.ask(kind="sick", days=on("2026-12-13"))
         r = self.ask(days=on("2026-12-15"))
-        page = text(self.page(self.md, r))
-        self.assertIn("Their balance", page)
-        self.assertIn("4 of 5 left", page)  # annual: this request waits on it
-        self.assertIn("Their other leave that week", page)
-        self.assertIn("13 Dec", page)
-        self.assertIn("Sick leave", page)
-        self.assertEqual(theirs.status, LeaveRequest.REVIEW)
+        page = self.page(self.md, r)
+        self.assertIn("Their balance", text(page))
+        self.assertIn("4 of 5 left", text(page))  # annual: this request waits on it
+        self.assertContains(page, 'class="lrc other wait"')
+        self.assertNotContains(self.page(self.emp, r), "lrc other")
+
+    def test_the_request_lists_who_else_has_granted_leave_on_its_days(self):
+        granted = self.ask(who=self.other, days=on("2026-12-15"))
+        r = self.ask(days=on("2026-12-15"))
+        away = lambda page: page.split('aria-label="Days asked"')[1].split("</ul>")[0]
+        self.assertNotIn(self.other.name, away(self.page(self.md, r).content.decode()))  # waiting doesn't count
+        leave.forward(self.md, granted, [self.gm.pk])
+        leave.approve(self.gm, granted)
+        self.assertIn(self.other.name, away(self.page(self.md, r).content.decode()))
+        self.assertNotContains(self.page(self.emp, r), self.other.name)  # never to the person who asked
+
+    def test_the_approvers_picked_last_are_picked_again(self):
+        first = self.ask(days=on("2026-12-14"))
+        self.assertNotContains(self.page(self.md, first), "checked>")
+        leave.forward(self.md, first, [self.boss.pk])
+        page = self.page(self.md, self.ask(days=on("2026-12-17")))
+        self.assertContains(page, f'value="{self.boss.pk}" checked')
+        self.assertNotContains(page, f'value="{self.gm.pk}" checked')
 
     def test_other_admins_open_the_request_without_its_reason_or_files(self):
         r = self.ask(reason="Hospital")
@@ -665,15 +787,27 @@ class AdminsLeave(Base):
             with self.subTest(url):
                 self.assertEqual(self.client.get(url).status_code, 404)
 
-    def test_requests_waiting_on_you_come_first(self):
+    def test_requests_waiting_on_you_sit_above_the_month(self):
         r = self.ask()
         page = self.get(self.md).content.decode()
         self.assertIn("Waiting on you", page)
-        self.assertLess(page.index("Waiting on you"), page.index("Balances"))
+        self.assertLess(page.index("Waiting on you"), page.index("lvcal"))  # before the calendar
         self.assertIn(f'href="/leave/{r.pk}/"', page)
-        self.assertNotIn(f'href="/leave/{r.pk}/"', self.get(self.gm).content.decode().split("Balances")[0])
+        self.assertNotIn(f'href="/leave/{r.pk}/"', self.get(self.gm).content.decode().split('id="lvw-list"')[1].split('id="lvcal"')[0])
         leave.forward(self.md, r, [self.gm.pk])
-        self.assertIn(f'href="/leave/{r.pk}/"', self.get(self.gm).content.decode().split("Balances")[0])
+        self.assertIn(f'href="/leave/{r.pk}/"', self.get(self.gm).content.decode().split('id="lvw-list"')[1].split('id="lvcal"')[0])
+
+    def test_only_the_reviewer_follows_what_is_with_the_approvers(self):
+        r = self.ask()
+        leave.forward(self.md, r, [self.gm.pk])
+        page = self.get(self.md).content.decode()
+        self.assertIn("With approvers", page)
+        theirs = self.get(self.md, "/leave/team/?w=approvers").content.decode().split('id="lvw-list"')[1]
+        self.assertIn(f'href="/leave/{r.pk}/"', theirs)
+        self.assertIn(f"with {self.gm.name}", theirs)
+        approver = self.get(self.gm, "/leave/team/?w=approvers").content.decode()
+        self.assertNotIn("With approvers", approver)
+        self.assertIn('id="lvw-you"', approver)
 
     def test_the_month_names_everyone_on_leave_with_half_days_and_waiting_marked(self):
         r = self.ask(days={"2026-12-14": "full", "2026-12-15": "first"})
@@ -697,8 +831,8 @@ class AdminsLeave(Base):
         r = self.ask(days=on("2026-12-14", "2026-12-15"))
         leave.forward(self.md, r, [self.gm.pk])
         leave.approve(self.gm, r)
-        page = self.get(self.md).content.decode()
-        rows = page[page.index("Balances"):]
+        page = self.get(self.md, "/leave/team/?tab=balances").content.decode()
+        rows = page[page.index('class="lvbrows"'):]
         for p in (self.emp, self.other, self.boss):
             self.assertIn(f'href="/leave/team/{p.pk}/"', rows)
         self.assertNotIn(f'href="/leave/team/{self.gm.pk}/"', rows)  # logs no work

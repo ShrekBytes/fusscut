@@ -1,22 +1,25 @@
 {% extends "base.html" %}{% load portal %}
 {% block title %}Apply for leave · {{ brand }}{% endblock %}
-{% block main %}<div class="wrap lvapply">
-<header class="lva-h"><nav class="crumb"><a class="lnk" href="/leave/">{% ic 'l' 16 %}Leave</a></nav><h1>Apply for leave</h1></header>
+{% block main %}<div class="wrap lvpage lvapply">
+<header class="vh rc-vh"><h1>Apply for leave</h1></header>
 <form id="lvform" method="post" action="/leave/apply/" enctype="multipart/form-data" autocomplete="off">{% csrf_token %}
-{% if f.err %}<p class="ferr lva-err" role="alert">{{ f.err }}</p>{% endif %}
-<div class="lvf">
-<div class="lvf-l">
-  <fieldset class="lvkinds"><legend>Leave type</legend>
-    {% for k in f.kinds %}<label class="lvk"><input type="radio" name="kind" value="{{ k.k }}" required{% if f.t.kind == k.k %} checked{% endif %}><b>{{ k.label }}</b><small>{% if k.b.total is None %}No limit{% else %}{{ k.b.left|days }} of {{ k.b.total|days }} left{% endif %}</small></label>{% endfor %}
-  </fieldset>
-  <div class="lvf-f lvwhat"><label for="lv-what">What is it for?</label><input id="lv-what" name="other_what" maxlength="120" value="{{ f.t.other_what }}" placeholder="Wedding, moving house, exam"></div>
-  <div class="lvf-f"><label for="lv-why">Reason</label><textarea id="lv-why" name="reason" rows="3" maxlength="2000" required placeholder="A line for the reviewer">{{ f.t.reason }}</textarea></div>
-  {% if f.picks_approvers %}<fieldset class="lvappr"><legend>Who approves it</legend><p class="hint">You review leave requests, so yours goes straight to the admins you pick.</p>
-    <div class="lvappr-l">{% for p in f.approvers %}<label class="chk">{% av p 'xs' %}<input type="checkbox" name="approvers" value="{{ p.pk }}"{% if p.pk|stringformat:'s' in f.t.approvers %} checked{% endif %}>{{ p.name }}</label>{% endfor %}</div></fieldset>{% endif %}
-  <div class="lvf-f"><label for="lv-files">Files <span class="opt">optional</span></label><input type="file" id="lv-files" name="files" multiple accept="application/pdf,image/jpeg,image/png,image/webp" aria-describedby="lv-files-h"><p class="hint" id="lv-files-h">Up to 5 PDF, JPG, PNG or WebP files of 5 MB each. Pictures are sent without camera or location data.</p></div>
+<div class="lvsheet">
+<section class="lvreqf" aria-label="Your request">
+  <div class="lvtype">
+  <div class="lvf-f lvkind"><label for="lv-kind">Leave type</label><select id="lv-kind" name="kind" required aria-describedby="lvkn">{% if not f.chosen %}<option value="" selected disabled hidden>Pick a leave type</option>{% endif %}{% for k in f.kinds %}<option value="{{ k.k }}" data-name="{% if k.k == 'other' %}Other leave{% else %}{{ k.label }}{% endif %}" data-sub="{% if k.b.total is None %}No limit{% else %}{{ k.b.left|days }} of {{ k.b.total|days }} left{% endif %}"{% if k.k == f.t.kind %} selected{% endif %}>{% if k.k == 'other' %}Other leave{% else %}{{ k.label }}{% endif %}</option>{% endfor %}</select></div>
+  {% include "partials/leave_note.html" %}
+  <div class="lvf-f lvwhat"><label for="lv-what">What is it for?</label><input id="lv-what" name="other_what" maxlength="120" value="{{ f.t.other_what }}" placeholder="Wedding, exam"></div>
+  </div>
+  <div class="lvf-f lvwhy"><label for="lv-why">Reason</label><textarea id="lv-why" name="reason" rows="5" maxlength="2000" required placeholder="A line for the reviewer">{{ f.t.reason }}</textarea></div>
+  {% if f.picks_approvers %}<fieldset class="lvappr"><legend>Who approves it</legend>
+    <div class="ptabs">{% for p in f.approvers %}<label><input type="checkbox" name="approvers" value="{{ p.pk }}"{% if p.pk|stringformat:'s' in f.t.approvers %} checked{% endif %}>{% av p %}<span><b>{{ p.name }}</b>{% if p.designation %}<small>{{ p.designation }}</small>{% endif %}</span></label>{% endfor %}</div></fieldset>{% endif %}
+  {% if f.err %}<p class="ferr" role="alert">{{ f.err }}</p>{% endif %}
+  <div class="lvfile"><input type="file" id="lv-files" name="files" multiple accept="application/pdf,image/jpeg,image/png,image/webp" aria-describedby="lv-files-h"><label class="btn ghost sm" for="lv-files">{% ic 'plus' 16 %}Attach a file</label><ul class="lvfl" id="lv-flist" aria-label="Files picked"></ul><template id="lv-xic">{% ic 'x' 16 %}</template><p class="ferr" id="lv-fskip" role="alert" hidden></p><p class="hint" id="lv-files-h">Up to 5 PDFs or pictures, 5 MB each. Photo location data is removed.</p></div>
+</section>
+<div class="lvright">{% include "partials/leave_pick.html" %}
+  {% include "partials/leave_chips.html" %}
 </div>
-<div class="lvf-r">{% include "partials/leave_pick.html" %}</div>
+  {% include "partials/leave_bar.html" %}
 </div>
-{% include "partials/leave_bar.html" %}
 </form>
 </div>{% endblock %}

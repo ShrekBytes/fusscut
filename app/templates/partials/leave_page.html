@@ -1,0 +1,18 @@
+{% load portal %}<div class="wrap lvpage">
+<header class="vh rc-vh">{% if v.theirs %}<div class="tt lvwho-h">{% av v.person %}<h1>{{ v.person.name }}<span class="h1d">Leave in {{ v.year }}{% if v.person.designation %} · {{ v.person.designation }}{% endif %}</span></h1></div>
+<a class="btn ghost" href="/leave/team/">Everyone's leave</a>{% else %}<h1>{% if user.is_admin %}Your leave{% else %}Leave{% endif %}</h1>
+{% if v.open %}<a class="btn" href="/leave/apply/">{% ic 'plus' 18 %}Apply for leave</a>{% endif %}{% endif %}</header>
+{% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
+{% if not v.open and not v.theirs %}<p class="rc-we lv-off">Leave requests open once a reviewer is chosen. Your balance and holidays are below.</p>{% endif %}
+
+<div class="rc-tabs lvtabs" role="group" aria-label="Show leave">{% for c in v.cards %}<button type="button" id="lvk-{{ c.key }}" class="rc-t k-{{ c.key }}" hx-get="{{ v.base }}{% if c.key != 'all' %}?k={{ c.key }}{% endif %}" hx-include="#lvcal [name=m]" hx-target="#main" hx-push-url="true" aria-pressed="{{ c.sel|yesno:'true,false' }}"><span class="rc-tn">{{ c.label }}</span><b>{{ c.n|days }}<small>{% if c.total is not None %} of {{ c.total|days }} left{% else %} taken{% endif %}</small></b>{% if c.total is not None and c.taken or c.waiting %}<span class="stk none">{% if c.total is not None and c.taken %}{{ c.taken|days }} taken{% endif %}{% if c.total is not None and c.taken and c.waiting %} · {% endif %}{% if c.waiting %}{{ c.waiting|days }} waiting{% endif %}</span>{% endif %}</button>{% endfor %}</div>
+<div class="cols lvcols">
+<div class="lvmain">
+<section class="lvreq" aria-labelledby="lvr-h"><h2 class="sh" id="lvr-h">{% if v.theirs %}Requests{% else %}Your requests{% endif %}<span>{% if v.k != "all" %}{{ v.k|capfirst }} · {% endif %}{{ v.year }}</span></h2>
+{% if v.requests %}<div class="lvr-head" aria-hidden="true"><span>Dates</span><span>Days</span><span>Status</span></div>
+<ul class="lvrows">{% for r in v.requests %}{% include "partials/leave_row.html" %}{% endfor %}</ul>
+{% else %}<p class="calm">{% if v.k == "all" %}No requests yet this year.{% else %}No {{ v.k }} leave requests this year.{% endif %}</p>{% endif %}</section>
+{% include "partials/leave_cal.html" %}</div>
+<aside class="rail lvrail">{% include "partials/leave_holidays.html" %}</aside>
+</div>
+</div>
