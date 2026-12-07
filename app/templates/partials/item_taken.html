@@ -1,2 +1,2 @@
-{% load portal %}<section class="card sntaken" aria-labelledby="snt-h"><h3 id="snt-h">Taken{% include "partials/stationery_year.html" %}</h3>
-{% if taken %}<ul class="snlist">{% for i, n in taken %}<li>{% ip i 's' %}<span>{{ i.name }}</span><b>{{ n|amount:i.unit }}</b></li>{% endfor %}</ul>{% else %}<p class="calm">Nothing taken in {{ y.year }}.</p>{% endif %}</section>
+{% load portal %}<section class="card sntaken" aria-labelledby="snt-h"><h3 id="snt-h">Taken{% if y %}{% include "partials/stationery_year.html" %}{% endif %}</h3>
+{% if taken %}<ul class="snlist">{% for i, n in taken %}<li>{% ip i 's' %}<span>{{ i.name }}</span><b>{{ n|amount:i.unit }}</b></li>{% endfor %}</ul>{% else %}<p class="calm">Nothing taken in {% firstof y.year period %}.</p>{% endif %}</section>

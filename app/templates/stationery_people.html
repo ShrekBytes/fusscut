@@ -1,4 +1,0 @@
-{% extends "stationery_base.html" %}{% load portal %}
-{% block body_in %}<section class="snreqs" aria-labelledby="snp-h"><h2 class="sh" id="snp-h">Taken{% include "partials/stationery_year.html" %}</h2>
-<div class="snh snp" aria-hidden="true"><span>Person</span><span>Items</span></div>
-<ul class="snrows">{% for p, taken in rows %}<li><a class="snr snp" href="/stationery/people/{{ p.pk }}/?year={{ y.year }}"><span class="snwho">{% av p %}<span><b>{{ p.name }}</b>{% if not p.is_active %}<small>Deactivated</small>{% endif %}</span></span><span class="snt">{% for i, n in taken %}<span>{% ip i 's' %}{{ i.name }} <b>{{ n }}</b></span>{% empty %}<span class="mu">Nothing</span>{% endfor %}</span></a></li>{% endfor %}</ul></section>{% endblock %}

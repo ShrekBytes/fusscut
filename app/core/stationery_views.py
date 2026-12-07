@@ -1,8 +1,10 @@
-"""Stationery pages: My items, Requests (the approver), To hand over (the storekeeper), Stock and People. Who may see
-what is decided in core/scope.py; every rule and change is in core/stationery.py.
+"""Stationery pages: My items, Requests (the approver), To hand over (the storekeeper), Stock and Usage. Who may
+see what is decided in core/scope.py; every rule and change is in core/stationery.py.
 
 Short forms (ask, add stock, edit an item, reject) open in the page's one dialog, loaded from their own address;
 without script the same address is a page."""
+from datetime import datetime
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponse
@@ -12,6 +14,7 @@ from django.views.decorators.http import require_POST
 from . import pictures, rules, scope, stationery
 from .htmx import form_again, go
 from .models import Item, ItemRequest
+from .stationery import Period
 from .views import is_htmx, side_ctx
 
 CHANGES_SHOWN = 8
@@ -25,7 +28,7 @@ def tabs_for(user):
     if scope.storekeeper() == user:
         out.append(("/stationery/hand-over/", "To hand over", stationery.to_hand_over(user).count()))
     if scope.may_read_stock(user):
-        out += [("/stationery/stock/", "Stock", 0), ("/stationery/people/", "People", 0)]
+        out += [("/stationery/stock/", "Stock", 0), ("/stationery/usage/", "Usage", 0)]
     return out if len(out) > 1 else []
 
 
@@ -50,6 +53,23 @@ def year_nav(v, first):
     return {"year": year, "prev": year - 1 if year > first else None, "next": year + 1 if year < now else None}
 
 
+def period_nav(GET, first):
+    """The month (or with ?year= the year) asked for, from the one `first` is in to this one; its neighbours, and the
+    same time as the other kind."""
+    today, monthly = rules.today(), "year" not in GET
+    start, now = Period.of(first, monthly), Period.of(today, monthly)
+    try:
+        asked = Period.of(datetime.strptime(GET["month"], "%Y-%m")) if monthly else Period(int(GET["year"]))
+    except (KeyError, ValueError):
+        asked = now
+    p = asked if start <= asked <= now else now
+    before = p.step(-1)
+    month = p if monthly else max(Period.of(first), min(Period(p.year, 12), Period.of(today)))
+    return {"period": p, "prev": before if p > start else None, "next": p.step(1) if p < now else None,
+            "month": month, "year": Period(p.year), "before_name": before.beside(p),
+            "name": p.beside(p) + (" so far" if p == now else "")}
+
+
 def index(request):
     """The sidebar link: where something waits on you, else My items."""
     busy = next((url for url, _, n in tabs_for(request.user) if n), None)
@@ -68,7 +88,7 @@ def mine(request):
         reqs = own.select_related("item").filter(status__in=ItemRequest.OPEN) | reqs
     return page(request, "stationery_mine.html", "mine",
                 {"items": scope.requestable_items(), "open": stationery.is_open(), "off": stationery.OFF,
-                 "requests": reqs.order_by("-created", "-pk"), "taken": stationery.taken(me, y["year"]), "y": y})
+                 "requests": reqs.order_by("-created", "-pk"), "taken": stationery.taken(me, Period(y["year"])), "y": y})
 
 
 def ask(request, pk):
@@ -101,7 +121,7 @@ def requests(request):
     rows, had = [], {}
     for r in stationery.waiting_on_approver(me):
         if r.user_id not in had:
-            had[r.user_id] = {i.pk: n for i, n in stationery.taken(r.user, year)}
+            had[r.user_id] = {i.pk: n for i, n in stationery.taken(r.user, Period(year))}
         rows.append({"r": r, "taken": had[r.user_id].get(r.item_id, 0), "short": r.quantity > r.item.stock})
     return page(request, "stationery_requests.html", "requests", {"rows": rows, "year": year})
 
@@ -266,20 +286,22 @@ def retire(request, pk):
     return redirect(f"/stationery/stock/{pk}/")
 
 
-# ---------- people ----------
+# ---------- usage ----------
 
-def people(request):
+def usage(request):
     me = request.user
     scope.require_stock(me)
-    y = year_nav(request.GET.get("year"), stationery.first_year(scope.given_requests(me)))
-    return page(request, "stationery_people.html", "people", {"rows": stationery.people(me, y["year"]), "y": y})
+    nav = period_nav(request.GET, stationery.first_day(me))
+    return page(request, "stationery_usage.html", "usage", {**nav, "u": stationery.usage(me, nav["period"])})
 
 
 def person(request, pk):
+    """What one person took in the month or year picked on Usage, as far back as Usage goes. The tab leads back to it."""
     me = request.user
     who = scope.stationery_person(me, pk)
-    given = scope.given_requests(me).filter(user=who)
-    y = year_nav(request.GET.get("year"), stationery.first_year(given))
-    handed_ = given.filter(status=ItemRequest.HANDED, closed__year=y["year"]).select_related("item", "closed_by")
-    return page(request, "stationery_person.html", "people",
-                {"who": who, "taken": stationery.taken(who, y["year"]), "given": handed_.order_by("-closed", "-pk"), "y": y})
+    given = scope.given_requests(me).filter(user=who, status=ItemRequest.HANDED)
+    nav = period_nav(request.GET, stationery.first_day(me))
+    p = nav["period"]
+    return page(request, "stationery_person.html", "usage",
+                {**nav, "who": who, "taken": stationery.taken(who, p), "tab_query": p.query,
+                 "given": given.filter(**p.within("closed")).select_related("item", "closed_by").order_by("-closed", "-pk")})

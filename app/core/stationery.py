@@ -4,12 +4,15 @@ function here checks it first, so a view can't forget.
 Stock is what is free to give or use. Every change to it goes through `_move`, which writes the StockChange with it,
 so the number always equals the sum of its register. Approving a request takes it out of stock; handing it over
 changes no stock and makes it taken."""
+from calendar import month_name as MONTHS
+from collections import Counter, defaultdict
+from dataclasses import dataclass
 from hashlib import sha256
 from io import BytesIO
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import F, Sum
+from django.db.models import F, Min, Sum
 from django.http import Http404
 from django.utils import timezone
 from PIL import Image
@@ -303,15 +306,48 @@ def hand_over(actor, req):
 
 # ---------- what was taken ----------
 
-def first_year(requests):
-    """The earliest year in which any of these was handed over, or this year."""
-    first = requests.filter(status=ItemRequest.HANDED).order_by("closed").values_list("closed", flat=True).first()
-    return rules.local(first).year if first else rules.today().year
+@dataclass(frozen=True, order=True)
+class Period:
+    """A month of a year, or with no month the whole year."""
+    year: int
+    month: int = 0
+
+    @classmethod
+    def of(cls, day, monthly=True):
+        return cls(day.year, day.month if monthly else 0)
+
+    def step(self, n):
+        if not self.month:
+            return Period(self.year + n)
+        months = self.year * 12 + self.month - 1 + n
+        return Period(months // 12, months % 12 + 1)
+
+    def within(self, field):
+        """The filter for a moment in this period."""
+        return {f"{field}__year": self.year, **({f"{field}__month": self.month} if self.month else {})}
+
+    @property
+    def query(self):
+        return f"?month={self.year}-{self.month:02d}" if self.month else f"?year={self.year}"
+
+    def __str__(self):
+        return f"{MONTHS[self.month]} {self.year}" if self.month else str(self.year)
+
+    def beside(self, other):
+        """Its name next to another period: the year only where it differs."""
+        return MONTHS[self.month] if self.month and self.year == other.year else str(self)
 
 
-def taken(person, year):
-    """What was handed over to them that year: [(item, how many)], most first. For their own page or `people`."""
-    sums = dict(ItemRequest.objects.filter(user=person, status=ItemRequest.HANDED, closed__year=year)
+def first_day(viewer):
+    """The day something was first handed over or used, or today."""
+    found = (scope.given_requests(viewer).filter(status=ItemRequest.HANDED).aggregate(m=Min("closed"))["m"],
+             scope.office_use(viewer).aggregate(m=Min("created"))["m"])
+    return min((rules.local(m).date() for m in found if m), default=rules.today())
+
+
+def taken(person, period):
+    """What was handed over to them then: [(item, how many)], most first. For their own page or `stationery_person`."""
+    sums = dict(ItemRequest.objects.filter(user=person, status=ItemRequest.HANDED, **period.within("closed"))
                 .order_by().values_list("item").annotate(n=Sum("quantity")))
     return sorted(((i, sums[i.pk]) for i in Item.objects.filter(pk__in=sums)), key=lambda t: (-t[1], t[0].name.lower()))
 
@@ -324,6 +360,47 @@ def taken_by(viewer, item, year):
                   key=lambda t: (-t[1], t[0].name))
 
 
-def people(viewer, year):
-    """Everyone and what they took that year."""
-    return [(p, taken(p, year)) for p in scope.stationery_people(viewer, year)]
+# ---------- usage ----------
+
+def _used(viewer, period):
+    """{person's pk: {item's pk: how many}}; what the office used without a request is under None."""
+    out = defaultdict(dict)
+    handed = scope.given_requests(viewer).filter(status=ItemRequest.HANDED, **period.within("closed"))
+    for who, item, n in handed.order_by().values_list("user", "item").annotate(n=Sum("quantity")):
+        out[who][item] = n
+    uses = scope.office_use(viewer).filter(**period.within("created"))
+    for item, n in uses.order_by().values_list("item").annotate(n=Sum("delta")):
+        out[None][item] = -n
+    return out
+
+
+def _totals(used):
+    out = Counter()
+    for counts in used.values():
+        out.update(counts)
+    return out
+
+
+def usage(viewer, period):
+    """Everything used in a period, by person and in total, beside the period before it. `items` has what was used in
+    either, most used first; each row's numbers are in that order. A month has only those who took something."""
+    used = _used(viewer, period)
+    now, before = _totals(used), _totals(_used(viewer, period.step(-1)))
+    items = sorted(scope.items(viewer).filter(pk__in={*now, *before}),
+                   key=lambda i: (-now[i.pk], -before[i.pk], i.name.lower()))
+    row = lambda who: [used.get(who, {}).get(i.pk, 0) for i in items]
+    people = [p for p in scope.stationery_people(viewer, period.year) if not period.month or p.pk in used]
+    return {"items": items, "people": [(p, row(p.pk)) for p in people], "office": row(None) if None in used else None,
+            "any": bool(now), "total": [(i, now[i.pk]) for i in items],
+            "graph": _graph([(i, before[i.pk], now[i.pk]) for i in items]) if before else None}
+
+
+def _graph(pairs):
+    """Columns as a share of the axis, which ends on a round number with at most five steps."""
+    top = max(max(b, n) for _, b, n in pairs)
+    step = next(s for p in range(8) for s in (10 ** p, 2 * 10 ** p, 5 * 10 ** p) if top <= 5 * s)
+    end = -(-top // step) * step
+    share = lambda n: f"{n / end * 100:.2f}"
+    return {"ticks": [(n, share(n)) for n in range(0, end + 1, step)],
+            "cols": [{"item": i, "before": b, "now": n, "before_h": share(b), "now_h": share(n), "top": share(max(b, n))}
+                     for i, b, n in pairs]}

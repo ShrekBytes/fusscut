@@ -147,6 +147,14 @@ _Avoid_: Delivered, issued, collected
 What has been handed over to a person, counted per item. Approved items not yet handed over are not taken.
 _Avoid_: Used, received
 
+**Office use**:
+Stock the storekeeper recorded with Use: used without a request, so it is nobody's in particular.
+_Avoid_: Shared, general, unassigned
+
+**Usage**:
+What was taken plus office use in a month or year, counted per item. Corrected counts are not usage.
+_Avoid_: Consumption, spending
+
 **Stock change**:
 One recorded rise or fall in an item's stock: who, when, how many and why.
 _Avoid_: Transaction, movement, adjustment

@@ -2,7 +2,7 @@
 {% block title %}Stationery · {{ brand }}{% endblock %}
 {% block main %}<div class="wrap snpage">
 <header class="vh rc-vh">{% block head %}<h1>Stationery</h1>{% endblock %}</header>
-{% if tabs %}<nav class="sntabs" aria-label="Stationery">{% for url, label, n in tabs %}<a href="{{ url }}"{% if url == tab %} aria-current="page"{% endif %}>{{ label }}{% if n %}<em>{{ n }}</em>{% endif %}</a>{% endfor %}</nav>{% endif %}
+{% if tabs %}<nav class="sntabs" aria-label="Stationery">{% for url, label, n in tabs %}<a href="{{ url }}{% if url == tab %}{{ tab_query }}{% endif %}"{% if url == tab %} aria-current="page"{% endif %}>{{ label }}{% if n %}<em>{{ n }}</em>{% endif %}</a>{% endfor %}</nav>{% endif %}
 {% block body_in %}{% endblock %}
 </div>
 <dialog class="modal" id="sdlg" aria-labelledby="sdlg-h"></dialog>{% endblock %}
