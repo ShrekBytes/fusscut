@@ -24,7 +24,7 @@
     <a class="tbw" href="/stationery/"{% if nav == 'stationery' %} aria-current="page"{% endif %} aria-label="Stationery{% if stationery_waiting %}, {{ stationery_waiting }} waiting on you{% endif %}" title="Stationery">{% ic 'stationery' 22 %}{% if stationery_waiting %}<span class="dot" aria-hidden="true"></span>{% endif %}</a>
     {% if user.is_admin %}<a class="tbw" href="/leave/team/"{% if nav == 'leave' %} aria-current="page"{% endif %} aria-label="Leave{% if leave_waiting %}, {{ leave_waiting }} waiting on you{% endif %}" title="Leave">{% ic 'leave' 22 %}{% if leave_waiting %}<span class="dot" aria-hidden="true"></span>{% endif %}</a>{% endif %}
     {% if user.is_admin %}<a class="tbw" href="/workspace/"{% if nav == 'workspace' %} aria-current="page"{% endif %} aria-label="Workspace" title="Workspace">{% ic 'sliders' 22 %}</a>{% endif %}
-    <a class="acct" href="/profile/" aria-label="Your profile">{% av user %}</a>
+    <a class="acct" href="/profile/" aria-label="Your profile">{% my_av %}</a>
   </aside>
   <div class="rsz" id="rsz" role="separator" aria-orientation="vertical" aria-label="Sidebar width" aria-controls="side" tabindex="0" title="Drag to resize. Double-click to reset."></div>
   <main id="main" tabindex="-1">{% block main %}{% endblock %}</main>
