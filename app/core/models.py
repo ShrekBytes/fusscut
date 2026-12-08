@@ -396,7 +396,7 @@ class ItemRequest(models.Model):
 
 
 class StockChange(models.Model):
-    """One rise or fall in an item's stock. Never edited or deleted: this is the register."""
+    """One rise or fall in an item's stock. This is the register: never edited, and deleted only with its item."""
     FIRST, ADD, USE, CORRECT, OUT, BACK = "first", "add", "use", "correct", "out", "back"
     KINDS = [(FIRST, "First count"), (ADD, "Added"), (USE, "Used"), (CORRECT, "Corrected"), (OUT, "Approved"),
              (BACK, "Put back")]

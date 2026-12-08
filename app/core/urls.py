@@ -58,6 +58,7 @@ urlpatterns = [
     path("stationery/stock/<int:pk>/", sv.stock),
     path("stationery/stock/<int:pk>/edit/", sv.item_form),
     path("stationery/stock/<int:pk>/retire/", sv.retire),
+    path("stationery/stock/<int:pk>/delete/", sv.delete),
     path("stationery/stock/<int:pk>/<str:how>/", sv.stock_change),
     path("stationery/usage/", sv.usage),
     path("stationery/usage/<int:pk>/", sv.person),

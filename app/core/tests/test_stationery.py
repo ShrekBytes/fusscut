@@ -66,6 +66,33 @@ class Base(TestCase):
             self.assertEqual(i.stock, sum(c.delta for c in i.changes.all()), i.name)
 
 
+class Deleting(Base):
+    def test_a_retired_item_goes_with_all_its_records_and_nothing_else(self):
+        self.given()
+        stationery.change_stock(self.keeper, self.pen, "use", 4)  # low, with history of every kind
+        stationery.reject(self.md, self.ask())
+        stationery.approve(self.md, self.ask(1))
+        stationery.cancel(self.emp, ItemRequest.objects.get(status=ItemRequest.APPROVED))
+        kept = StockChange.objects.filter(item=self.calc).count()
+        stationery.set_retired(self.keeper, self.pen, True)
+        pk = self.pen.pk
+        r = self.as_(self.keeper).post(f"/stationery/stock/{pk}/delete/")
+        self.assertRedirects(r, "/stationery/stock/?show=retired")
+        self.assertEqual(list(Item.objects.all()), [self.calc])
+        self.assertFalse(ItemRequest.objects.exists())
+        self.assertEqual(StockChange.objects.count(), kept)
+        self.assertFalse(Activity.objects.filter(kind=Activity.STATIONERY).exists())
+
+    def test_only_the_storekeeper_and_only_once_retired(self):
+        with self.assertRaises(ValidationError):
+            stationery.delete_item(self.keeper, self.pen)
+        stationery.set_retired(self.keeper, self.pen, True)
+        for who in (self.boss, self.md, self.emp):
+            with self.assertRaises(Http404):
+                stationery.delete_item(who, self.pen)
+        self.assertTrue(Item.objects.filter(pk=self.pen.pk).exists())
+
+
 class Requests(Base):
     def test_approving_lowers_stock_and_only_handing_over_makes_it_taken(self):
         r = self.ask(3)

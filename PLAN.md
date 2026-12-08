@@ -223,8 +223,9 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   storekeeper can cancel an approved one, which puts the stock back. After that it is final; things given back
   are added to stock and leave the taken count alone.
 - Statuses: waiting for approval, approved, handed over, rejected, withdrawn, cancelled.
-- Items are retired, not deleted, and can be brought back. An item with waiting or approved requests can't be
-  retired or made non-requestable until they are finished.
+- Items are retired, and can be brought back. An item with waiting or approved requests can't be retired or made
+  non-requestable until they are finished. The storekeeper can delete a retired item for good, with its stock
+  changes, requests, usage and activity; this can't be undone.
 - Both roles are needed for new requests; while either is empty or its holder is deactivated, requests are off
   and the page says so. The storekeeper can still manage stock. Open work moves to whoever holds the role now.
 - Updates: the approver when a request arrives; the person when theirs is approved, rejected or cancelled by the

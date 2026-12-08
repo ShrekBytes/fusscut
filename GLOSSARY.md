@@ -164,7 +164,7 @@ An item whose stock has fallen to the number the storekeeper set for it, or belo
 _Avoid_: Running out, reorder level
 
 **Retired**:
-An item the office no longer keeps. It leaves the lists but stays in past records, and can be brought back.
+An item the office no longer keeps. It leaves the lists but stays in past records, and can be brought back. Only a retired item can be deleted, which removes its records too.
 _Avoid_: Deleted, archived, deactivated (that is people)
 
 ## Tasks

@@ -12,7 +12,7 @@ from io import BytesIO
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import F, Min, Sum
+from django.db.models import F, Min, Q, Sum
 from django.http import Http404
 from django.utils import timezone
 from PIL import Image
@@ -197,7 +197,7 @@ def save_item(actor, item, data, picture=None):
 
 
 def set_retired(actor, item, retired):
-    """Retired items leave the lists and stay in past records. Nothing is deleted."""
+    """Retired items leave the lists and stay in past records."""
     scope.require_storekeeper(actor)
     q = Item.objects.filter(pk=item.pk)
     if retired:
@@ -205,6 +205,19 @@ def set_retired(actor, item, retired):
     if not q.update(retired=retired):
         raise ValidationError("It has open requests. Finish them before retiring it.")
     item.refresh_from_db()
+
+
+@transaction.atomic
+def delete_item(actor, item):
+    """A retired item and every record of it: stock changes, requests, what was taken and used, and the Activity
+    about them. It can't be undone. Retiring first means it has no open requests."""
+    scope.require_storekeeper(actor)
+    if not Item.objects.filter(pk=item.pk, retired=True).exists():
+        raise ValidationError("Retire it before deleting it.")
+    Activity.objects.filter(Q(item=item) | Q(item_request__item=item)).delete()
+    StockChange.objects.filter(item=item).delete()  # before the requests they point to
+    ItemRequest.objects.filter(item=item).delete()
+    item.delete()
 
 
 # ---------- requests ----------

@@ -286,6 +286,19 @@ def retire(request, pk):
     return redirect(f"/stationery/stock/{pk}/")
 
 
+@require_POST
+def delete(request, pk):
+    item = get_object_or_404(scope.items(request.user), pk=pk)
+    name = item.name
+    try:
+        stationery.delete_item(request.user, item)
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+        return redirect(f"/stationery/stock/{pk}/")
+    messages.success(request, f"{name} deleted")
+    return redirect("/stationery/stock/?show=retired")
+
+
 # ---------- usage ----------
 
 def usage(request):
