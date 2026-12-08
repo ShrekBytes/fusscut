@@ -506,9 +506,6 @@ document.addEventListener('htmx:afterSwap', ev => { if (ev.detail.target.id !== 
 /* the progress value follows the slider; the change is saved when you let go */
 document.addEventListener('input', ev => { const r = ev.target; if (r.id !== 'tp-p') return; r.style.setProperty('--v', r.value + '%'); const b = $('#tp-pv'); if (b) b.textContent = r.value + '%' });
 
-/* keep the picked day centred in the week strip on phones */
-htmx.onLoad(el => { const d = el.querySelector?.('.strip .days') || (el.matches?.('.strip .days') && el); const b = d && d.querySelector('[aria-pressed=true]');
-  if (b && d.scrollWidth > d.clientWidth) d.scrollLeft = b.offsetLeft - d.offsetLeft - (d.clientWidth - b.offsetWidth) / 2 });
 /* autofocus puts the cursor at the end, never selects the text */
 htmx.onLoad(el => { const f = el.querySelector?.('[autofocus]'); if (f && f.setSelectionRange && f.value) try { f.setSelectionRange(f.value.length, f.value.length) } catch { /* email fields have no caret API */ } });
 /* profile photo and office logo: picking a file uploads it */

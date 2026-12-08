@@ -252,8 +252,9 @@ A calm, almost monochrome office palette: ink on white, with soft muted hues tha
 - Lists of days (Attendance, a task's Time logged, Team log search) use the small date tile with no weekday dot, and a weekend row stays white; only its tile goes grey.
 - Day pages share one navigation pattern: a date tile beside the page title, a seven-day week strip (starting on the office's first day of the week, its weekend days marked Weekend), and a month calendar in the right rail.
 - Two columns on desktop: the work column and a right rail of side cards. Below 1100 px the rail drops beneath; below 760 px it is the phone layout.
-- The week strip always fits the full week, on phones too, with no sideways scrolling. Person chips on phones scroll sideways in one row and never wrap.
+- The week strip always fits the full week, on phones too, with no sideways scrolling: there each day is stacked as weekday, date and a short time (6:55, or Off on weekends and holidays). Person chips on phones scroll sideways in one row and never wrap.
 - On phones, lists use the compact Overview-style row instead of label and value tables.
+- On phones, tabs and small text actions keep their size but take a tap about 44 px tall. A table or graph that scrolls sideways fades at its right edge while there is more. Classic's filled cells are pills there, since phones have no cells.
 - Every page is checked at 1440, 1100, 900 and 390 px wide, measured against an existing page rather than by eye.
 
 **The One Pattern Rule.** If a pattern changes on one page, it changes on every page that has it.

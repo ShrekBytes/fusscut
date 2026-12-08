@@ -6,6 +6,6 @@
   <div class="fbtns"><button class="btn sm">Save</button><a class="btn ghost sm" href="?" hx-get="/profile/{{ p.pk }}/{{ r.f }}/" hx-target="closest .prop" hx-swap="outerHTML" data-act="cancel">Cancel</a></div></div>
 </form>{% else %}<div class="prop">
   <span class="pf-l">{{ r.label }}</span>
-  <span class="pf-v">{% if r.shown %}{{ r.shown }}{% else %}<span class="none">Not added</span>{% endif %}</span>
+  <span class="pf-v">{% if r.shown and r.f == 'email' %}{{ r.shown|atbreak }}{% elif r.shown %}{{ r.shown }}{% else %}<span class="none">Not added</span>{% endif %}</span>
   {% if r.f in can %}<a class="ib" href="?edit={{ r.f }}" hx-get="/profile/{{ p.pk }}/{{ r.f }}/?edit=1" hx-target="closest .prop" hx-swap="outerHTML" aria-label="Edit {{ r.label|lower }}" title="Edit"{% if refocus %} autofocus{% endif %}>{% ic 'pen' 18 %}</a>{% endif %}
 </div>{% endif %}

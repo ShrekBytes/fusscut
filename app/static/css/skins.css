@@ -4,7 +4,7 @@
 
 /* ============ The picker on the profile ============ */
 .skins{display:flex;gap:var(--s-md);padding:var(--s-xs) 0}
-.skins label{position:relative;display:grid;gap:var(--s-sm);flex:0 1 150px;min-width:96px;padding:var(--s-sm) var(--s-sm) 10px;border:1px solid var(--rule);border-radius:var(--r-control);background:var(--paper);font-size:var(--t-ui);font-weight:500;text-align:center;cursor:pointer}
+.skins label{position:relative;display:grid;gap:var(--s-sm);flex:0 1 150px;min-width:0;padding:var(--s-sm) var(--s-sm) 10px;border:1px solid var(--rule);border-radius:var(--r-control);background:var(--paper);font-size:var(--t-ui);font-weight:500;text-align:center;cursor:pointer}
 .skins label:not(:has(:checked)):hover{border-color:var(--hover-edge);background:var(--hover-tint)}
 .skins label:has(:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-wash);font-weight:600}
 .skins label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
@@ -147,12 +147,6 @@
   .qtask :is(select,.ddb){border-color:var(--rule);background-color:var(--paper)}
   @media(min-width:1001px) and (max-width:1200px){.tdesk{display:none}.tmob{display:block}}  /* beside the sidebar the table has no room for titles */
   .ctog{margin-left:0}
-  @media(max-width:1100px){  /* People: the email and actions under the name */
-    .ptab td:first-child{padding-left:0}
-    .ptab td:nth-child(2){margin-left:46px}
-    .wspace .ptab td.wa{margin-left:38px}
-    .wspace .ptab td.wa:has(.you){margin-left:46px}
-  }
   .tx p{font-weight:400}
   .tm b{font-size:var(--t-body)}
 
@@ -237,9 +231,9 @@
   .vh .btn:not(.ghost){border-color:var(--sun);background:var(--sun);color:var(--sun-ink)}
   .vh .btn:not(.ghost):not(:disabled):hover{border-color:#fff;background:color-mix(in oklch,var(--sun) 70%,#fff)}
   /* on the band only the main action is filled */
-  .wrap>.vh :is(.btn.ghost,.ib.bd,.dtile){border:0;background:rgb(255 255 255/.12);color:#fff}
+  .wrap>.vh:first-child :is(.btn.ghost,.ib.bd,.dtile){border:0;background:rgb(255 255 255/.12);color:#fff}
   .wrap>.vh .dtile span{color:inherit}
-  .wrap>.vh :is(.btn.ghost,.ib.bd):not(:disabled):hover{background:rgb(255 255 255/.22);color:#fff}
+  .wrap>.vh:first-child :is(.btn.ghost,.ib.bd):not(:disabled):hover{background:rgb(255 255 255/.22);color:#fff}
   .wrap>.vh .due.late{color:#fff;font-weight:600}
   .ib{color:var(--accent-deep)}
 
@@ -276,8 +270,8 @@
   .snpane{gap:20px}
   .ip:not(.tint){background:var(--sub)}
   .ptab th,.lvtab th{border-bottom:0;background:var(--sub);font-weight:600}
-  .ptab :is(td,th):first-child,.lvtab :is(td,th):first-child{padding-left:var(--s-md)}
-  .lvtab :is(td,th):last-child{padding-right:var(--s-md)}
+  @media(min-width:1101px){.ptab :is(td,th):first-child{padding-left:var(--s-md)}}
+  @media(min-width:761px){.lvtab :is(td,th):is(:first-child,:last-child){padding-inline:var(--s-md)}}
   .rc-tl .track{background:var(--sub)}
   .lvday.pad{background:none}
 
@@ -314,12 +308,12 @@
   .strip .ib{border:0}
   .sd::before{display:none}
   .sd span{padding-left:0}
-  .sd b{font-size:var(--t-body)}
+  @media(min-width:761px){.sd b{font-size:var(--t-body)}}
   .sd:disabled{opacity:1;background:color-mix(in srgb,var(--paper) 45%,transparent);color:var(--muted-ink)}
   .sd.we{background:color-mix(in srgb,var(--paper) 25%,transparent)}
   .sd.td:not([aria-pressed=true]){box-shadow:inset 0 0 0 2px var(--accent)}
   .sd[aria-pressed=true]{background:var(--accent);color:#fff;box-shadow:none}
-  .sd[aria-pressed=true] span{color:#fff}
+  .sd[aria-pressed=true] span,.sd[aria-pressed=true] span::first-line{color:#fff}
   .ptabs :is(a,button,label){border-color:transparent}
   .ptabs :is(a[aria-current=page],button[aria-pressed=true],label:has(:checked)){border-color:var(--accent);background:var(--accent);color:#fff}
   .ptabs :is(a[aria-current=page],button[aria-pressed=true],label:has(:checked)) small{color:#fff}
@@ -377,6 +371,7 @@
     .side .tbw,.side .tbw[aria-current=page]{color:#fff}
     .side .tbw:is(:hover,[aria-current=page]){background:rgb(255 255 255/.2);color:#fff}
     .side .tbw .dot{background:#ffe08a}
+    .acct .av.own{color:#fff;box-shadow:inset 0 0 0 1.5px}
     .tabs a[aria-current=page]{border-radius:0;color:var(--accent-deep);box-shadow:inset 0 2px var(--accent)}
   }
   .vh .btn:not(.ghost){border-color:#fff;background:#fff;color:var(--accent-deep);font-weight:600}
@@ -461,11 +456,16 @@
   .al-tot{background:var(--cell)}
 
   /* a filled cell means look here: late, absent, blocked, overdue, due soon */
-  .tk-row>.tk-st:has(.blocked),.tk-row>.tk-d:has(.late),.rc-row>.rc-s:has(.abs),.al-row>.al-rest:has(.absent){background:var(--blocked-wash)}
-  .tk-row>.tk-d:has(.soon),.rc-row>.rc-s:has(.lt),.al-row>.al-v:has(.late){background:var(--warm-wash)}
-  .rc-row>.rc-s:has(.leave),.al-row>.al-rest:has(.leave){background:var(--absent-wash)}
-  .al-row>.al-rest:has(.weekend,.holiday){background:var(--weekend-paper)}
-  :is(.rc-s,.al-rest,.al-v) .pill{padding:0;background:none}
+  .tk-row>.tk-st:has(.blocked),.tk-row>.tk-d:has(.late){background:var(--blocked-wash)}
+  .tk-row>.tk-d:has(.soon){background:var(--warm-wash)}
+  @media(min-width:761px){  /* phones have no cells to fill: the pill is the mark there */
+    .rc-row>.rc-s:has(.abs),.al-row>.al-rest:has(.absent){background:var(--blocked-wash)}
+    .rc-row>.rc-s:has(.lt),.al-row>.al-v:has(.late){background:var(--warm-wash)}
+    .rc-row>.rc-s:has(.leave),.al-row>.al-rest:has(.leave){background:var(--absent-wash)}
+    .al-row>.al-rest:has(.weekend,.holiday){background:var(--weekend-paper)}
+    :is(.rc-s,.al-rest,.al-v) .pill{padding:0;background:none}
+  }
+  @media(max-width:760px){.al-row:not(.sum),.al-head:not(.sum){grid-template-columns:52px minmax(0,1fr) minmax(0,1fr) 64px}}  /* the date is written out */
   .n .pill{padding-inline:8px}
 
   /* counts: one strip of cells, the picked one outlined like a selected cell */
@@ -494,7 +494,8 @@
   .strip{gap:0}
   .strip .days{gap:0}
   .strip .ib{width:36px;border-color:var(--rule);border-radius:0}
-  .sd{gap:1px;margin-left:-1px;padding:8px 12px;border-color:var(--rule);border-radius:0}
+  @media(min-width:761px){.sd{padding:8px 12px}}
+  .sd{gap:1px;margin-left:-1px;border-color:var(--rule);border-radius:0}
   .strip .ib:last-child{margin-left:-1px}
   .sd::before{display:none}
   .sd span{padding:0}

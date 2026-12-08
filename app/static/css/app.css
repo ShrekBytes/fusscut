@@ -341,11 +341,16 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .big{text-align:right;line-height:1}  /* the day's total */
 .big b{display:block;color:var(--ink);font:600 var(--t-display)/1 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .big span{display:block;margin-top:6px;color:var(--muted-ink);font-size:var(--t-label)}
+.big :is(i,em){font-style:normal}
 .calm{margin:0 0 18px;color:var(--muted-ink);font-size:var(--t-ui)}
 @media(max-width:760px){
   .vh h1{font-size:var(--t-headline-s)}
-  .big{text-align:left}
   .big b{font-size:var(--t-headline)}
+  .vh:has(.hd>.big){flex-wrap:nowrap;gap:var(--s-md)}  /* the day's total stays beside the date */
+  .vh>.hd:has(>.big){flex:none}
+  .big span{line-height:1.25}
+  .big i{display:none}
+  .big em{display:block}
 }
 
 /* date tile beside the title */
@@ -381,14 +386,16 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .sd.we{background:var(--weekend-paper);border-color:var(--weekend-line);cursor:default}
 .sd.we span{color:var(--ink-weekend)}
 .sd.we b{color:var(--ink-weekend);font-size:var(--t-label);font-weight:500}
-/* phones: bigger day cards that scroll sideways, as on the prototype (the selected day is scrolled into view by app.js) */
+/* phones: the whole week in one row, each day stacked: weekday, date, then its time short (6:55, or Off) */
 @media(max-width:760px){
-  .strip>.ib{display:none}
-  .strip .days{grid-auto-columns:78px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
-  .strip .days::-webkit-scrollbar{display:none}
-  .sd{scroll-snap-align:start;padding:7px 9px 8px}
-  .sd::before{left:9px;top:12px}
-  .sd b{font-size:var(--t-ui)}
+  .strip>.ib,.sd::before{display:none}
+  .strip .days{gap:4px}
+  .sd{justify-items:center;gap:1px;padding:6px 0 7px;text-align:center}
+  .sd span{width:min-content;padding:0;color:var(--ink);font-size:var(--t-body);font-weight:600;line-height:1.3;white-space:normal}
+  .sd span::first-line{color:var(--muted-ink);font-size:var(--t-small);font-weight:400}
+  .sd:disabled span,.sd:disabled span::first-line{color:inherit}
+  .sd b,.sd.we b{font-size:0}
+  .sd b::after{content:attr(data-s);content:attr(data-s)/"";font-size:var(--t-small);font-weight:500}  /* screen readers keep the full time */
 }
 
 /* ============ Person picker (Team log) ============ */
@@ -497,6 +504,8 @@ a.rc-row:hover{background:var(--hover-tint)}
   .rc-row{grid-template-columns:minmax(0,1fr) auto 18px;grid-template-areas:"p s c" "tl tl tl" "h h h";gap:10px var(--s-md);padding:12px 14px}
   .rc-p{grid-area:p}.rc-s{grid-area:s}.rc-tl{grid-area:tl}.rc-h{grid-area:h;display:flex;gap:var(--s-sm);align-items:baseline}.rc-row .chev{grid-area:c}
   .rc-s .io{justify-content:end;text-align:right}
+  .io b:last-child,.io b:has(+em:empty){grid-column:1/-1}  /* in and out end on one line, late or not */
+  .io em:empty{display:none}
 }
 /* Updates and Activity, in the rail */
 /* Open tasks and Updates side by side under the roll call, as in the prototype */
@@ -747,7 +756,7 @@ a.chip:hover{background:color-mix(in oklch,var(--tc0) 20%,#fff)}
 .qerr:empty{display:none}
 @media(max-width:760px){
   .qa{grid-template-columns:1fr;gap:10px;margin:var(--s-md) 10px var(--s-xs) var(--tl-indent)}
-  .qtm{grid-template-columns:1fr;max-width:20em}
+  .qtm{grid-template-columns:1fr}
   .qb .btn{flex:1}
   .qerr{grid-column:1}
 }
@@ -889,7 +898,7 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
   .ptab td:nth-child(4){display:none}
   .ptab td:nth-child(1){grid-column:1;grid-row:1}
   .ptab td:nth-child(3){grid-column:2;grid-row:1;text-align:right}
-  .ptab td:nth-child(2){grid-column:1/-1;grid-row:2;margin-left:38px;font-size:var(--t-ui)}  /* the email under the name */
+  .ptab td:nth-child(2){grid-column:1/-1;grid-row:2;margin-left:46px;font-size:var(--t-ui)}  /* the email under the name */
 }
 
 /* settings forms: label above field, as on sign-in */
@@ -956,7 +965,7 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
   .wcard{padding:var(--s-lg)}
   .srow{grid-template-columns:minmax(0,1fr);gap:var(--s-sm)}
 }
-@media(max-width:1100px){.wspace .ptab td.wa{grid-column:1/-1;text-align:left;margin-left:38px}}
+@media(max-width:1100px){.wspace .ptab td.wa{grid-column:1/-1;text-align:left;margin-left:38px}.wspace .ptab td.wa:has(.you){margin-left:46px}}  /* a link's own padding makes up the rest */
 
 /* one-column form pages: add a person, a person's page, temporary password */
 .fpage{max-width:560px;margin:0}
@@ -1055,7 +1064,8 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 .pf-in .fbtns{margin-top:var(--s-xs)}
 .pf-in .ferr{margin:0}
 @media(max-width:760px){
-  .prop{grid-template-columns:96px minmax(0,1fr) 38px;gap:10px;min-height:46px}
+  .prop{grid-template-columns:84px minmax(0,1fr) 38px;gap:10px;min-height:46px}
+  .prop>.pf-v:last-child{grid-column:2/-1}  /* no pencil: the value has its room */
   .prop.ed{grid-template-columns:1fr}
   .prop.ed .pf-l{padding-top:0}
   .pf-in{grid-column:1}
@@ -1289,7 +1299,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
 @media(max-width:760px){
   .tp-title{font-size:var(--t-headline-s)}
   .tg{grid-template-columns:1fr;gap:var(--s-sm)}
-  .tg-e{grid-template-columns:1fr auto}
+  .tg-es{gap:14px}
+  .tg-e{grid-template-columns:1fr auto;gap:2px 14px}  /* the work stays with its own time */
   .tg-e .x{grid-column:1/-1;grid-row:2}
 }
 
@@ -1476,6 +1487,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(
 .lrkey b{color:var(--ink);text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:760px){
   .lrhead h1{font-size:var(--t-headline-s)}
+  .lrfacts div{grid-template-columns:88px minmax(0,1fr)}
+  .lrfacts .pill{white-space:normal}  /* on the narrowest phones */
   .lrdays .lvrows{max-height:none}
   .lrdays :is(.lvr,.lvr-head){grid-template-columns:minmax(0,1fr) auto}
   .lrdays .lvr-head{display:none}
@@ -1539,7 +1552,7 @@ a.lvm:hover{box-shadow:inset 0 0 0 1px var(--c)}
   .lvmonth a>span:not(.pill){color:var(--muted-ink);font-size:var(--t-label);font-variant-numeric:tabular-nums}
   .lvmonth .pill{grid-column:2;grid-row:1 / span 2;align-self:center}
   .lvb-head{display:none}
-  .lvbr{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}  /* three across, as Attendance's summary */
+  .lvbr{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;padding-bottom:24px}  /* three across, as Attendance's summary */
   .lvbr .rc-p{grid-area:auto;grid-column:1/-1}  /* the name first, not the roll call's named area */
   .lvbr .n{text-align:left}
   .lvbr .n .lvb-bar{right:auto;left:0}
@@ -1576,7 +1589,7 @@ a.lvm:hover{box-shadow:inset 0 0 0 1px var(--c)}
 .lvdef-c label span{font-size:var(--t-ui);font-weight:500}
 .lvdef-c input{width:5.5em;min-height:34px;padding:var(--s-xs) var(--s-sm);font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:1100px){.wpair.two{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:760px){.srow.lvdef{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.srow.lvdef{grid-template-columns:minmax(0,1fr)}.lvdef-c{flex-wrap:nowrap}.lvdef-c label{flex:1;min-width:0}.lvdef-c input{width:100%}}
 #leave .wsave{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--s-sm) var(--s-lg)}
 @media(max-width:760px){
   .srow.lvrev{grid-template-columns:minmax(0,1fr)}
@@ -1612,6 +1625,14 @@ a.lvm:hover{box-shadow:inset 0 0 0 1px var(--c)}
 .sntabs em,.snf em{color:var(--muted-ink);font-size:var(--t-label);font-style:normal;font-variant-numeric:tabular-nums}
 .sntabs [aria-current] em{color:var(--accent)}
 @media(max-width:760px){.sntabs{gap:var(--s-lg);margin-inline:calc(-1 * var(--page-side));padding-inline:var(--page-side);overflow-x:auto;scrollbar-width:none}.sntabs a{font-size:var(--t-ui)}}
+/* phones: small words keep their look but take a full-size tap */
+@media(max-width:760px){
+  :is(.ftabs button,.ftabs .lnk,.sna .lnk,.apg .lnk,.snf a,.gapb){position:relative}
+  :is(.ftabs button,.ftabs .lnk,.sna .lnk,.apg .lnk,.snf a,.gapb)::after{content:"";position:absolute;inset:50% -6px auto;height:44px;translate:0 -50%}
+  .sntabs{margin-top:-14px}
+  .sntabs a{padding-top:17px!important}  /* the row scrolls sideways, so the room is the tab's own */
+  .apg .ib.bd{width:38px;height:38px}
+}
 
 /* rows: one grid per list, its heading on the same columns */
 .snrows{margin:0;padding:0;list-style:none}
@@ -1783,7 +1804,17 @@ a.snr:hover{background:var(--hover-tint)}
 .sng li:is(:hover,:focus) .sngt{visibility:visible}
 .sng li:first-child .sngt{left:0;transform:translateY(-100%)}
 .sng li:last-child:not(:first-child) .sngt{right:0;left:auto;transform:translateY(-100%)}
-@media(max-width:760px){.snuse tr>:first-child{min-width:150px;max-width:170px;padding-left:0}.snuse .snwho{gap:var(--s-sm)}.snpage .sngh .sh{flex-basis:100%}}
+@media(max-width:760px){
+  .snuse :is(th,td){min-width:70px;padding-inline:4px}
+  .snuse tr>:first-child{min-width:112px;max-width:124px;padding-left:0}
+  .snuse .snwho{gap:var(--s-sm)}
+  .snuse .snwho .av{width:28px;height:28px;font-size:var(--t-initials)}
+  .snpage .sngh .sh{flex-basis:100%}
+}
+/* the edge fades while there is more to the right (no fade where scroll timelines are missing, or when it all fits) */
+@property --more{syntax:"<length>";inherits:false;initial-value:0px}
+@keyframes more{from,90%{--more:36px}to{--more:0px}}
+@supports(animation-timeline:scroll()){.snuse,.sngs{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--more)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--more)),transparent);animation:more linear both;animation-timeline:scroll(self inline)}}
 
 /* ============ Dropdowns ============ */
 /* the app's list over a select, with a mouse on a wide screen; phones and touch keep the browser's own */
