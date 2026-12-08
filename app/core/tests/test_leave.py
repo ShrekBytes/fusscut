@@ -882,6 +882,17 @@ class Files(Base):
         self.assertEqual(r["X-Content-Type-Options"], "nosniff")
         self.assertEqual(b"".join(self.client.get(f"/leave/files/{pdf.pk}/")), PDF)
 
+    def test_big_pictures_are_shrunk_and_small_ones_keep_their_size(self):
+        from io import BytesIO
+        from PIL import Image
+        for fmt, mode, size, kept in (("JPEG", "RGB", (3000, 4000), (1500, 2000)), ("WEBP", "RGBA", (4000, 3000), (2000, 1500)),
+                                      ("PNG", "P", (4000, 1000), (2000, 500)), ("PNG", "RGBA", (800, 600), (800, 600))):
+            with self.subTest(fmt=fmt, size=size):
+                out = BytesIO()
+                Image.new(mode, size).save(out, fmt)
+                [(_, _, data)] = leave.read_files([upload("page." + fmt.lower(), out.getvalue())])
+                self.assertEqual(Image.open(BytesIO(data)).size, kept)
+
     def test_wrong_types_big_files_and_a_sixth_file_are_refused_with_a_reason(self):
         for files, why in (
                 ([upload("notes.txt", b"hello")], "notes.txt isn't a PDF, JPG, PNG or WebP file."),

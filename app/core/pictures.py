@@ -8,6 +8,7 @@ from PIL import Image, ImageOps
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_PIXELS = 40_000_000  # refuse anything bigger before decoding it
+FILE_SIDE = 2000  # the longer side of a picture sent as a file: a photographed page stays readable
 
 
 def _open(f, error):
@@ -31,12 +32,13 @@ def load(f, error):
 
 
 def reencode(f, error):
-    """A picture sent as a file (a leave request's) at full size, with only its pixels kept: (bytes, content type,
-    extension). PNGs stay PNG (screenshots, transparency); JPEG and WebP become JPEG."""
+    """A picture sent as a file (a leave request's), shrunk to FILE_SIDE if larger, with only its pixels kept:
+    (bytes, content type, extension). PNGs stay PNG (screenshots, transparency); JPEG and WebP become JPEG."""
     im, fmt = _open(f, error)
     out = BytesIO()
     if fmt == "PNG":
         im = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
+        im.thumbnail((FILE_SIDE, FILE_SIDE), Image.Resampling.LANCZOS)
         im.info = {}
         im.save(out, "PNG", optimize=True)
         return out.getvalue(), "image/png", ".png"
@@ -45,8 +47,9 @@ def reencode(f, error):
         flat.paste(im, mask=im.getchannel("A"))
         im = flat
     im = im.convert("RGB")
+    im.thumbnail((FILE_SIDE, FILE_SIDE), Image.Resampling.LANCZOS)
     im.info = {}
-    im.save(out, "JPEG", quality=88)
+    im.save(out, "JPEG", quality=88, optimize=True)
     return out.getvalue(), "image/jpeg", ".jpg"
 
 

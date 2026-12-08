@@ -194,7 +194,7 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   is rejected, approved or cancelled, and the other approvers when one of them settles it. A change of allowance,
   their own or the default days, reaches the person too.
 - Files: PDF, JPG, PNG or WebP, up to 5 MB each. Images are re-encoded by the server (removing camera and
-  location data). Only the person, the reviewer and the approvers that request went to can open them, through
+  location data) and shrunk to at most 2000 px on the longer side; PDFs are kept as sent. Only the person, the reviewer and the approvers that request went to can open them, through
   a checked page, never a public link. Kept with the request and included in backups.
 - Attendance: a full day of approved leave shows "On leave": nobody expects office time, it is never absent and
   it never counts toward the 1-3 working day lock. Work logged on it anyway is kept and the day still shows
