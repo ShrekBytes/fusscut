@@ -11,6 +11,7 @@ from pathlib import PurePath
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Max, Min
 from django.http import Http404
 from django.utils import timezone
 
@@ -476,6 +477,24 @@ def everyones_days(viewer, first, last):
                                     request__status__in=LeaveRequest.HOLDS)
             .select_related("request__user").order_by("day", "request__user__name"))
     return [d for d in days if d.request.user.is_active or d.day <= rules.today()]
+
+
+def years(viewer):
+    """The years the admins' Leave page has something to say about, newest first: from the first with leave held to
+    this one, or to a later one someone already has leave in."""
+    held = scope.leave_requests(viewer).filter(status__in=LeaveRequest.HOLDS).aggregate(a=Min("days__day"), z=Max("days__day"))
+    ys = [rules.today().year, *(d.year for d in held.values() if d)]
+    return list(range(max(ys), min(ys) - 1, -1))
+
+
+def granted(viewer, year):
+    """Each approved request with days in `year`, by date, as (request, those days)."""
+    days = (LeaveDay.objects.filter(request__in=scope.leave_requests(viewer), request__status=LeaveRequest.APPROVED, day__year=year)
+            .select_related("request__user", "request__decided_by").order_by("day", "request__user__name", "request"))
+    out = {}
+    for d in days:
+        out.setdefault(d.request_id, (d.request, []))[1].append(d)
+    return list(out.values())
 
 
 def also_on_leave(viewer, req, first, last):

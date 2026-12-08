@@ -131,12 +131,17 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   with the calendar, a week from today unless changed); Enter creates it.
 - Team log: any person's day, read-only, with comments. The person picker shows names and designations.
 - Tasks and Attendance.
-- Export to Excel, an icon button on Attendance (admins) and on stationery Usage (the storekeeper too): pick a month
-  or a year and which one, starting from the one shown. Files have the pages' numbers. Not recorded in Activity.
+- Export to Excel, an icon button on Attendance, the admins' Leave page, Team log and Tasks (admins) and on stationery
+  Usage (the storekeeper too). Files have the pages' numbers. Not recorded in Activity. Attendance and Usage: pick a
+  month or a year and which one, starting from the one shown.
   - Attendance, everyone: a month has a summary with a graph, a register (people by days) and the daily detail; a
     year has the summary and each month's late, leave and absent days. One person: a month to print and sign, or a
     year month by month. Nobody's joining date is kept, so a year starts with the first month a person did something.
   - Usage: by person and item beside the period before, each item by month (a year), and every hand-over and office use.
+  - Leave: pick a year. Everyone's balances, and each approved request with its days that year and who approved it.
+    Never reasons, reject reasons or files: not every admin may read them.
+  - Work log: the month of the day shown, that person's or everyone's entries, without comments and day notes.
+  - Tasks: what the page shows, at once and with no dialog. The file says which filters were on.
   - One look, the Classic skin's green. A graph or colour only where it answers a question; lists have none.
 - An admin who logs work also has My day and My tasks.
 

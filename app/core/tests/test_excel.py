@@ -3,6 +3,7 @@ library, so the tests need no second spreadsheet package."""
 import re
 import zipfile
 from datetime import date, datetime, time
+from html import unescape
 from io import BytesIO
 from unittest import mock
 from xml.etree import ElementTree as ET
@@ -11,12 +12,15 @@ from django.test import TestCase
 from django.utils import timezone
 
 from core import attendance, excel, rules, stationery
-from core.models import Attendance, Holiday, ItemRequest, LeaveDay, LeaveRequest, StockChange, User, Workspace
+from core.models import (Allowance, Attendance, DayNote, Entry, EntryComment, Holiday, ItemRequest, LeaveDay, LeaveRequest,
+                         StockChange, Task, TaskComment, User, Workspace)
+from core.models import LeaveFile as LeaveAttachment
 from core.stationery import Period
 from core.tests.office import set_up_office
 
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 ATT, USE = "/export/attendance.xlsx", "/export/stationery.xlsx"
+LEAVE, LOG, TASKS = "/export/leave.xlsx", "/export/work-log.xlsx", "/export/tasks.xlsx"
 
 
 def D(n, m=3):
@@ -96,6 +100,22 @@ class Who(Base):
         self.client.force_login(self.keeper)
         self.assertNotContains(self.client.get("/attendance/"), "/export/")
         self.assertContains(self.client.get("/stationery/usage/"), USE)
+
+    def test_leave_work_log_and_tasks_are_only_for_admins(self):
+        pages = {LEAVE: "/leave/team/", LOG: f"/team-log/{self.emp.pk}/2026-03-31/", TASKS: "/tasks/"}
+        for url, page in pages.items():
+            self.client.force_login(self.md)
+            self.assertEqual(self.client.get(url, {"p": "all"}).status_code, 200)
+            self.assertContains(self.client.get(page), url)
+            for who in (self.emp, self.keeper):
+                self.client.force_login(who)
+                with self.subTest(url=url, who=who.name):
+                    for q in ({}, {"p": "all"}, {"p": who.pk, "month": "2026-03"}, {"f": who.pk, "s": "all"}, {"year": "2026"}):
+                        self.assertEqual(self.client.get(url, q).status_code, 404)
+                    for own in ("/my-day/", "/my-tasks/", "/leave/"):
+                        self.assertNotContains(self.client.get(own, follow=True), "/export/")
+            self.client.logout()
+            self.assertEqual(self.client.get(url).status_code, 302)
 
 
 class AttendanceFile(Base):
@@ -217,6 +237,148 @@ class UsageFile(Base):
         self.assertEqual(self.totals(sheets), {"Pen": 9, "A4 paper (ream)": 1})
 
 
+class LeaveFile(Base):
+    def setUp(self):
+        super().setUp()
+        Allowance.objects.create(user=self.emp, year=2026, casual=10, annual=14, sick=7)
+        self.ask(self.emp, "casual", "approved", (D(3), "full"), (D(4), "first"))
+        self.ask(self.emp, "casual", "approval", (D(12), "full"))
+        self.ask(self.emp, "sick", "rejected", (D(16), "full"), reject_reason="Private refusal")
+        self.ask(self.emp, "annual", "cancelled", (D(17), "full"))
+        self.ask(self.gone, "other", "approved", (date(2025, 12, 31), "full"), (D(1, 1), "full"), other_what="=1+1")
+
+    def ask(self, who, kind, status, *days, **k):
+        r = LeaveRequest.objects.create(user=who, kind=kind, reason="Private reason", status=status, decided_by=self.md, **k)
+        LeaveDay.objects.bulk_create(LeaveDay(request=r, day=d, part=p) for d, p in days)
+        LeaveAttachment.objects.create(request=r, name="private-scan.pdf", content_type="application/pdf", size=1, data=b"x")
+
+    def test_balances_are_the_leave_pages(self):
+        r, sheets, _ = self.get(LEAVE, year="2026")
+        self.assertIn("leave-2026.xlsx", r["Content-Disposition"])
+        self.assertEqual(list(sheets), ["Balances", "Leave taken"])
+        mine = next(x for x in sheets["Balances"].values() if x.get("A") == "Farhan Ali")
+        self.assertEqual([mine[c] for c in "CDEF"], [10, 1.5, 1, 7.5])  # casual: allowance, taken, waiting, left
+        page = self.client.get("/leave/team/").context["v"].balances
+        self.assertEqual({p["person"].name for p in page}, {"Farhan Ali", "Tanvir Ahmed", self.gone.name})
+        for p in page:
+            want = [n for b in p["kinds"] for n in (b.total, b.taken, b.waiting, b.left)] + [p["other"].taken, p["other"].waiting]
+            with self.subTest(p["person"].name):
+                got = next(x for x in sheets["Balances"].values() if x.get("A") == p["person"].name)
+                self.assertEqual([got[c] for c in "CDEFGHIJKLMNOP"], [float(n) for n in want])
+
+    def test_leave_taken_is_each_approved_request_with_its_days_that_year(self):
+        taken = lambda sheets: [[x[c] for c in "ABEF"] for k, x in sheets["Leave taken"].items() if k > 4]
+        self.assertEqual(taken(self.get(LEAVE, year="2026")[1]),
+                         [[self.gone.name, "Other leave: =1+1", 1, "Kamal Uddin"], ["Farhan Ali", "Casual leave", 1.5, "Kamal Uddin"]])
+        self.assertEqual(taken(self.get(LEAVE, year="2025")[1]), [[self.gone.name, "Other leave: =1+1", 1, "Kamal Uddin"]])
+
+    def test_the_years_there_is_leave_in_next_year_too(self):
+        options = lambda: re.findall(r'<option value="(\d+)"( selected)?', self.client.get("/leave/team/").content.decode())
+        self.assertEqual(options(), [("2026", " selected"), ("2025", "")])
+        self.ask(self.emp, "annual", "approved", (D(4, 1).replace(year=2027), "full"))
+        self.assertEqual(options(), [("2027", ""), ("2026", " selected"), ("2025", "")])
+        for year in ("2019", "2030", "x", "", "²"):
+            self.assertIn("leave-2026.xlsx", self.get(LEAVE, year=year)[0]["Content-Disposition"])
+
+    def test_nothing_private_is_in_it_and_typed_text_stays_text(self):
+        User.objects.filter(pk=self.emp.pk).update(name='=HYPERLINK("http://x.example")', designation="http://x.example")
+        User.objects.filter(pk=self.md.pk).update(name="=1+1")  # who approved it
+        for year in (2025, 2026):
+            _, _, parts = self.get(LEAVE, year=year)
+            self.assertNotIn("rivate", str(parts))
+            for name in ("xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"):
+                self.assertNotIn("<f>", parts[name])
+                self.assertNotIn("<hyperlink", parts[name])
+
+
+class WorkLogFile(Base):
+    def setUp(self):
+        super().setUp()
+        self.task = Task.objects.create(title="@Catalogue", assignee=self.emp, created_by=self.md, due=D(30))
+        log = lambda who, d, start, text, **k: Entry.objects.create(user=who, day=d, start=start, end=start + 90, text=text, **k)
+        e = log(self.emp, D(2), 600, "=1+1", task=self.task)
+        log(self.emp, D(2), 540, "http://x.example")
+        log(self.gone, D(1), 540, "ক্যাটালগ")
+        log(self.emp, D(27, 2), 540, "February's")
+        log(self.emp, D(3), 540, "Taken back", deleted_at=timezone.now())
+        EntryComment.objects.create(entry=e, author=self.md, text="Private comment")
+        DayNote.objects.create(user=self.emp, day=D(2), author=self.md, text="Private day note")
+
+    def work(self, **q):
+        r, sheets, parts = self.get(LOG, **q)
+        self.assertEqual(list(sheets), ["Work log"])
+        self.assertNotIn("rivate", str(parts))
+        return r, [x for k, x in sheets["Work log"].items() if k > 4], parts
+
+    def test_everyones_month(self):
+        r, rows, parts = self.work(month="2026-03", p="all")
+        self.assertIn("work-log-2026-03.xlsx", r["Content-Disposition"])
+        self.assertEqual([(x["C"], x["G"]) for x in rows],
+                         [(self.gone.name, "ক্যাটালগ"), ("Farhan Ali", "http://x.example"), ("Farhan Ali", "=1+1")])
+        last = rows[-1]
+        self.assertEqual((last["B"], last["H"], last["I"]), ("Monday", self.task.code, "@Catalogue"))
+        self.assertEqual([round(last[c] * 1440) for c in "DEF"], [600, 690, 90])
+        self.assertIn("<autoFilter", parts["xl/worksheets/sheet1.xml"])
+        self.assertNotIn("<f>", parts["xl/worksheets/sheet1.xml"])
+        self.assertNotIn("<hyperlink", parts["xl/worksheets/sheet1.xml"])
+
+    def test_one_persons_month(self):
+        r, rows, parts = self.work(month="2026-02", p=self.emp.pk)
+        self.assertIn("work-log-2026-02-farhan-ali.xlsx", r["Content-Disposition"])
+        self.assertEqual([x["G"] for x in rows], ["February's"])
+        self.assertEqual([x["G"] for x in self.work(month="2026-03", p=self.gone.pk)[1]], ["ক্যাটালগ"])
+        for p in ("999", "x", "²", self.md.pk):  # nobody, and someone with no log
+            self.assertEqual(self.client.get(LOG, {"p": p}).status_code, 404)
+
+    def test_the_dialog_offers_the_month_of_the_day_shown(self):
+        html = self.client.get(f"/team-log/{self.emp.pk}/2026-02-27/").content.decode()
+        self.assertIn('<input type="hidden" name="month" value="2026-02">', html)
+        self.assertIn(f'<input type="radio" name="p" value="{self.emp.pk}" checked>', html)
+        self.assertIn('<input type="radio" name="p" value="all">', html)
+        # a month before the first entry is that month, empty, never another one
+        self.assertEqual(self.work(month="2025-06", p="all")[1], [])
+        self.assertIn("2025-06", self.work(month="2025-06", p="all")[0]["Content-Disposition"])
+
+
+class TasksFile(Base):
+    def setUp(self):
+        super().setUp()
+        mk = lambda title, who, status="todo", **k: Task.objects.create(title=title, assignee=who, created_by=self.md, due=D(30),
+                                                                        status=status, brief="The brief", **k)
+        self.a = mk("=1+1 & pens", self.emp, "doing", progress=40)
+        self.b = mk("http://x.example", self.emp, "done", done_on=D(20))
+        self.c = mk("Pens again", self.keeper)
+        self.d = mk("Old pens", self.gone)
+        Entry.objects.create(user=self.emp, day=D(2), start=540, end=630, text="x", task=self.a)
+        TaskComment.objects.create(task=self.a, author=self.md, text="Private comment")
+
+    def test_it_holds_exactly_the_filtered_tasks_and_says_the_filters(self):
+        for q, want, said in (
+                ({}, [self.a, self.d, self.c], "Assigned to: Everyone · Status: Open"),
+                ({"s": "all"}, [self.a, self.d, self.c, self.b], "Assigned to: Everyone · Status: All"),
+                ({"s": "done"}, [self.b], "Assigned to: Everyone · Status: Done"),
+                ({"f": self.emp.pk, "s": "all"}, [self.a, self.b], "Assigned to: Farhan Ali · Status: All"),
+                ({"f": self.emp.pk, "s": "open", "q": "1 & PENS"}, [self.a], "Assigned to: Farhan Ali · Status: Open · Search: “1 & PENS”"),
+                ({"s": "all", "q": self.b.code}, [self.b], f"Assigned to: Everyone · Status: All · Search: “{self.b.code}”"),
+                ({"q": "nothing like it"}, [], "Assigned to: Everyone · Status: Open · Search: “nothing like it”")):
+            with self.subTest(q):
+                html = self.client.get("/tasks/", q).content.decode()
+                url = unescape(re.search(r'href="(/export/tasks\.xlsx[^"]*)"', html)[1])  # the page's own button
+                _, sheets, parts = self.get(url)
+                rows = [x for k, x in sheets["Tasks"].items() if k > 4]
+                self.assertCountEqual([x["A"] for x in rows], [t.code for t in want])
+                self.assertEqual([x["A"] for x in rows], [t.code for t in self.client.get("/tasks/", q).context["v"].tasks])
+                self.assertTrue(sheets["Tasks"][2]["A"].startswith(said + " · Sample Office"), sheets["Tasks"][2])
+                self.assertNotIn("rivate", str(parts))
+                self.assertNotIn("<f>", parts["xl/worksheets/sheet1.xml"])
+                self.assertNotIn("<hyperlink", parts["xl/worksheets/sheet1.xml"])
+
+    def test_a_row_is_the_pages(self):
+        x = self.get(TASKS)[1]["Tasks"][5]
+        self.assertEqual([x[c] for c in "ABCDE"], [self.a.code, "=1+1 & pens", "Farhan Ali", "In progress", .4])
+        self.assertEqual(round(x["F"] * 1440), 90)
+
+
 class Choosing(Base):
     def test_every_month_and_year_since_the_first_newest_first(self):
         x = excel.choices(USE, date(2025, 11, 5), Period(2026, 1))
@@ -242,7 +404,7 @@ class Choosing(Base):
 
     def test_nothing_recorded_still_gives_a_file(self):
         User.objects.filter(logs_work=True).update(logs_work=False)
-        for url in (ATT, USE):
+        for url in (ATT, USE, LEAVE, TASKS):
             for q in ({}, {"by": "year", "year": "2026"}):
                 with self.subTest(url=url, q=q):
                     self.get(url, **q)

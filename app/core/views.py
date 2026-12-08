@@ -230,7 +230,8 @@ def page(request, ctx, status=200):
 
 
 def team_ctx(request, person, day, **kw):
-    return {"v": DayView(request.user, day, person=person, **kw), "nav": "team", **side_ctx(request.user)}
+    return {"v": DayView(request.user, day, person=person, **kw), "nav": "team", **side_ctx(request.user),
+            "x": excel.log_choices("/export/work-log.xlsx", person, day)}
 
 
 def day_page_for(request, person, team):
@@ -509,6 +510,17 @@ def team_log(request, pk=None, day=None):
     if q:
         ctx["search"] = team_search(request.user, person, q)
     return page(request, ctx)
+
+
+def export_work_log(request):
+    """A month of everyone's entries, or of one person's. For admins."""
+    me = request.user
+    scope.require_admin(me)
+    p = request.GET.get("p", "all")
+    if p != "all" and not p.isdecimal():
+        raise Http404
+    month = excel.asked({"month": request.GET.get("month", "")}, date.min)  # Team log opens any day gone by
+    return excel.work_log_file(me, month, None if p == "all" else scope.team_person(me, p))
 
 
 SEARCH_MAX = 200  # entries shown for one search, newest first

@@ -1,8 +1,10 @@
 {% load portal %}<dialog class="modal xp" id="export" aria-labelledby="xp-h"><h2 id="xp-h">Export to Excel</h2>
 <form class="mform" method="get" action="{{ x.action }}" data-closes>{% if x.p %}<input type="hidden" name="p" value="{{ x.p }}">{% endif %}
   {% if x.p %}<p class="mwho">{% if x.who %}{{ x.who.name }}{% else %}Everyone{% endif %}</p>{% endif %}
-  <fieldset class="xpby"><legend class="sr">Export a</legend><label><input type="radio" name="by" value="month"{% if x.monthly %} checked{% endif %}>Month</label><label><input type="radio" name="by" value="year"{% if not x.monthly %} checked{% endif %}>Year</label></fieldset>
-  <div class="f xpm"><label for="xp-m">Which month</label><select id="xp-m" name="month">{% for k, label, sel in x.months %}<option value="{{ k }}"{% if sel %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-  <div class="f xpy"><label for="xp-y">Which year</label><select id="xp-y" name="year">{% for k, label, sel in x.years %}<option value="{{ k }}"{% if sel %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  {% if x.people %}<input type="hidden" name="month" value="{{ x.month }}"><p class="mwho">{{ x.when }}</p>
+  <fieldset class="xpby"><legend class="sr">Export the work log of</legend>{% for k, label in x.people %}<label><input type="radio" name="p" value="{{ k }}"{% if forloop.first %} checked{% endif %}>{{ label }}</label>{% endfor %}</fieldset>{% endif %}
+  {% if x.months %}<fieldset class="xpby"><legend class="sr">Export a</legend><label><input type="radio" name="by" value="month"{% if x.monthly %} checked{% endif %}>Month</label><label><input type="radio" name="by" value="year"{% if not x.monthly %} checked{% endif %}>Year</label></fieldset>
+  <div class="f xpm"><label for="xp-m">Which month</label><select id="xp-m" name="month">{% for k, label, sel in x.months %}<option value="{{ k }}"{% if sel %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>{% endif %}
+  {% if x.years %}<div class="f xpy"><label for="xp-y">Which year</label><select id="xp-y" name="year">{% for k, label, sel in x.years %}<option value="{{ k }}"{% if sel %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>{% endif %}
   <footer><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Export</button></footer>
 </form></dialog>

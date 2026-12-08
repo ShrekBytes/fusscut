@@ -1,1 +1,1 @@
-{% load portal %}<a class="ib bd" href="{{ x.url }}" data-act="dialog" data-d="export" aria-label="Export to Excel" title="Export to Excel">{% ic 'save' 18 %}</a>
+{% load portal %}<a class="ib bd" href="{{ x.url }}"{% if x.now %} download{% else %} data-act="dialog" data-d="export"{% endif %} aria-label="Export to Excel" title="Export to Excel">{% ic 'save' 18 %}</a>
