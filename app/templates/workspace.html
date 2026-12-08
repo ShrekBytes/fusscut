@@ -1,9 +1,10 @@
 {% extends "base.html" %}{% load portal %}
 {% block title %}Workspace · {{ brand }}{% endblock %}
 {% block main %}<div class="wrap wspace">
-<header class="vh"><div><h1>Workspace</h1></div>{% if user.is_super_admin %}<a class="btn" href="/workspace/people/new/" data-act="dialog" data-d="addp">{% ic 'plus' 18 %}Add person</a>{% endif %}</header>
+<header class="vh rc-vh"><h1>Workspace</h1>{% if sec == "people" and user.is_super_admin %}<a class="btn" href="/workspace/people/new/" data-act="dialog" data-d="addp">{% ic 'plus' 18 %}Add person</a>{% endif %}</header>
+{% include "partials/page_tabs.html" with name="Workspace" %}
 {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
-<section class="wcard" aria-labelledby="ppl-h">
+{% if sec == "people" %}<section class="wcard" aria-labelledby="ppl-h">
   <h2 class="sh" id="ppl-h">People <span>{{ active_count }} active</span></h2>
   <table class="ptab">
     <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last signed in</th>{% if user.is_super_admin %}<th><span class="sr">Actions</span></th>{% endif %}</tr></thead>
@@ -20,11 +21,11 @@
     </tr>{% endfor %}</tbody>
   </table>
 </section>
-<div class="wpair{% if user.is_super_admin %} two{% endif %}">
+{% elif sec == "leave" %}<div class="wpair{% if user.is_super_admin %} two{% endif %}">
 <section class="wcard" id="leave" aria-labelledby="lv-h">
-  <h2 class="sh" id="lv-h">Leave allowances <span class="lvyr"><a class="ib bd" {% if lv.prev %}href="?year={{ lv.prev }}#leave"{% else %}aria-disabled="true"{% endif %} aria-label="Previous year" title="Previous year">{% ic 'l' 16 %}</a><b aria-live="polite">{{ lv.year }}</b><a class="ib bd" {% if lv.next %}href="?year={{ lv.next }}#leave"{% else %}aria-disabled="true"{% endif %} aria-label="Next year" title="Next year">{% ic 'r' 16 %}</a></span></h2>
+  <h2 class="sh" id="lv-h">Leave allowances <span class="lvyr"><a class="ib bd" {% if lv.prev %}href="/workspace/leave/?year={{ lv.prev }}"{% else %}aria-disabled="true"{% endif %} aria-label="Previous year" title="Previous year">{% ic 'l' 16 %}</a><b aria-live="polite">{{ lv.year }}</b><a class="ib bd" {% if lv.next %}href="/workspace/leave/?year={{ lv.next }}"{% else %}aria-disabled="true"{% endif %} aria-label="Next year" title="Next year">{% ic 'r' 16 %}</a></span></h2>
   {% if lv_err %}<p class="ferr" role="alert">{{ lv_err }}</p>{% endif %}
-  {% if user.is_super_admin %}<form class="srow lvrev" method="post" action="/workspace/leave/reviewer/">{% csrf_token %}
+  {% if user.is_super_admin %}<form class="srow lvrev" method="post" action="/workspace/leave/reviewer/">{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}">
     <div><label for="w-rev">Reviewer</label><p class="hint" id="w-rev-h">An admin who checks every request first, then rejects it or forwards it to admins who approve. Requests are off until one is chosen.</p></div>
     <div class="lvrev-c"><select id="w-rev" name="reviewer" aria-describedby="w-rev-h" required>{% if not lv.reviewer %}<option value="">Choose an admin</option>{% endif %}{% for p in reviewers %}<option value="{{ p.pk }}" data-name="{{ p.name }}" data-sub="{{ p.designation }}"{% if p == lv.reviewer %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% for p in reviewers %}<template data-face="{{ p.pk }}">{% av p 's' %}</template>{% endfor %}<button class="btn ghost sm">Save</button></div>
   </form>
@@ -48,9 +49,9 @@
 {% if user.is_super_admin %}    <section class="wcard" aria-labelledby="hol-h"><h2 class="sh" id="hol-h">Holidays <span>{{ holidays|length }}</span></h2>
       <ul class="hol">{% for h in holidays %}
         <li><span><b>{{ h.name }}</b><small>{{ h.day|longday }} {{ h.day.year }}</small></span>
-          <form method="post" action="/workspace/holidays/{{ h.pk }}/delete/" data-confirm="Remove {{ h.name }}? Past days on that date count as working days again." data-ok="Remove" data-danger>{% csrf_token %}<button class="ib" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</button></form></li>
+          <form method="post" action="/workspace/holidays/{{ h.pk }}/delete/" data-confirm="Remove {{ h.name }}? Past days on that date count as working days again." data-ok="Remove" data-danger>{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}"><button class="ib" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</button></form></li>
       {% empty %}<li class="calm">No holidays added.</li>{% endfor %}</ul>
-      <form class="holf" method="post" action="/workspace/holidays/" autocomplete="off">{% csrf_token %}
+      <form class="holf" method="post" action="/workspace/holidays/" autocomplete="off">{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}">
         <input type="date" name="day" aria-label="Holiday date" value="{{ hol.day|default:'' }}" {% datepicker %} required>
         <input name="name" placeholder="Holiday name" aria-label="Holiday name" maxlength="120" value="{{ hol.name|default:'' }}" required>
         <button class="btn sm">Add</button>
@@ -58,7 +59,7 @@
       </form>
     </section>
 {% endif %}</div>
-{% if user.is_super_admin %}<div class="wgrid">
+{% elif sec == "office" %}<div class="wgrid">
 <div class="wcol">
   <section class="wcard" aria-labelledby="off-h"><h2 class="sh" id="off-h">Office</h2>
     <div class="srow"><div><span class="srl">Logo</span><p class="hint">Shown beside the office name, on the sign-in page and as the browser tab icon.</p></div>
@@ -78,6 +79,8 @@
       <div class="wsave"><button class="btn ghost sm">Save office</button></div>
     </form>
   </section>
+</div>
+<div class="wcol">
   <section class="wcard" aria-labelledby="hrs-h"><h2 class="sh" id="hrs-h">Office hours</h2>
     <form method="post" action="/workspace/settings/">{% csrf_token %}
       <div class="srow"><div><label for="w-start">Office starts at</label></div>
@@ -87,22 +90,6 @@
       <div class="srow"><div><label for="w-absent">Absent time</label><p class="hint" id="w-absent-h">Today, anyone not in by then is absent. Until then they are not in yet.</p></div>
         <input class="tin" id="w-absent" data-tp="start" name="absent_at" value="{{ ws.absent_at|t }}" role="combobox" aria-haspopup="dialog" aria-expanded="false" autocomplete="off" aria-describedby="w-absent-h" required></div>
       <div class="wsave"><button class="btn ghost sm">Save office hours</button></div>
-    </form>
-  </section>
-</div>
-<div class="wcol">
-  <section class="wcard" aria-labelledby="data-h"><h2 class="sh" id="data-h">Data</h2>
-    <p class="hint">Everyone's entries and tasks, deactivated people included. Opens in any spreadsheet.</p>
-    <div class="wbtns"><a class="btn ghost sm" href="/export/work-log.csv" download>Export work log as CSV</a><a class="btn ghost sm" href="/export/tasks.csv" download>Export tasks as CSV</a></div>
-  </section>
-  <section class="wcard" id="stationery" aria-labelledby="st-h"><h2 class="sh" id="st-h">Stationery</h2>
-    <form method="post" action="/workspace/stationery/">{% csrf_token %}
-      <div class="srow"><div><label for="w-keep">Storekeeper</label><p class="hint" id="w-keep-h">Keeps the items and their stock, and hands over what is approved. Sees nothing else of other people's.</p></div>
-        <div><select id="w-keep" name="storekeeper" aria-describedby="w-keep-h"><option value="">Nobody</option>{% for p in keepers %}<option value="{{ p.pk }}" data-name="{{ p.name }}" data-sub="{{ p.designation }}"{% if p.pk == st.keeper %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% for p in keepers %}<template data-face="{{ p.pk }}">{% av p 's' %}</template>{% endfor %}</div></div>
-      <div class="srow"><div><label for="w-stap">Approver</label><p class="hint" id="w-stap-h">An admin who approves or rejects each request. Never the storekeeper. Requests are off until both are chosen.</p></div>
-        <div><select id="w-stap" name="approver" aria-describedby="w-stap-h"><option value="">Nobody</option>{% for p in reviewers %}<option value="{{ p.pk }}" data-name="{{ p.name }}" data-sub="{{ p.designation }}"{% if p.pk == st.approver %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% for p in reviewers %}<template data-face="{{ p.pk }}">{% av p 's' %}</template>{% endfor %}</div></div>
-      {% if st.err %}<p class="ferr" role="alert">{{ st.err }}</p>{% endif %}
-      <div class="wsave"><button class="btn ghost sm">Save stationery</button></div>
     </form>
   </section>
   <section class="wcard" aria-labelledby="log-h"><h2 class="sh" id="log-h">Work log</h2>
@@ -119,5 +106,19 @@
   </section>
 </div>
 </div>
-<dialog class="modal" id="addp" aria-labelledby="addp-h"><h2 id="addp-h">Add a person</h2>{% include "partials/person_form.html" with dialog=True f=newp %}</dialog>
+{% elif sec == "stationery" %}<section class="wcard one" aria-label="Stationery">
+  <form method="post" action="/workspace/stationery/">{% csrf_token %}
+    <div class="srow"><div><label for="w-keep">Storekeeper</label><p class="hint" id="w-keep-h">Keeps the items and their stock, and hands over what is approved. Sees nothing else of other people's.</p></div>
+      <div><select id="w-keep" name="storekeeper" aria-describedby="w-keep-h"><option value="">Nobody</option>{% for p in keepers %}<option value="{{ p.pk }}" data-name="{{ p.name }}" data-sub="{{ p.designation }}"{% if p.pk == st.keeper %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% for p in keepers %}<template data-face="{{ p.pk }}">{% av p 's' %}</template>{% endfor %}</div></div>
+    <div class="srow"><div><label for="w-stap">Approver</label><p class="hint" id="w-stap-h">An admin who approves or rejects each request. Never the storekeeper. Requests are off until both are chosen.</p></div>
+      <div><select id="w-stap" name="approver" aria-describedby="w-stap-h"><option value="">Nobody</option>{% for p in reviewers %}<option value="{{ p.pk }}" data-name="{{ p.name }}" data-sub="{{ p.designation }}"{% if p.pk == st.approver %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% for p in reviewers %}<template data-face="{{ p.pk }}">{% av p 's' %}</template>{% endfor %}</div></div>
+    {% if st.err %}<p class="ferr" role="alert">{{ st.err }}</p>{% endif %}
+    <div class="wsave"><button class="btn ghost sm">Save stationery</button></div>
+  </form>
+</section>
+{% elif sec == "data" %}<section class="wcard one" aria-label="Data">
+  <p class="hint">Everyone's entries and tasks, deactivated people included. Opens in any spreadsheet.</p>
+  <div class="wbtns"><a class="btn ghost sm" href="/export/work-log.csv" download>Export work log as CSV</a><a class="btn ghost sm" href="/export/tasks.csv" download>Export tasks as CSV</a></div>
+</section>
+{% endif %}{% if sec == "people" and user.is_super_admin %}<dialog class="modal" id="addp" aria-labelledby="addp-h"><h2 id="addp-h">Add a person</h2>{% include "partials/person_form.html" with dialog=True f=newp %}</dialog>
 {% endif %}</div>{% endblock %}

@@ -40,6 +40,39 @@ class Access(Base):
             with self.subTest(absent):
                 self.assertNotContains(r, absent)
 
+    def test_each_tab_shows_its_own_settings(self):
+        shows = {"/workspace/": "Reset password", "/workspace/leave/": "Holiday name", "/workspace/office/": "Office starts at",
+                 "/workspace/stationery/": "Storekeeper", "/workspace/data/": "/export/work-log.csv"}
+        for url in shows:
+            html = self.client.get(url).content.decode()
+            with self.subTest(url):
+                self.assertIn(f'<a href="{url}" aria-current="page">', html)
+                self.assertEqual([u for u, text in shows.items() if text in html], [url])
+
+    def test_admins_have_the_people_and_leave_tabs_only(self):
+        self.client.force_login(self.md)
+        r = self.client.get("/workspace/leave/")
+        self.assertContains(r, '<a href="/workspace/">People</a>')
+        self.assertNotContains(r, "Holiday name")
+        for url in ("/workspace/office/", "/workspace/stationery/", "/workspace/data/"):
+            with self.subTest(url):
+                self.assertNotContains(r, url)
+                self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_saving_stays_on_the_tab(self):
+        from core.models import Holiday
+        post = lambda url, **data: self.client.post(f"/workspace/{url}/", data)
+        self.assertRedirects(post("settings", grace="30"), "/workspace/office/")
+        self.assertRedirects(post("stationery", storekeeper="", approver=""), "/workspace/stationery/")
+        self.assertRedirects(post("holidays", day="2026-12-16", name="Victory Day"), "/workspace/leave/")
+        year = working_day().year
+        gone = post(f"holidays/{Holiday.objects.get().pk}/delete", year=year)
+        self.assertRedirects(gone, f"/workspace/leave/?year={year}")
+        refused = {"settings": ("office", {"grace": "-1"}), "holidays": ("leave", {"day": "", "name": ""})}
+        for url, (tab, data) in refused.items():
+            with self.subTest(url):
+                self.assertContains(post(url, **data), f'<a href="/workspace/{tab}/" aria-current="page">', status_code=400)
+
 
 def temp_password(resp):
     import re
@@ -198,7 +231,7 @@ class Settings(Base):
     def test_an_early_office_start_survives_saving_in_24_hour_format(self):
         from core.models import Workspace
         self.client.post("/workspace/settings/", {"office_start": "06:30", "h12": "0"})
-        self.assertContains(self.client.get("/workspace/"), 'value="06:30"')
+        self.assertContains(self.client.get("/workspace/office/"), 'value="06:30"')
 
     def test_time_format(self):
         from core.models import Workspace
@@ -226,7 +259,7 @@ def working_day():
 class Holidays(Base):
     def test_date_fields_carry_the_offices_calendar_for_the_picker(self):
         self.client.post("/workspace/holidays/", {"day": "2026-12-16", "name": 'Victory "Day" <b>'})
-        r = self.client.get("/workspace/")
+        r = self.client.get("/workspace/leave/")
         # the sample office: weeks from Sunday, Friday and Saturday off (as JavaScript numbers them)
         self.assertContains(r, 'data-dp data-today=')
         self.assertContains(r, 'data-first="0" data-weekend="5,6"')
@@ -236,7 +269,7 @@ class Holidays(Base):
     def test_add_and_remove(self):
         from core.models import Holiday
         self.client.post("/workspace/holidays/", {"day": "2026-12-16", "name": "Victory Day"})
-        self.assertContains(self.client.get("/workspace/"), "Victory Day")
+        self.assertContains(self.client.get("/workspace/leave/"), "Victory Day")
         r = self.client.post("/workspace/holidays/", {"day": "2026-12-16", "name": "Again"})
         self.assertContains(r, "already", status_code=400)
         h = Holiday.objects.get()
@@ -271,7 +304,9 @@ class EveryWorkspaceUrlIsNotFound(Base):
         from core.models import Holiday, Workspace
         h = Holiday.objects.create(day="2026-12-16", name="Victory Day")
         pk = self.emp.pk
-        urls = [("get", "/workspace/"), ("get", "/workspace/people/new/"), ("post", "/workspace/people/new/"),
+        urls = [("get", "/workspace/"), ("get", "/workspace/leave/"), ("get", "/workspace/office/"),
+                ("get", "/workspace/stationery/"), ("get", "/workspace/data/"),
+                ("get", "/workspace/people/new/"), ("post", "/workspace/people/new/"),
                 ("get", f"/workspace/people/{pk}/"), ("post", f"/workspace/people/{pk}/")]
         urls += [("post", f"/workspace/people/{pk}/{a}/") for a in
                  ("reset-password", "deactivate", "reactivate", "role", "logs-work", "hand-over")]
@@ -282,8 +317,8 @@ class EveryWorkspaceUrlIsNotFound(Base):
         for who in (self.emp, self.md):
             self.client.force_login(who)
             for method, url in urls:
-                if who == self.md and url == "/workspace/" and method == "get":
-                    continue  # admins read People; tested in Access
+                if who == self.md and url in ("/workspace/", "/workspace/leave/"):
+                    continue  # admins read People and Leave; tested in Access
                 with self.subTest(who=who.name, url=url, method=method):
                     self.assertEqual(getattr(self.client, method)(url, data).status_code, 404)
         self.assertEqual(User.objects.count(), 3)

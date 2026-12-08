@@ -133,9 +133,11 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - Tasks, Attendance and CSV export of the work log and tasks (admins only).
 - An admin who logs work also has My day and My tasks.
 
-### Workspace (super admin; other admins read People only)
-- Other admins see the People list (active people, each linked to their profile) and nothing else: no actions,
-  no settings.
+### Workspace (super admin; other admins read People and leave allowances)
+- Five tabs: People, Leave (with holidays), Office (with office hours and the work log), Stationery and Data
+  (CSV exports).
+- Other admins see the People list (active people, each linked to their profile) and the leave allowances, and
+  nothing else: no actions, no settings.
 - People: add, deactivate, reset password, grant or remove admin, turn "logs work" on or off, edit email and
   designation, hand over the super admin role.
 - Office name, time zone, weekend days and first day of the week; holidays, office start and grace period,

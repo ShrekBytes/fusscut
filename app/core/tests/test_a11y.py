@@ -18,7 +18,7 @@ class Markup(TestCase):
         self.client.force_login(self.boss)
 
     def test_every_field_that_opens_a_picker_is_a_combobox(self):
-        for url in ("/my-day/", "/workspace/"):
+        for url in ("/my-day/", "/workspace/office/"):
             with self.subTest(url):
                 fields = re.findall(r'<input class="tin"[^>]*>', self.client.get(url, follow=True).content.decode())
                 self.assertTrue(fields)
