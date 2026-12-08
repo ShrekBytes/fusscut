@@ -131,6 +131,18 @@ def dur(m):
 
 
 @register.filter
+def hm(m):
+    """A duration where there is no room for units: '6:55', '0:30', '0'."""
+    return "{}:{:02d}".format(*divmod(round(m), 60)) if m else "0"
+
+
+@register.filter
+def atbreak(email):
+    """An email that breaks before its @ when it does not fit, not in the middle of a word."""
+    return format_html("{}<wbr>{}{}", *str(email).rpartition("@"))
+
+
+@register.filter
 def days(n):
     """Leave days: '7½', '½', '3'."""
     from ..leave import fmt_days

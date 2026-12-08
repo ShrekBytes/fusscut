@@ -6,6 +6,7 @@ from django.conf import settings
 from django.test import SimpleTestCase
 
 from core.models import ACCENTS, AVATARS, HUES, PALETTES, SKINS, Item, Task
+from core.templatetags.portal import atbreak, hm
 
 CSS = (Path(settings.BASE_DIR) / "static" / "css" / "app.css").read_text()
 SKIN_CSS = (Path(settings.BASE_DIR) / "static" / "css" / "skins.css").read_text()
@@ -62,3 +63,12 @@ class AvatarColours(SimpleTestCase):
         for name in AVATARS:
             with self.subTest(colour=name):
                 self.assertIn(f".av.{name}{{", CSS)
+
+
+class NarrowText(SimpleTestCase):
+    def test_a_duration_without_units(self):
+        self.assertEqual([hm(m) for m in (0, 5, 30, 415, 600)], ["0", "0:05", "0:30", "6:55", "10:00"])
+
+    def test_an_email_breaks_before_its_at_and_stays_escaped(self):
+        self.assertEqual(atbreak("sadia@company.example"), "sadia<wbr>@company.example")
+        self.assertEqual(atbreak("<b>@x.example"), "&lt;b&gt;<wbr>@x.example")
