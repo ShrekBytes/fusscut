@@ -1,13 +1,64 @@
 # Fusscut
 
-A work log, task and attendance app for one office. Each office runs its own install on its own server, with
-its own data. Free software under the AGPL-3.0 (`LICENSE`).
+[![CI](https://github.com/ShrekBytes/fusscut/actions/workflows/ci.yml/badge.svg)](https://github.com/ShrekBytes/fusscut/actions/workflows/ci.yml)
 
-This guide takes you from nothing to a working Fusscut on your office network. You need a server (any Linux
-machine in the office will do) with [Docker](https://docs.docker.com/engine/install/) and its Compose plugin.
-Developing the app itself: see `app/README.md`.
+A private, self-hosted work log, task and attendance app for a small office. Everyone records their own day;
+only they and the admins can see it, and the server enforces that. Each office runs its own install on its own
+server, with its own data. Free software under the [AGPL-3.0](LICENSE).
 
-## 1. First setup
+![The admins' Overview: who is in, late or absent, each person's day on a timeline, open tasks and updates](docs/screenshots/overview.png)
+
+## Contents
+
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Install](#install)
+- [HTTPS](#https-optional)
+- [Settings](#settings)
+- [Upgrading](#upgrading)
+- [Backups](#backups)
+- [A lost password](#a-lost-password)
+- [Development](#development)
+- [License](#license)
+
+## Features
+
+- **My day:** log what you worked on, link entries to tasks and type your office in and out times.
+- **Tasks:** assign tasks or add your own, with status, progress, time logged and a conversation on each.
+- **Overview and Team log** (admins): who is in, late or absent, and anyone's day, with comments.
+- **Attendance:** a month at a time, for yourself or, as an admin, for everyone.
+- **Leave:** apply with attachments; review and approval, balances and holidays.
+- **Stationery:** request items; approval, handing over, stock and who took what.
+- **Your office's rules:** time zone, weekend, first day of the week, holidays and when entries lock are set in
+  the app, not in code.
+- **Private by design:** no outside accounts, and the browser makes no third-party requests.
+- **Three looks:** each person picks Standard, Colourful or Classic. Works on phones too.
+- **Your data stays yours:** one SQLite database, safe online backups and CSV export.
+
+There are three roles. **Employees** see their own work. **Admins** see everyone's, comment, assign tasks and
+unlock days. The one **super admin** also manages people and the office's settings.
+[`GLOSSARY.md`](GLOSSARY.md) defines the terms.
+
+## Screenshots
+
+All names and entries shown are sample data.
+
+### My day
+
+![My day: the day's entries, a day note, office time and a calendar](docs/screenshots/my-day.png)
+
+| Tasks | Attendance |
+| --- | --- |
+| ![Everyone's open tasks with status, progress and due date](docs/screenshots/tasks.png) | ![A month's attendance summary for everyone](docs/screenshots/attendance.png) |
+| **Leave** | **Stationery** |
+| ![Requests waiting, a month of everyone's leave and balances](docs/screenshots/leave.png) | ![Request an item and follow your requests](docs/screenshots/stationery.png) |
+| **Colourful look** | **Classic look** |
+| ![My day in the Colourful look](docs/screenshots/skin-colourful.png) | ![My day in the Classic look](docs/screenshots/skin-classic.png) |
+
+## Install
+
+You need a server (any Linux machine in the office will do) with
+[Docker](https://docs.docker.com/engine/install/) and its Compose plugin.
 
 ```sh
 git clone https://github.com/ShrekBytes/fusscut.git /opt/fusscut
@@ -50,7 +101,7 @@ It prints a temporary password. Open Fusscut at your `PORTAL_ORIGIN`, sign in an
 password. Then in **Workspace**, set the office's weekend days and first day of the week (a new install
 assumes a Saturday and Sunday weekend and weeks from Monday), and add your people.
 
-## 2. HTTPS (optional)
+## HTTPS (optional)
 
 On a trusted office network, plain HTTP is enough. If Fusscut will be reachable beyond it, serve it over
 HTTPS: put any reverse proxy or tunnel that terminates HTTPS in front of it. The proxy must pass the original
@@ -74,9 +125,23 @@ portal.example.com {
 Fusscut answers only to the host names in `PORTAL_ORIGIN`; to add others, list them in `PORTAL_HOSTS`
 (comma-separated, no scheme).
 
-## 3. Upgrading
+## Settings
 
-Back up first (section 5), then:
+All in `.env` (see `.env.example`); nothing about your office goes there. The office's name, time zone,
+weekend, first day of the week and holidays are set by the super admin in Workspace.
+
+| Variable | |
+| --- | --- |
+| `PORTAL_SECRET_KEY` | Required. At least 50 random characters. |
+| `PORTAL_ORIGIN` | Required. The address people open: `http://192.168.1.10:8000` on the office network, or `https://…` behind an HTTPS proxy. Several: comma-separated. |
+| `PORTAL_HOSTS` | Host names Fusscut answers to. Default: those in `PORTAL_ORIGIN`. |
+| `PORTAL_PORT` | The port people (or the proxy) connect to. Default `8000`, open to the network; `127.0.0.1:8000` for a proxy on the same server. |
+| `PORTAL_WORKERS` | Gunicorn worker processes. Default `3`. |
+| `PORTAL_VERSION` | The image version to run, e.g. `1.2` (that release and its fixes). Default `latest`, the newest release. `edge` is the newest `main`, for trying changes before a release. |
+
+## Upgrading
+
+[Back up](#backups) first, then:
 
 ```sh
 cd /opt/fusscut
@@ -87,33 +152,7 @@ docker compose up -d
 
 `latest` only moves when a release is published, not when `main` changes. With `PORTAL_VERSION` set, change it in `.env` to the new version first. Migrations only go forward, so to go back to an older version restore the backup you took before upgrading. Fusscut brings its database up to date when it starts. Your data stays in the `fusscut-data` volume.
 
-### Upgrading from Office Portal (v0.5.0 or earlier)
-
-The data volume and database file have new names, so an older install has to carry its data across once.
-Stay in the folder you installed into, and run these in order:
-
-```sh
-./backup.sh                  # before pulling: writes backups/portal-YYYY-MM-DD.sqlite3
-docker compose stop portal
-git pull                     # with PORTAL_VERSION set in .env, now change it to the new version
-docker compose pull
-docker compose run --rm -T portal python manage.py restore --yes < backups/portal-YYYY-MM-DD.sqlite3
-docker compose up -d
-```
-
-Sign in and check your data. The old volume (its name ends in `portal-data`) is left untouched; remove it
-with `docker volume rm` once you are satisfied. If `.env` sets `PORTAL_DB`, change or remove that line.
-
-## 4. A lost super admin password
-
-```sh
-docker compose exec portal python manage.py superadmin reset
-```
-
-It prints a new temporary password; the super admin chooses their own at the next sign-in. Admins and
-employees who forget theirs ask the super admin, who issues a temporary password in Workspace.
-
-## 5. Backups
+## Backups
 
 Everything (people, work logs, tasks, attendance, profile photos and settings) is one SQLite database in the
 `fusscut-data` volume. Do not copy the file while Fusscut runs: the copy can be inconsistent. Use
@@ -146,16 +185,34 @@ docker compose start portal
 The file is checked before anything is replaced. A backup from an older version is brought up to date when
 Fusscut starts.
 
-## Settings
+## A lost password
 
-All in `.env` (see `.env.example`); nothing about your office goes there. The office's name, time zone,
-weekend, first day of the week and holidays are set by the super admin in Workspace.
+```sh
+docker compose exec portal python manage.py superadmin reset
+```
 
-| Variable | |
-| --- | --- |
-| `PORTAL_SECRET_KEY` | Required. At least 50 random characters. |
-| `PORTAL_ORIGIN` | Required. The address people open: `http://192.168.1.10:8000` on the office network, or `https://…` behind an HTTPS proxy. Several: comma-separated. |
-| `PORTAL_HOSTS` | Host names Fusscut answers to. Default: those in `PORTAL_ORIGIN`. |
-| `PORTAL_PORT` | The port people (or the proxy) connect to. Default `8000`, open to the network; `127.0.0.1:8000` for a proxy on the same server. |
-| `PORTAL_WORKERS` | Gunicorn worker processes. Default `3`. |
-| `PORTAL_VERSION` | The image version to run, e.g. `1.2` (that release and its fixes). Default `latest`, the newest release. `edge` is the newest `main`, for trying changes before a release. |
+It prints a new temporary password; the super admin chooses their own at the next sign-in. Admins and
+employees who forget theirs ask the super admin, who issues a temporary password in Workspace.
+
+## Development
+
+Django and htmx, with SQLite. Use the Python version in [`.python-version`](.python-version).
+
+```sh
+python -m venv .venv && .venv/bin/pip install -r app/requirements.txt
+.venv/bin/python app/manage.py migrate
+.venv/bin/python app/manage.py seed        # sample data; wipes the development database
+.venv/bin/python app/manage.py runserver 127.0.0.1:8765
+.venv/bin/python app/manage.py test core
+```
+
+Sign in as `farhan@company.example` (employee), `kamal@company.example` (admin) or `walid@company.example`
+(super admin), all with the password `fusscut`.
+
+- [`app/README.md`](app/README.md): how the code is laid out, CI and releases.
+- [`PRODUCT.md`](PRODUCT.md) and [`PLAN.md`](PLAN.md): what Fusscut is for, its scope and decisions.
+- [`DESIGN.md`](DESIGN.md): the visual system.
+
+## License
+
+[AGPL-3.0](LICENSE).
