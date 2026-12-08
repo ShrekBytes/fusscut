@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ShrekBytes/fusscut/actions/workflows/ci.yml/badge.svg)](https://github.com/ShrekBytes/fusscut/actions/workflows/ci.yml)
 
-Fusscut is a self-hosted app for a small office: work log, tasks, attendance, leave and stationery. Each
+Fusscut is a self-hosted app for small offices: work log, tasks, attendance, leave and stationery. Each
 person's records are private to them and the admins. Each office runs its own copy on its own server.
 
 ![The Overview: who is in, late or absent, each person's day on a timeline, open tasks and updates](docs/screenshots/overview.png)
