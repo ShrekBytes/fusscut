@@ -163,6 +163,14 @@ _Avoid_: Transaction, movement, adjustment
 An item whose stock has fallen to the number the storekeeper set for it, or below. Items without that number are never low.
 _Avoid_: Running out, reorder level
 
+**Due**:
+An item to check, refill, service or replace within 30 days, or already late. The storekeeper sets what, its date and, if it repeats, every how many months. One date for the whole item. Items without a date are never due.
+_Avoid_: Maintenance, expiry (alone; not everything due expires)
+
+**Done**:
+What was due on an item, recorded by the storekeeper with who and when. It sets the next date and changes no stock.
+_Avoid_: Completed, renewed
+
 **Retired**:
 An item the office no longer keeps. It leaves the lists but stays in past records, and can be brought back. Only a retired item can be deleted, which removes its records too.
 _Avoid_: Deleted, archived, deactivated (that is people)

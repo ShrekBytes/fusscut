@@ -341,6 +341,7 @@ class Item(models.Model):
     ICONS = [("box", "Box"), ("pen", "Pen"), ("notebook", "Notebook"), ("paper", "Paper"), ("envelope", "Envelope"),
              ("folder", "Folder"), ("sticky", "Sticky notes"), ("clip", "Paper clip"), ("scissors", "Scissors"),
              ("tissue", "Tissue box"), ("calculator", "Calculator")]  # drawn in core/icons.py, shown without a picture
+    DUE = [("expires", "Expires"), ("check", "Check"), ("refill", "Refill"), ("service", "Service")]
     name = models.CharField(max_length=80)
     unit = models.CharField(max_length=20, blank=True)  # "box", "ream"; "" counts single things
     stock = models.PositiveIntegerField(default=0)
@@ -349,6 +350,9 @@ class Item(models.Model):
     retired = models.BooleanField(default=False)
     icon = models.CharField(max_length=12, choices=ICONS, default="box")
     picture_v = models.CharField(max_length=12, blank=True)  # a hash of the picture, "" without one: its address
+    due_kind = models.CharField(max_length=8, choices=DUE, blank=True)  # with `due`, or neither
+    due = models.DateField(null=True, blank=True)
+    due_every = models.PositiveSmallIntegerField(null=True, blank=True)  # months from one to the next
 
     class Meta:
         ordering = [Lower("name"), "pk"]
@@ -411,6 +415,23 @@ class StockChange(models.Model):
 
     class Meta:
         ordering = ["-created", "-pk"]
+
+
+class ItemDone(models.Model):
+    """What was due on an item, done: refilled, checked, serviced, or replaced before it expired."""
+    SAID = {"expires": "Replaced", "check": "Checked", "refill": "Refilled", "service": "Serviced"}
+    item = models.ForeignKey(Item, on_delete=models.PROTECT, related_name="done")
+    by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    created = models.DateTimeField(default=timezone.now)
+    kind = models.CharField(max_length=8, choices=Item.DUE)
+    due = models.DateField()  # the date it was due
+
+    class Meta:
+        ordering = ["-created", "-pk"]
+
+    @property
+    def said(self):
+        return self.SAID[self.kind]
 
 
 def lit(s):

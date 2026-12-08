@@ -1,5 +1,5 @@
 """Stationery: the rules in core/stationery.py, then who sees what through the real URLs."""
-from datetime import date, datetime, timezone as tz
+from datetime import date, datetime, timedelta, timezone as tz
 from io import BytesIO
 from unittest import mock
 
@@ -10,8 +10,8 @@ from django.test import TestCase
 from django.utils import timezone
 from PIL import Image
 
-from core import scope, stationery, workspace
-from core.models import Activity, Item, ItemPicture, ItemRequest, StockChange, User, Workspace
+from core import rules, scope, stationery, workspace
+from core.models import Activity, Item, ItemDone, ItemPicture, ItemRequest, StockChange, User, Workspace
 from core.stationery import Period
 from core.tests.office import set_up_office
 
@@ -280,6 +280,93 @@ class Stock(Base):
     def test_units(self):
         self.assertEqual([stationery.amount(n, u) for n, u in ((1, "ream"), (2, "ream"), (2, "box"), (2, "pcs"), (2, ""), (2, "প্যাকেট"))],
                          ["1 ream", "2 reams", "2 boxes", "2 pcs", "2", "2 প্যাকেট"])
+
+
+class Due(Base):
+    def setUp(self):
+        self.today = rules.today()
+
+    def ext(self, days=10, kind="refill", every="12", name="Fire extinguisher"):
+        return self.item(name, 4, requestable="", due_kind=kind, due=self.today + timedelta(days=days), due_every=every)
+
+    def due(self):
+        return [i.name for i in stationery.due_items(self.keeper)]
+
+    def test_due_is_thirty_days_before_or_late_the_earliest_first(self):
+        for name, days in (("Later", 31), ("Soon", 30), ("Late", -3)):
+            self.ext(days, name=name)
+        self.assertEqual(self.due(), ["Late", "Soon"])
+        stationery.set_retired(self.keeper, Item.objects.get(name="Late"), True)
+        self.assertEqual(self.due(), ["Soon"])
+
+    def test_the_pages_say_when(self):
+        c = self.as_(self.keeper)
+        for kind, days, says in (("refill", -3, "Refill overdue since"), ("refill", 0, "Refill due today"),
+                                 ("check", 9, "Check due"), ("expires", -1, "Expired"), ("expires", 0, "Expires today"),
+                                 ("expires", 400, "Expires")):
+            e = self.ext(days, kind, name=f"{kind} {days}")
+            with self.subTest(e.name):
+                self.assertContains(c.get(f"/stationery/stock/{e.pk}/?show=due"), says)
+        self.assertContains(c.get("/stationery/stock/?show=due"), '<span class="sr"> overdue</span>', count=2)
+
+    def test_what_is_typed(self):
+        for typed, says in (({"due_kind": "refill"}, "Give the date"), ({"due": "2027-03-14"}, "Pick what is due"),
+                            ({"due_every": "12"}, "Pick what is due"), ({"due_kind": "x", "due": "2027-03-14"}, "Pick what is due"),
+                            ({"due_kind": "check", "due": "soon"}, "Use a date"),
+                            ({"due_kind": "check", "due": "2027-03-14", "due_every": "0"}, "whole number"),
+                            ({"due_kind": "check", "due": "2027-03-14", "due_every": "121"}, "within 120")):
+            with self.subTest(typed), self.assertRaisesMessage(ValidationError, says):
+                self.item("Extinguisher", 1, **typed)
+        self.assertEqual((self.pen.due_kind, self.pen.due, self.pen.due_every), ("", None, None))
+
+    def test_the_next_one_counts_from_the_day_it_was_done(self):
+        e = self.ext(-40, every="1")
+        with mock.patch("core.rules.today", return_value=date(2027, 1, 31)):
+            self.assertEqual(stationery.next_due(e), date(2027, 2, 28))
+        e.due_every = 11
+        with mock.patch("core.rules.today", return_value=date(2027, 1, 31)):
+            self.assertEqual(stationery.next_due(e), date(2027, 12, 31))
+
+    def test_done_is_recorded_and_moves_the_date(self):
+        e = self.ext()
+        c, url, was = self.as_(self.keeper), f"/stationery/stock/{e.pk}/done/", e.due
+        after = stationery.next_due(e)
+        self.assertContains(c.get(url, **HX), f'value="{after.isoformat()}"')
+        c.post(url, {"was": was.isoformat(), "next": after.isoformat()})
+        e.refresh_from_db()
+        self.assertEqual((e.due, e.due_every, e.stock), (after, 12, 4))
+        self.assertEqual([(d.kind, d.due, d.by) for d in e.done.all()], [("refill", was, self.keeper)])
+        self.assertContains(c.get(f"/stationery/stock/{e.pk}/"), "Refilled")
+        r = c.post(url, {"was": was.isoformat(), "next": after.isoformat()})  # sent twice
+        self.assertContains(r, "changed meanwhile", status_code=400)
+        self.assertEqual(e.done.count(), 1)
+
+    def test_with_no_next_date_nothing_is_due(self):
+        e = self.ext(kind="expires", every="")
+        with self.assertRaisesMessage(ValidationError, "after today"):
+            stationery.mark_done(self.keeper, e, self.today.isoformat(), e.due)
+        stationery.mark_done(self.keeper, e, "", e.due)
+        self.assertEqual((e.due_kind, e.due, e.due_every, self.due()), ("", None, None, []))
+        self.assertEqual(self.as_(self.keeper).get(f"/stationery/stock/{e.pk}/done/").status_code, 404)
+
+    def test_it_waits_on_the_storekeeper_alone(self):
+        e = self.ext()
+        self.assertEqual([stationery.waiting_count(p) for p in (self.keeper, self.md, self.emp)], [1, 0, 0])
+        self.assertRedirects(self.as_(self.keeper).get("/stationery/"), "/stationery/stock/?show=due")
+        url = f"/stationery/stock/{e.pk}/"
+        self.assertContains(self.as_(self.md).get(url), "Refill due")
+        self.assertNotContains(self.as_(self.md).get(url), f"{url}done/")
+        for who in (self.boss, self.md, self.emp):
+            with self.subTest(who.name):
+                self.assertEqual(self.as_(who).post(f"{url}done/", {"was": e.due.isoformat()}).status_code, 404)
+        self.assertEqual(ItemDone.objects.count(), 0)
+
+    def test_deleting_an_item_takes_its_record(self):
+        e = self.ext()
+        stationery.mark_done(self.keeper, e, "", e.due)
+        stationery.set_retired(self.keeper, e, True)
+        stationery.delete_item(self.keeper, e)
+        self.assertEqual(ItemDone.objects.count(), 0)
 
 
 class Pictures(Base):

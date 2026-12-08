@@ -7,6 +7,7 @@ from django.utils.safestring import mark_safe
 
 from .. import pictures, rules, scope
 from ..icons import ICONS, ITEM_ICONS
+from ..stationery import DUE_SOON
 
 register = template.Library()
 
@@ -93,8 +94,7 @@ def units(n, unit):
 @register.filter
 def shortday(dt):
     """'07 Dec', with the year when it isn't this one."""
-    d = rules.local(dt).date()
-    return rules.short(d) + ("" if d.year == rules.today().year else f" {d.year}")
+    return _with_year(rules.local(dt).date())
 
 
 @register.filter
@@ -204,6 +204,25 @@ def due(t, near=False):
     if near:
         return ""
     return format_html('<span class="due"><span class="dw">Due </span>{} {}</span>', rules.WS[t.due.weekday()], rules.short(t.due))
+
+
+def _with_year(d):
+    return rules.short(d) + ("" if d.year == rules.today().year else f" {d.year}")
+
+
+@register.simple_tag
+def item_due(item, short=False):
+    """What is due on an item and when: late, soon or a plain date. `short`: only the date."""
+    n, day = (item.due - rules.today()).days, _with_year(item.due)
+    if short:
+        text = day
+    elif item.due_kind == "expires":
+        text = f"Expired {day}" if n < 0 else "Expires today" if n == 0 else f"Expires {day}"
+    else:
+        what = item.get_due_kind_display()
+        text = f"{what} overdue since {day}" if n < 0 else f"{what} due today" if n == 0 else f"{what} due {day}"
+    return format_html('<span class="due{}">{}{}</span>', " late" if n < 0 else " soon" if n <= DUE_SOON else "", text,
+                       mark_safe('<span class="sr"> overdue</span>') if short and n < 0 else "")
 
 
 @register.filter

@@ -18,6 +18,8 @@ from .stationery import Period
 from .views import is_htmx, side_ctx
 
 CHANGES_SHOWN = 8
+DONE_SHOWN = 4
+DUE_LIST = "/stationery/stock/?show=due"
 
 
 def tabs_for(user):
@@ -28,7 +30,8 @@ def tabs_for(user):
     if scope.storekeeper() == user:
         out.append(("/stationery/hand-over/", "To hand over", stationery.to_hand_over(user).count()))
     if scope.may_read_stock(user):
-        out += [("/stationery/stock/", "Stock", 0), ("/stationery/usage/", "Usage", 0)]
+        due = stationery.due_items(user).count() if scope.storekeeper() == user else 0
+        out += [("/stationery/stock/", "Stock", due), ("/stationery/usage/", "Usage", 0)]
     return out if len(out) > 1 else []
 
 
@@ -73,7 +76,7 @@ def period_nav(GET, first):
 def index(request):
     """The sidebar link: where something waits on you, else My items."""
     busy = next((url for url, _, n in tabs_for(request.user) if n), None)
-    return redirect(busy or "/stationery/mine/")
+    return redirect(DUE_LIST if busy == "/stationery/stock/" else busy or "/stationery/mine/")
 
 
 # ---------- My items ----------
@@ -197,10 +200,12 @@ def described(changes):
 def item_ctx(viewer, item, every=False):
     year = rules.today().year
     changes = item.changes.select_related("by", "request__user")
-    n = changes.count()
+    n, done = changes.count(), item.done.select_related("by")
     return {"item": item, "promised": stationery.promised(item), "year": year,
             "changes": list(described(changes if every else changes[:CHANGES_SHOWN])),
             "more": 0 if every else max(0, n - CHANGES_SHOWN),
+            "done": done if every else done[:DONE_SHOWN],
+            "done_more": 0 if every else max(0, done.count() - DONE_SHOWN),
             "took": stationery.taken_by(viewer, item, year), "keeping": scope.storekeeper() == viewer}
 
 
@@ -213,16 +218,17 @@ def stock(request, pk=None):
     if item and is_htmx(request) and request.headers.get("HX-Target") == "sdet":
         return render(request, "partials/stock_item.html", item_ctx(me, item, bool(request.GET.get("all"))))
     show = request.GET.get("show")
-    show = show if show in ("low", "retired") else "retired" if item and item.retired else "all"
+    show = show if show in ("low", "due", "retired") else "retired" if item and item.retired else "all"
     live = [i for i in every if not i.retired]
-    lists = {"all": live, "low": [i for i in live if i.low], "retired": [i for i in every if i.retired]}
+    lists = {"all": live, "low": [i for i in live if i.low], "due": list(stationery.due_items(me)),
+             "retired": [i for i in every if i.retired]}
     shown = item or (lists[show][0] if lists[show] else None)
     if shown:
         ctx = item_ctx(me, shown, bool(request.GET.get("all")))
     return page(request, "stationery_stock.html", "stock",
                 {**ctx, "item": shown, "list": lists[show], "show": show, "one": item is not None,
                  "filters": [(k, label, len(lists[k])) for k, label in
-                             (("all", "All"), ("low", "Low"), ("retired", "Retired"))]})
+                             (("all", "All"), ("low", "Low"), ("due", "Due"), ("retired", "Retired"))]})
 
 
 FORM_SAYS = {"add": ("Add stock", "How many came in", "Added"), "use": ("Use", "How many were used", "Recorded"),
@@ -251,14 +257,39 @@ def stock_change(request, pk, how):
     return form(request, "partials/stock_change.html", ctx)
 
 
+def done(request, pk):
+    """What was due is done: when is the next one?"""
+    me = request.user
+    scope.require_storekeeper(me)
+    item = get_object_or_404(scope.items(me), pk=pk, retired=False)
+    url = f"/stationery/stock/{pk}/"
+    if request.method != "POST" and not item.due:
+        raise Http404
+    title = "Replaced" if item.due_kind == "expires" else f"{item.get_due_kind_display()} done".strip().capitalize()
+    ctx = {"item": item, "title": title, "back": url}
+    if request.method == "POST":
+        p = request.POST
+        try:
+            stationery.mark_done(me, item, p.get("next"), p.get("was"))
+        except ValidationError as e:
+            return form(request, "partials/item_done.html",
+                        {**ctx, "f": {"next": p.get("next", ""), "was": p.get("was", "")}, "err": e.messages[0]}, status=400)
+        messages.success(request, "Recorded")
+        return go(request, url)
+    after = stationery.next_due(item)
+    return form(request, "partials/item_done.html",
+                {**ctx, "f": {"was": item.due.isoformat(), "next": after.isoformat() if after else ""}})
+
+
 def item_form(request, pk=None):
     """Add an item, or edit one."""
     me = request.user
     scope.require_storekeeper(me)
     item = get_object_or_404(scope.items(me), pk=pk) if pk else None
     f = ({"name": item.name, "unit": item.unit, "low_at": "" if item.low_at is None else item.low_at, "icon": item.icon,
-          "requestable": item.requestable} if item else {"icon": "box", "requestable": True})
-    ctx = {"item": item, "title": "Edit item" if item else "Add an item", "icons": Item.ICONS, "f": f,
+          "requestable": item.requestable, "due_kind": item.due_kind, "due": item.due.isoformat() if item.due else "",
+          "due_every": item.due_every or ""} if item else {"icon": "box", "requestable": True})
+    ctx = {"item": item, "title": "Edit item" if item else "Add an item", "icons": Item.ICONS, "dues": Item.DUE, "f": f,
            "back": f"/stationery/stock/{pk}/" if pk else "/stationery/stock/"}
     if request.method == "POST":
         try:
