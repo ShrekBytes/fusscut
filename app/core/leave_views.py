@@ -10,7 +10,7 @@ from django.shortcuts import redirect, render
 from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_POST
 
-from . import leave, pictures, rules, scope
+from . import excel, leave, pictures, rules, scope
 from .models import ALLOWED_KINDS, LeaveDay, LeaveRequest
 from .views import is_htmx, side_ctx
 
@@ -175,9 +175,8 @@ class TeamPage:
         self.w = "approvers" if w == "approvers" and self.reviews else "you"
         self.today = rules.today()
         self.year = self.today.year
-        first = (scope.leave_requests(viewer).filter(status__in=LeaveRequest.HOLDS)
-                 .order_by("days__day").values_list("days__day", flat=True).first())
-        self.since = min(first.year, self.year) if first else self.year
+        self.years = leave.years(viewer)
+        self.since = self.years[-1]
         self.month = month_of(m, self.today, self.since)
         self.open = leave.reviewer() is not None
         self.has_own_leave = viewer.logs_work  # their own Leave page, beside everyone's
@@ -240,7 +239,14 @@ def team(request):
         return render(request, "partials/leave_team_cal.html", {"v": v})
     if is_htmx(request) and request.GET.get("w"):
         return render(request, "partials/leave_waiting.html", {"v": v})
-    return render(request, "leave_team.html", {"v": v, "nav": "leave", **side_ctx(request.user)})
+    x = excel.year_choices("/export/leave.xlsx", v.years, v.year)
+    return render(request, "leave_team.html", {"v": v, "x": x, "nav": "leave", **side_ctx(request.user)})
+
+
+def export_team(request):
+    """A year of everyone's leave. For admins."""
+    years = {str(y): y for y in leave.years(request.user)}
+    return excel.leave_file(request.user, years.get(request.GET.get("year"), rules.today().year))
 
 
 # ---------- Apply for leave ----------

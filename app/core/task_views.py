@@ -1,8 +1,8 @@
 """Task pages: Tasks (admins), My tasks, a task's own page and the New task composer. Who may see or change
 what is decided in core/scope.py; changes go through core/tasks.py."""
-from datetime import timedelta
-
 import json
+from datetime import timedelta
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -10,8 +10,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from . import rules, scope, tasks
-from . import export
+from . import excel, export, rules, scope, tasks
 from .htmx import form_again, go, sent_by_htmx
 from .views import is_htmx, logs_work_only, side_ctx
 
@@ -253,15 +252,25 @@ class TaskList:
 
     @property
     def query(self):
-        return f"f={self.f}&s={self.s}"
+        return urlencode({"f": self.f, "s": self.s, **({"q": self.q} if self.q else {})})
+
+    @property
+    def filters(self):
+        """What is shown, in words, for the Excel file."""
+        return [("Assigned to", self.person.name if self.person else "Everyone"), ("Status", SHOW[self.s]),
+                *([("Search", f"“{self.q}”")] if self.q else [])]
+
+
+def shown_list(request):
+    return TaskList(request.user, *(request.GET.get(k) for k in "fsq"))
 
 
 def task_list(request):
-    v = TaskList(request.user, request.GET.get("f"), request.GET.get("s"), request.GET.get("q"))
+    v = shown_list(request)
     me = request.user
     to = v.person.pk if v.person else next((p.pk for p in v.people if p != me), None)
     ctx = {"v": v, "nav": "tasks", "c": composer_ctx(request, to=to),
-           "next": "/tasks/", **side_ctx(request.user)}
+           "next": "/tasks/", "x": {"url": f"/export/tasks.xlsx?{v.query}", "now": True}, **side_ctx(request.user)}
     return render(request, "partials/tasks.html" if is_htmx(request) else "tasks.html", ctx)
 
 
@@ -288,3 +297,9 @@ def export_work_log(request):
 
 def export_tasks(request):
     return export.tasks(request.user)
+
+
+def export_tasks_shown(request):
+    """The tasks the Tasks page shows with the same filters, as an Excel file. For admins."""
+    v = shown_list(request)
+    return excel.tasks_file(request.user, v.tasks, v.filters)

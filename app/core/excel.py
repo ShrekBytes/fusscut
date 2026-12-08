@@ -1,5 +1,5 @@
-"""Excel files of what a page shows: Attendance (a month or a year, of everyone or of one person) and stationery
-usage (a month or a year). The numbers come from the pages' own calculations, so a file and its page always agree.
+"""Excel files of what a page shows: Attendance (a month or a year, of everyone or of one person), stationery usage (a
+month or a year), a year of leave, a month of the work log, and the tasks on the Tasks page. The numbers come from the pages' own calculations, so a file and its page always agree.
 
 One look for all: the Classic skin's default green for titles, headers and graphs; a colour in a cell only ever says
 late, absent, leave or a day off. Dates, times and numbers are real ones, so they sort and add up. Typed text is always
@@ -12,8 +12,8 @@ from django.http import HttpResponse
 from django.utils.text import slugify
 from xlsxwriter.utility import xl_rowcol_to_cell as ref
 
-from . import attendance, rules, scope, stationery
-from .models import Workspace
+from . import attendance, leave, rules, scope, stationery
+from .models import ALLOWED_KINDS, Workspace
 from .stationery import Period
 
 INK, MUTED, LINE, FAINT = "#24242A", "#666672", "#D9D9DF", "#EAEAEE"
@@ -56,6 +56,18 @@ def choices(action, first, shown, p=None, who=None):
             "monthly": bool(shown.month), "months": months, "years": since(False, Period(shown.year))}
 
 
+def log_choices(action, person, day):
+    """The dialog on Team log: the month of the day shown, of that person or of everyone."""
+    month = Period.of(day)
+    return {"action": action, "url": f"{action}{month.query}&p={person.pk}", "month": f"{day:%Y-%m}", "when": month,
+            "people": [(person.pk, person.name), ("all", "Everyone")]}
+
+
+def year_choices(action, years, shown):
+    """The dialog with only years to pick from."""
+    return {"action": action, "url": f"{action}?year={shown}", "years": [(y, y, y == shown) for y in years]}
+
+
 def named(period):
     """The period in a title, and in a file's name. One not over yet says up to when."""
     today = rules.today()
@@ -78,7 +90,7 @@ class Book:
         self.formats = {}
         ws = Workspace.get()
         self.office = ws.office_name
-        self.numbers = {"n": "0", "share": "0%", "date": "dd mmm yyyy", "dur": "[h]:mm",
+        self.numbers = {"n": "0", "days": "General", "share": "0%", "date": "dd mmm yyyy", "dur": "[h]:mm",
                         "time": "h:mm am/pm" if ws.h12 else "hh:mm"}
 
     def text(self, **k):
@@ -115,7 +127,9 @@ class Book:
         return s
 
     def put(self, s, r, c, v, kind="text", fmt=None, **k):
-        """One value as its kind; nothing at all leaves an empty cell."""
+        """One value as its kind; nothing at all leaves an empty cell. "long" is text that may take several lines."""
+        if kind == "long":
+            kind, k = "text", {"text_wrap": True, **k}
         if kind != "text":
             k = {"num_format": self.numbers[kind], "align": "center", **k}
         f = (fmt or self.cell)(**k)
@@ -132,7 +146,17 @@ class Book:
         """(heading, width, kind) of each column; text is headed at its left."""
         for c, (label, width, kind) in enumerate(columns, first):
             s.set_column(c, c, width)
-            s.write_string(r, c, label, self.head(align="left" if kind == "text" else "center"))
+            s.write_string(r, c, label, self.head(align="left" if kind in ("text", "long") else "center"))
+
+    def list(self, name, title, columns, rows, sub=None, **k):
+        """A plain sheet of rows with filter arrows."""
+        s = self.sheet(name, title, sub, **k)
+        self.heads(s, 3, columns)
+        r = 3
+        for r, row in enumerate(rows, 4):
+            for c, (value, (_, _, kind)) in enumerate(zip(row, columns)):
+                self.put(s, r, c, value, kind)
+        s.autofilter(3, 0, max(r, 4), len(columns) - 1)
 
     def sum(self, s, r, c, first, v, kind="n", fmt=None, **k):
         """The sum of the rows from `first` to the one above. `v` is its value, for readers that don't calculate."""
@@ -417,7 +441,7 @@ def usage_file(viewer, period):
     _usage(b, u, period, when)
     if not period.month:
         _by_month(b, stationery.by_month(viewer, period.year), [i for i, n in u["total"] if n], when)
-    _details(b, stationery.details(viewer, period), when)
+    b.list("Details", f"Stationery details, {when}", DETAILS, stationery.details(viewer, period), landscape=False)
     return b.response(f"stationery-usage-{stamp}")
 
 
@@ -475,10 +499,91 @@ def _by_month(b, months, items, when):
                                 "min": 0})
 
 
-def _details(b, rows, when):
-    s = b.sheet("Details", f"Stationery details, {when}", landscape=False)
-    b.heads(s, 3, DETAILS)
-    for r, row in enumerate(rows, 4):
-        for c, (value, (_, _, kind)) in enumerate(zip(row, DETAILS)):
-            b.put(s, r, c, value, kind)
-    s.autofilter(3, 0, max(3 + len(rows), 4), len(DETAILS) - 1)
+# ---------- leave ----------
+
+TAKEN = [("Person", 24, "text"), ("Leave type", 32, "text"), ("From", 13, "date"), ("To", 13, "date"), ("Days", 8, "days"),
+         ("Approved by", 24, "text")]
+
+
+def leave_file(viewer, year):
+    """A year of everyone's leave. For admins, who may not all read why someone is away: no reasons and no files."""
+    scope.require_admin(viewer)
+    b = Book()
+    _balances(b, viewer, year)
+    _taken(b, viewer, year)
+    return b.response(f"leave-{year}")
+
+
+def _as_of(b):
+    """Under the title of a file that says how things stand, not what happened in a month or a year."""
+    return f"{b.office} · As of {rules.short(rules.today())} {rules.today().year}"
+
+
+def _balances(b, viewer, year):
+    s = b.sheet("Balances", f"Leave balances, {year}", _as_of(b), top=5, side=1)
+    s.repeat_rows(3, 4)
+    for c, (label, width) in enumerate((("Person", 24), ("Designation", 24))):
+        s.set_column(c, c, width)
+        s.merge_range(3, c, 4, c, label, b.head())
+    c = 2
+    for kind, label in leave.KINDS.items():
+        parts = ("Allowance", "Taken", "Waiting", "Left") if kind in ALLOWED_KINDS else ("Taken", "Waiting")
+        s.merge_range(3, c, 3, c + len(parts) - 1, label, b.head(align="center"))
+        for c, part in enumerate(parts, c):
+            s.set_column(c, c, 10)
+            s.write_string(4, c, part, b.head(align="center"))
+        c += 1
+    for r, p in enumerate(scope.leave_people(viewer, year), 5):
+        b.put(s, r, 0, p.name, bold=True)
+        b.put(s, r, 1, p.designation)
+        c = 2
+        for x in leave.balances(p, year).values():
+            for n in (x.taken, x.waiting) if x.total is None else (x.total, x.taken, x.waiting, x.left):
+                b.put(s, r, c, n, "days")
+                c += 1
+
+
+def _taken(b, viewer, year):
+    """A request over New Year is in both years, each with its own days, so the days add up to Balances."""
+    rows = [(r.user.name, leave.kind_label(r), days[0].day, days[-1].day, sum(leave.weight(d.part) for d in days),
+             r.decided_by.name if r.decided_by else None) for r, days in leave.granted(viewer, year)]
+    b.list("Leave taken", f"Leave taken, {year}", TAKEN, rows, _as_of(b), landscape=False)
+
+
+# ---------- work log ----------
+
+LOG = [("Date", 13, "date"), ("Day", 12, "text"), ("Person", 24, "text"), ("From", 11, "time"), ("To", 11, "time"),
+       ("Logged", 10, "dur"), ("Work", 60, "long"), ("Task", 9, "text"), ("Task title", 36, "long")]
+
+
+def work_log_file(viewer, month, person=None):
+    """A month of entries, everyone's or one person's, without what was said about them. For admins. There is no
+    total: entries may overlap, so they add up to more than the time worked."""
+    scope.require_admin(viewer)
+    b, (when, stamp) = Book(), named(month)
+    es = scope.entries(viewer).filter(**month.within("day")).select_related("user", "task")
+    if person:
+        es = es.filter(user=person)
+    rows = [(e.day, rules.WD[e.day.weekday()], e.user.name, e.start, e.end, e.minutes, e.text,
+             e.task.code if e.task else None, e.task.title if e.task else None)
+            for e in es.order_by("day", "user__name", "user", "start", "end")]
+    b.list("Work log", f"Work log, {when}", LOG, rows, f"{person.name if person else 'Everyone'} · {b.office}")
+    return b.response(f"work-log-{stamp}" + (f"-{slugify(person.name) or person.pk}" if person else ""))
+
+
+# ---------- tasks ----------
+
+TASKS = [("Task", 9, "text"), ("Title", 56, "long"), ("Assigned to", 24, "text"), ("Status", 13, "text"),
+         ("Progress", 11, "share"), ("Logged", 10, "dur"), ("Due", 13, "date"), ("Done on", 13, "date"),
+         ("Self-added", 12, "text")]
+
+
+def tasks_file(viewer, tasks, filters):
+    """The Tasks page's tasks in its order, and which filters ([(name, value)]) were on. For admins."""
+    scope.require_admin(viewer)
+    b = Book()
+    rows = [(t.code, t.title, t.assignee.name, t.get_status_display(), t.progress / 100, t.mins or None, t.due, t.done_on,
+             "Yes" if t.self_added else None) for t in tasks]
+    on = " · ".join(f"{name}: {value}" for name, value in filters)
+    b.list("Tasks", "Tasks", TASKS, rows, f"{on} · {_as_of(b)}")
+    return b.response(f"tasks-{rules.today().isoformat()}")

@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% load portal %}
 {% block title %}Leave · {{ brand }}{% endblock %}
 {% block main %}<div class="wrap lvpage lvteam">
-<header class="vh rc-vh"><h1>Leave</h1>{% if v.has_own_leave %}<a class="btn ghost" href="/leave/">{% ic 'leave' 18 %}Your leave</a>{% endif %}</header>
+<header class="vh rc-vh"><h1>Leave</h1><div class="hbtns">{% include "partials/export_button.html" %}{% if v.has_own_leave %}<a class="btn ghost" href="/leave/">{% ic 'leave' 18 %}Your leave</a>{% endif %}</div></header>
+{% include "partials/export.html" %}
 {% if not v.open %}<p class="rc-we lv-off">Leave requests open once the super admin chooses a reviewer in Workspace.</p>{% endif %}
 <div class="cols lvcols">
 <div class="lvmain">
