@@ -23,6 +23,8 @@ urlpatterns = [
     path("my-tasks/", tv.my_tasks, name="my_tasks"),
     path("export/work-log.csv", tv.export_work_log),
     path("export/tasks.csv", tv.export_tasks),
+    path("export/attendance.xlsx", views.export_attendance),
+    path("export/stationery.xlsx", sv.export_usage),
     path("tasks/new/", tv.new, name="task_new"),
     path("tasks/<int:pk>/", tv.detail, name="task"),
     path("tasks/<int:pk>/delete/", tv.delete),

@@ -1,5 +1,6 @@
 {% extends "stationery_base.html" %}{% load portal %}
-{% block body_in %}{% include "partials/stationery_period.html" %}
+{% block head %}<h1>Stationery</h1>{% include "partials/export_button.html" %}{% endblock %}
+{% block body_in %}{% include "partials/export.html" %}{% include "partials/stationery_period.html" %}
 <section class="snreqs" aria-label="Used in {{ period }}">{% if u.any %}<div class="snuse" tabindex="0" role="region" aria-label="Used in {{ period }}, by person and item"><table>
 <thead><tr><th scope="col">Person</th>{% for i in u.items %}<th scope="col"><a href="/stationery/stock/{{ i.pk }}/">{% ip i 's' %}{{ i.name }}</a></th>{% endfor %}</tr></thead>
 <tbody>{% for p, ns in u.people %}<tr><th scope="row"><a class="snwho" href="/stationery/usage/{{ p.pk }}/{{ period.query }}">{% av p %}<span><b>{{ p.name }}</b>{% if not p.is_active %}<small>Deactivated</small>{% endif %}</span></a></th>{% for n in ns %}<td>{{ n|default:"" }}</td>{% endfor %}</tr>

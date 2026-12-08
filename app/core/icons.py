@@ -1,5 +1,6 @@
 """SVG icon paths, copied from the prototype."""
 ICONS = {
+ "save": "<path d=\"M12 4v11M7 10.5l5 5 5-5M5 20h14\"/>",
  "bell": "<path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9\"/><path d=\"M13.7 21a2 2 0 0 1-3.4 0\"/>",
  "down": "<path d=\"m6 9 6 6 6-6\"/>",
  "layers": "<path d=\"M12 4 3.5 8.5 12 13l8.5-4.5z\"/><path d=\"m3.5 12.5 8.5 4.5 8.5-4.5\"/><path d=\"m3.5 16.5 8.5 4.5 8.5-4.5\" opacity=\".55\"/>",

@@ -321,6 +321,8 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - New task: no field boxes; a bare title over a bare brief with a hairline between them, the assignee and due date as pills, and a grey footer holding Cancel and the main button at the right. Both pills light up the same way, open or focused: accent-wash with an accent outline.
 - Asking "are you sure?" uses the app's own dialog, never the browser's: 420 px, the question as its heading, one muted line of consequence, then Cancel (focused, so Enter cancels) and a button named for the action, red when it removes something or takes access away.
 
+- Export to Excel: used rarely, so its button is a 38 px outlined icon like the month arrows, with no label. The dialog is 380 px: Month or Year as small tabs, then which one, already on what the page shows.
+
 ### Waiting and failures
 - No skeletons: pages arrive filled. An in-page request that takes longer than 300 ms shows a 2 px indigo line moving across the top (still, under reduced motion).
 - A form already on its way is not sent again.

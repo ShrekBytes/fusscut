@@ -89,7 +89,18 @@ class Record:
         stop = min(last, cal.today, end or last)
         approved = approved or {}
         days = [first + timedelta(days=i) for i in range((stop - first).days + 1)]
-        self.days = [Day(d, att.get(d), mins.get(d, 0), cal, approved.get(d)) for d in days]
+        self._count([Day(d, att.get(d), mins.get(d, 0), cal, approved.get(d)) for d in days])
+
+    @classmethod
+    def over(cls, person, records):
+        """Several of their months as one."""
+        r = cls.__new__(cls)
+        r.person = person
+        r._count([d for rec in records for d in rec.days])
+        return r
+
+    def _count(self, days):
+        self.days = days
         working = [d for d in self.days if d.status == "in" and not d.leave]  # half days would skew "usual"
         # days office time was expected: working days, less full days of leave
         self.of = sum(1 for d in self.days if d.status not in ("weekend", "holiday")
@@ -117,6 +128,21 @@ def load(viewer, people, first, last, cal):
     return [Record(p, first, last, att.get(p.pk, {}),
                    {d: rules.clock_sum(es) for d, es in ents.get(p.pk, {}).items()}, cal,
                    end=scope.last_worked_day(viewer, p), approved=approved.get(p.pk)) for p in people]
+
+
+def year(viewer, year, person=None):
+    """[(person, {month: their Record})] of a year, for admins: everyone, or one person. It has the months there are
+    records of, and nobody's start before the first month they did something: they may not have worked here yet."""
+    today, begun, cal = rules.today(), scope.first_worked_days(viewer), Calendar()
+    start = scope.first_record_day(viewer).replace(day=1)
+    out = {}
+    for m in range(1, 13):
+        first, last = rules.month_bounds(f"{year}-{m:02d}")
+        if start <= first <= today:
+            people = [person] if person else scope.attendance_people(viewer, first, last)
+            for r in load(viewer, [p for p in people if begun.get(p.pk, today) <= last], first, last, cal):
+                out.setdefault(r.person, {})[m] = r
+    return sorted(out.items(), key=lambda t: t[0].name)
 
 
 class Pick:

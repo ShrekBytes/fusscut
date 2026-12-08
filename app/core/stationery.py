@@ -404,8 +404,23 @@ def usage(viewer, period):
     row = lambda who: [used.get(who, {}).get(i.pk, 0) for i in items]
     people = [p for p in scope.stationery_people(viewer, period.year) if not period.month or p.pk in used]
     return {"items": items, "people": [(p, row(p.pk)) for p in people], "office": row(None) if None in used else None,
-            "any": bool(now), "total": [(i, now[i.pk]) for i in items],
+            "any": bool(now), "total": [(i, now[i.pk]) for i in items], "before": [before[i.pk] for i in items],
             "graph": _graph([(i, before[i.pk], now[i.pk]) for i in items]) if before else None}
+
+
+def by_month(viewer, year):
+    """What was used in each month of a year, January first: {item's pk: how many}."""
+    return [_totals(_used(viewer, Period(year, m))) for m in range(1, 13)]
+
+
+def details(viewer, period):
+    """Each thing used in a period, oldest first: (day, who took it, item, how many, who recorded it, note or reason)."""
+    handed = scope.given_requests(viewer).filter(status=ItemRequest.HANDED, **period.within("closed"))
+    rows = [(r.closed, r.user.name, r.item.name, r.quantity, r.closed_by.name if r.closed_by else "", r.note)
+            for r in handed.select_related("user", "item", "closed_by")]
+    uses = scope.office_use(viewer).filter(**period.within("created"))
+    rows += [(c.created, "Office use", c.item.name, -c.delta, c.by.name, c.why) for c in uses.select_related("item", "by")]
+    return [(rules.local(at).date(), *rest) for at, *rest in sorted(rows, key=lambda r: r[0])]
 
 
 def _graph(pairs):

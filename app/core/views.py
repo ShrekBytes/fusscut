@@ -13,7 +13,7 @@ from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
-from . import leave, rules, scope, stationery
+from . import excel, leave, rules, scope, stationery
 from . import attendance as att
 from .models import COMMENT_MAX, TOO_LONG, Activity, Attendance, DayNote, Entry, EntryComment, ItemRequest
 from .overview import FILTERS, RollCall, open_tasks
@@ -341,8 +341,20 @@ def attendance(request):
     else:
         pick = att.Pick(request.user, **saved, strict=False)
     request.session["att"] = pick.state()
-    ctx = {"v": att.Page(pick), "nav": "attendance", **side_ctx(request.user)}
+    v = att.Page(pick)
+    ctx = {"v": v, "nav": "attendance", **side_ctx(request.user)}
+    if v.admin:
+        ctx["x"] = excel.choices("/export/attendance.xlsx", scope.first_record_day(request.user),
+                                 stationery.Period.of(v.first), p=pick.state()["p"], who=v.person)
     return render(request, "partials/att.html" if partial else "attendance.html", ctx)
+
+
+def export_attendance(request):
+    """Everyone's month or year, or one person's. For admins."""
+    me = request.user
+    scope.require_admin(me)
+    who = att.Pick(me, request.GET.get("p")).person
+    return excel.attendance_file(me, excel.asked(request.GET, scope.first_record_day(me)), who)
 
 
 # ---------- entries ----------

@@ -37,10 +37,10 @@ A small, private, self-hosted record that follows each office's own rules (its w
 
 ## Capabilities and Constraints
 
-- Scope and rules for v1 are in `PLAN.md`: work log (one day at a time), tasks, comments and day notes, attendance, Updates and Activity feeds, profiles, admin Overview and Team log, Workspace, CSV export.
+- Scope and rules for v1 are in `PLAN.md`: work log (one day at a time), tasks, comments and day notes, attendance, Updates and Activity feeds, profiles, admin Overview and Team log, Workspace, CSV and Excel export.
 - Entries and office times lock after a period the super admin sets; any admin can unlock a day, and that is recorded.
 - Review is optional: nothing waits for approval.
-- Entries and comments may mix English with other scripts (the first office writes some Bangla); every script must render properly everywhere, including CSV exports. The interface is in English.
+- Entries and comments may mix English with other scripts (the first office writes some Bangla); every script must render properly everywhere, including exports. The interface is in English.
 - No third-party requests from the browser: fonts and scripts are self-hosted (no Google Fonts, no CDNs).
 - An install starts with fresh data; nothing is imported from a spreadsheet.
 - Deferred until after launch: leave management (requests, approval, types, balances; "On leave" separate from "Absent").

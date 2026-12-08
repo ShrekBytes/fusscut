@@ -63,6 +63,7 @@ function ask(question, el, go) {
   ok.textContent = el.dataset.ok || 'Continue'; ok.classList.toggle('red', 'danger' in el.dataset);
   d.returnValue = ''; d.onclose = () => { if (d.returnValue === 'ok') go() };
   d.showModal(); d.querySelector('[value=""]').focus() }  /* Enter alone cancels */
+document.addEventListener('submit', ev => { if ('closes' in ev.target.dataset) ev.target.closest('dialog')?.close() });  /* a download leaves the page as it is */
 const agreed = new WeakSet();
 document.addEventListener('submit', ev => { const f = ev.target, q = f.dataset.confirm; if (!q || agreed.delete(f)) return;
   ev.preventDefault(); const by = ev.submitter; ask(q, f, () => { agreed.add(f); f.requestSubmit(by) }) });
