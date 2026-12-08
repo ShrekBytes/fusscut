@@ -222,6 +222,11 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - Changing stock: Add, Use (both with an optional reason) and Correct count (reason required). Every change is
   kept with who, when, how many and why, including those made by approving and cancelling. Stock never goes
   below zero.
+- Something can be due on an item, such as a fire extinguisher: what (Expires, Check, Refill or Service), the next
+  date and, optionally, every how many months (up to 120). One date per item; things with different dates are
+  separate items. Done records who and when and suggests the next date, counted from that day; with no next date
+  nothing is due any more. Items due within 30 days or late are in Stock's Due list and count on the storekeeper's
+  Stationery link. There is no Update for it. Admins read it; other employees never see it.
 - Any active person can request a quantity of one requestable item, with an optional note, whether or not they
   log work. There is no limit per person.
 - Approval: the stationery approver, one admin the super admin picks, never the storekeeper, approves the whole

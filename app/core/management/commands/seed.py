@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from core import rules, stationery
-from core.models import (Activity, Allowance, Attendance, DayNote, Entry, EntryComment, Holiday, Item, ItemRequest, LeaveDay,
+from core.models import (Activity, Allowance, Attendance, DayNote, Entry, EntryComment, Holiday, Item, ItemDone, ItemRequest, LeaveDay,
                          LeaveRequest, StockChange, Task, TaskComment, User, Workspace)
 
 PASSWORD = "fusscut"
@@ -24,7 +24,7 @@ class Command(BaseCommand):
     help = "Reset the database to sample data (development only)."
 
     def handle(self, *args, **opts):
-        for M in (Activity, StockChange, ItemRequest, Item, LeaveRequest, Allowance, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday,
+        for M in (Activity, ItemDone, StockChange, ItemRequest, Item, LeaveRequest, Allowance, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday,
                   Workspace, User):
             M.objects.all().delete()
         Workspace.objects.create(pk=1, **SAMPLE_OFFICE)
@@ -228,6 +228,9 @@ class Command(BaseCommand):
                 ("Tissue box", "box", 5, 2, "", "tissue"), ("Calculator", "", 2, "", "", "calculator")):
             items[name] = stationery.save_item(tanvir, None, {"name": name, "unit": unit, "stock": stock, "low_at": low,
                                                               "requestable": asked, "icon": icon})
+        for name, stock, kind, days, every in (("Fire extinguisher", 4, "refill", 12, 12), ("First aid box", 2, "expires", 200, "")):
+            items[name] = stationery.save_item(tanvir, None, {
+                "name": name, "stock": stock, "due_kind": kind, "due": rules.today() + timedelta(days=days), "due_every": every})
         StockChange.objects.update(created=at(back(20), hm("09:40")))
 
         def want(who, name, n, d, upto, note="", reason=""):

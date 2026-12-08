@@ -4,9 +4,10 @@ function here checks it first, so a view can't forget.
 Stock is what is free to give or use. Every change to it goes through `_move`, which writes the StockChange with it,
 so the number always equals the sum of its register. Approving a request takes it out of stock; handing it over
 changes no stock and makes it taken."""
-from calendar import month_name as MONTHS
+from calendar import month_name as MONTHS, monthrange
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from datetime import date, timedelta
 from hashlib import sha256
 from io import BytesIO
 
@@ -18,12 +19,14 @@ from django.utils import timezone
 from PIL import Image
 
 from . import pictures, rules, scope
-from .models import COMMENT_MAX, TOO_LONG, Activity, Item, ItemPicture, ItemRequest, StockChange, lit
+from .models import COMMENT_MAX, TOO_LONG, Activity, Item, ItemDone, ItemPicture, ItemRequest, StockChange, lit
 
 MOST = 99_999  # a sane ceiling for any number typed here
 OFF = "Requests open once the super admin chooses a storekeeper and an approver."
 NOT_A_PICTURE = "Choose a JPG, PNG or WebP picture under 5 MB."
 PICTURE_SIDE = 256
+DUE_SOON = 30  # days before its date that an item is due
+MOST_MONTHS = 120
 
 
 # ---------- wording ----------
@@ -66,6 +69,13 @@ def _line(v, limit=200):
     return v
 
 
+def _date(v):
+    try:
+        return date.fromisoformat(str(v).strip())
+    except ValueError:
+        raise ValidationError("Use a date, such as 16 Dec 2027.")
+
+
 # ---------- roles ----------
 
 def is_open():
@@ -90,7 +100,7 @@ def to_hand_over(viewer):
 def waiting_count(viewer):
     """What waits on `viewer`, for the sidebar."""
     n = waiting_on_approver(viewer).count() if scope.stationery_approver() == viewer else 0
-    return n + (to_hand_over(viewer).count() if scope.storekeeper() == viewer else 0)
+    return n + (to_hand_over(viewer).count() + due_items(viewer).count() if scope.storekeeper() == viewer else 0)
 
 
 # ---------- stock ----------
@@ -142,6 +152,57 @@ def change_stock(actor, item, how, n, why="", was=None):
         raise ValidationError("That is more than an item can hold." if how == "add" else f"Only {item.stock} in stock.")
 
 
+# ---------- what is due ----------
+
+def due_items(viewer):
+    """Items to check, refill, service or replace within DUE_SOON days, or late; the earliest first."""
+    return (scope.items(viewer).filter(retired=False, due__lte=rules.today() + timedelta(days=DUE_SOON))
+            .order_by("due", *Item._meta.ordering))
+
+
+def next_due(item):
+    """When it is due again if it is done today, or None if it doesn't repeat."""
+    if not item.due_every:
+        return None
+    today = rules.today()
+    months = today.year * 12 + today.month - 1 + item.due_every
+    y, m = months // 12, months % 12 + 1
+    return date(y, m, min(today.day, monthrange(y, m)[1]))
+
+
+def _due(data):
+    """What is due, when, and every how many months, as typed: all empty, or at least the first two."""
+    kind, day, every = (str(data.get(k) or "").strip() for k in ("due_kind", "due", "due_every"))
+    if not kind:
+        if day or every:
+            raise ValidationError("Pick what is due, or clear its date and repeat.")
+        return "", None, None
+    if kind not in dict(Item.DUE):
+        raise ValidationError("Pick what is due.")
+    if not day:
+        raise ValidationError("Give the date it is due.")
+    every = _number(every, "") if every else None
+    if every and every > MOST_MONTHS:
+        raise ValidationError(f"Repeat within {MOST_MONTHS} months.")
+    return kind, _date(day), every
+
+
+@transaction.atomic
+def mark_done(actor, item, after, was):
+    """The storekeeper did what was due on `was` (the date they saw). `after` is the next date; with none, nothing is
+    due on the item any more."""
+    scope.require_storekeeper(actor)
+    after = _date(after) if str(after or "").strip() else None
+    if after and after <= rules.today():
+        raise ValidationError("The next date must be after today.")
+    kind, seen = item.due_kind, _date(was)
+    new = {"due": after} if after else {"due": None, "due_kind": "", "due_every": None}
+    if not Item.objects.filter(pk=item.pk, retired=False, due=seen, due_kind=kind).update(**new):
+        raise ValidationError("This was changed meanwhile. Close this and look again.")
+    ItemDone.objects.create(item=item, by=actor, kind=kind, due=seen)
+    item.refresh_from_db()
+
+
 # ---------- items ----------
 
 def _picture(f):
@@ -171,6 +232,7 @@ def save_item(actor, item, data, picture=None):
     icon = data.get("icon") or "box"
     if icon not in dict(Item.ICONS):
         raise ValidationError("Pick one of the icons.")
+    due = _due(data)
     requestable = bool(data.get("requestable"))
     first = _number(data.get("stock") or "0", "", least=0) if new else 0
     shot = _picture(picture) if picture else None
@@ -179,6 +241,7 @@ def save_item(actor, item, data, picture=None):
     elif item.requestable and not requestable and item.requests.filter(status__in=ItemRequest.OPEN).exists():
         raise ValidationError("It has open requests. Finish them before turning requests off.")
     item.name, item.unit, item.low_at, item.icon, item.requestable = name, unit, low, icon, requestable
+    item.due_kind, item.due, item.due_every = due
     if shot:
         item.picture_v = sha256(shot).hexdigest()[:12]
     elif data.get("no_picture"):
@@ -188,7 +251,8 @@ def save_item(actor, item, data, picture=None):
         if first:
             _move(actor, item, first, StockChange.FIRST)
     else:
-        item.save(update_fields=["name", "unit", "low_at", "icon", "requestable", "picture_v"])
+        item.save(update_fields=["name", "unit", "low_at", "icon", "requestable", "picture_v", "due_kind", "due",
+                                 "due_every"])
     if shot:
         ItemPicture.objects.update_or_create(item=item, defaults={"data": shot})
     elif not item.picture_v:
@@ -209,12 +273,13 @@ def set_retired(actor, item, retired):
 
 @transaction.atomic
 def delete_item(actor, item):
-    """A retired item and every record of it: stock changes, requests, what was taken and used, and the Activity
-    about them. It can't be undone. Retiring first means it has no open requests."""
+    """A retired item and every record of it: stock changes, what was done on it, requests, what was taken and used,
+    and the Activity about them. It can't be undone. Retiring first means it has no open requests."""
     scope.require_storekeeper(actor)
     if not Item.objects.filter(pk=item.pk, retired=True).exists():
         raise ValidationError("Retire it before deleting it.")
     Activity.objects.filter(Q(item=item) | Q(item_request__item=item)).delete()
+    ItemDone.objects.filter(item=item).delete()
     StockChange.objects.filter(item=item).delete()  # before the requests they point to
     ItemRequest.objects.filter(item=item).delete()
     item.delete()

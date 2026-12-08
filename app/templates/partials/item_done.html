@@ -1,0 +1,7 @@
+{% load portal %}<form class="mform" method="post" action="/stationery/stock/{{ item.pk }}/done/"{% if dialog %} hx-post="/stationery/stock/{{ item.pk }}/done/" hx-target="this" hx-swap="outerHTML"{% endif %} novalidate autocomplete="off">{% csrf_token %}
+  {% if dialog %}<div class="sndh">{% ip item 'l' %}<div><h2 id="sdlg-h">{{ title }}</h2><p>{{ item.name }}</p></div></div>{% endif %}
+  <input type="hidden" name="was" value="{{ f.was }}">
+  <div class="f"><label>Next date<span class="opt">optional</span></label><input type="date" name="next" value="{{ f.next }}" aria-label="Next date" {% datepicker from_today=True %}><p class="hint">{% if item.due_every %}{{ item.due_every }} month{{ item.due_every|pluralize }} from today. {% endif %}Leave it empty if there is no next one.</p></div>
+  {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
+  <footer>{% if dialog %}<button type="button" class="btn ghost" data-act="close">Cancel</button>{% else %}<a class="btn ghost" href="{{ back }}">Cancel</a>{% endif %}<button class="btn">Done</button></footer>
+</form>
