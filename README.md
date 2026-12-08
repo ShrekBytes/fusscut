@@ -70,79 +70,78 @@ All names and entries are sample data.
 
 ## Install
 
-You need a Linux server with [Docker](https://docs.docker.com/engine/install/) and its Compose plugin. There
-is nothing to build: Docker downloads the published image, `ghcr.io/shrekbytes/fusscut`.
+Fusscut is published as `ghcr.io/shrekbytes/fusscut`. You can use `podman` in place of `docker` in every
+command here.
 
-### 1. Download the files
+Both methods need two settings:
 
-```sh
-sudo mkdir -p /opt/fusscut && sudo chown "$USER" /opt/fusscut
-cd /opt/fusscut
-base=https://raw.githubusercontent.com/ShrekBytes/fusscut/main
-curl -fsSLO $base/compose.yaml
-curl -fsSLO $base/backup.sh && chmod +x backup.sh
-curl -fsSL -o .env $base/.env.example
-```
+- `PORTAL_SECRET_KEY`: a long random value. Make one with `openssl rand -hex 32` and keep it.
+- `PORTAL_ORIGIN`: the address people will open, such as your server's address and port.
 
-### 2. Configure
-
-Set these two lines in `.env`:
+### Docker CLI
 
 ```sh
-PORTAL_SECRET_KEY=   # paste the output of: openssl rand -hex 32
-PORTAL_ORIGIN=http://192.168.1.10:8000   # the address people will open
+docker run --detach --name fusscut \
+  --env PORTAL_SECRET_KEY="paste-your-secret-key" \
+  --env PORTAL_ORIGIN="http://192.168.1.10:8000" \
+  --volume fusscut-data:/data \
+  --restart unless-stopped \
+  --publish 8000:8000 \
+  ghcr.io/shrekbytes/fusscut:latest
 ```
 
-### 3. Start
+### Docker Compose
+
+Create a `compose.yaml`:
+
+```yaml
+services:
+  portal:
+    image: ghcr.io/shrekbytes/fusscut:latest
+    container_name: fusscut
+    restart: unless-stopped
+    environment:
+      PORTAL_SECRET_KEY: "paste-your-secret-key"
+      PORTAL_ORIGIN: "http://192.168.1.10:8000"
+    volumes:
+      - fusscut-data:/data
+    ports:
+      - "8000:8000"
+
+volumes:
+  fusscut-data:
+    name: fusscut-data
+```
+
+Then run `docker compose up -d`.
+
+### First sign-in
+
+Create the super admin, the person who looks after Fusscut:
 
 ```sh
-docker compose up -d
-docker compose ps      # shows "healthy" after about half a minute
+docker exec fusscut python manage.py superadmin create \
+  --email it@example.com --name "Full Name" --office "Your Office" --time-zone Europe/London
 ```
 
-If it does not start, `docker compose logs portal` says why.
+Open your `PORTAL_ORIGIN` address, sign in with the temporary password it prints and choose your own. Then in
+**Workspace**:
 
-### 4. Create the super admin
-
-The super admin is the person who looks after Fusscut. Use your own details and
-[time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones):
-
-```sh
-docker compose exec portal python manage.py superadmin create \
-    --email it@example.com --name "Full Name" --office "Your Office" --time-zone Europe/London
-```
-
-This prints a temporary password. Open your `PORTAL_ORIGIN` address, sign in with it and choose your own.
-
-### 5. Set up the office
-
-In **Workspace**:
-
-- **Office:** weekend, first day of the week, office hours and when entries lock. A new install assumes a
-  Saturday and Sunday weekend and weeks from Monday.
+- **Office:** set the weekend, first day of the week, office hours and when entries lock.
 - **People:** add everyone.
-- **Leave:** pick a reviewer, set allowances and add holidays. Leave requests stay off without a reviewer.
-- **Stationery:** pick a storekeeper and an approver, if you want stationery requests.
+- **Leave:** pick a reviewer, set allowances and add holidays.
+- **Stationery:** pick a storekeeper and an approver.
 
-### Podman
-
-Use `podman compose` in place of `docker compose`. `backup.sh` also needs the `podman-docker` package. After
-editing `.env`, run `podman compose down` before `up -d`, or the change is not picked up.
+If the page does not open, `docker logs fusscut` says why.
 
 ## HTTPS
 
-Plain HTTP is fine on a trusted office network. If Fusscut is reachable from outside it, put a reverse proxy
-or tunnel in front that handles HTTPS, passes the original `Host` header and sets `X-Forwarded-Proto: https`.
+Plain HTTP is fine on a trusted office network. To reach Fusscut from outside it, put a reverse proxy or tunnel
+in front that handles HTTPS, passes the original `Host` header and sets `X-Forwarded-Proto: https`. Then set
+`PORTAL_ORIGIN` to the `https://` address. If the proxy is on the same server, publish the port as
+`127.0.0.1:8000:8000` so only the proxy can reach it.
 
-Then change `.env` and run `docker compose up -d`:
-
-```sh
-PORTAL_ORIGIN=https://portal.example.com
-PORTAL_PORT=127.0.0.1:8000   # only if the proxy is on the same server
-```
-
-With [Caddy](https://caddyserver.com/docs/install) on the same server, this is the whole `/etc/caddy/Caddyfile`.
-It gets and renews the certificate itself, given DNS pointing at the server and ports 80 and 443 open:
+With [Caddy](https://caddyserver.com/docs/install), this is the whole `Caddyfile`:
 
 ```
 portal.example.com {
@@ -152,44 +151,47 @@ portal.example.com {
 
 ## Configuration
 
-These go in `.env`. Everything about the office itself is set in Workspace.
+Environment variables of the container. Everything about the office itself is set in Workspace.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORTAL_SECRET_KEY` | required | At least 50 random characters. Changing it signs everyone out. |
 | `PORTAL_ORIGIN` | required | The address people open. Separate several with commas. |
 | `PORTAL_HOSTS` | from `PORTAL_ORIGIN` | Host names to answer to, comma-separated. |
-| `PORTAL_PORT` | `8000` | Port to listen on, or `address:port`. |
-| `PORTAL_VERSION` | `latest` | Release to run, such as `1.2`. `edge` is the unreleased `main`. |
 | `PORTAL_WORKERS` | `3` | Web server processes. |
 
 ## Upgrading
 
-[Back up](#backup-and-restore) first, then:
+[Back up](#backup-and-restore) first. With Docker Compose:
 
 ```sh
-cd /opt/fusscut
 docker compose pull
 docker compose up -d
 ```
 
-If you set `PORTAL_VERSION`, change it before pulling. The database is updated on start and cannot be
-downgraded: to return to an older version, restore the backup you took before upgrading.
+With the Docker CLI, remove the container and run the install command again. Your data stays in the volume.
+
+```sh
+docker pull ghcr.io/shrekbytes/fusscut:latest
+docker rm -f fusscut
+```
+
+To stay on one release, use a version tag such as `:0.8` instead of `:latest`. An upgraded database cannot be
+used by an older version, so going back means restoring a backup.
 
 ## Backup and restore
 
-All data, including photos and attachments, is one database in a Docker volume. Do not copy that file while
-Fusscut is running. Use the backup script, which is safe at any time and checks each copy:
+Back up with this command, which is safe while Fusscut runs. Do not copy the database file instead.
 
 ```sh
-cd /opt/fusscut
-./backup.sh    # writes backups/fusscut-YYYY-MM-DD.sqlite3 and keeps 14 days
+docker exec fusscut python manage.py backup > fusscut-backup.sqlite3
 ```
 
-To run it every night, add this with `crontab -e`:
+For a nightly backup that keeps the last seven days, run `mkdir -p ~/fusscut-backups`, then add this line with
+`crontab -e`:
 
 ```
-30 2 * * * /opt/fusscut/backup.sh
+30 2 * * * umask 077; f=$HOME/fusscut-backups/$(date +\%a).sqlite3; docker exec fusscut python manage.py backup > $f.part && mv $f.part $f
 ```
 
 Backups hold everyone's records. Keep them private, and keep a copy on another machine.
@@ -197,10 +199,11 @@ Backups hold everyone's records. Keep them private, and keep a copy on another m
 To restore, which **replaces all current data**:
 
 ```sh
-cd /opt/fusscut
-docker compose stop portal
-docker compose run --rm -T portal python manage.py restore --yes < backups/fusscut-2026-12-01.sqlite3
-docker compose start portal
+docker stop fusscut
+docker run --rm -i --volume fusscut-data:/data \
+  --env PORTAL_SECRET_KEY=restore --env PORTAL_ORIGIN=http://localhost \
+  ghcr.io/shrekbytes/fusscut:latest python manage.py restore --yes < fusscut-backup.sqlite3
+docker start fusscut
 ```
 
 ## Forgotten passwords
@@ -211,8 +214,7 @@ the person the temporary password shown.
 **The super admin:** nobody can reset this one in the app. Run this on the server:
 
 ```sh
-cd /opt/fusscut
-docker compose exec portal python manage.py superadmin reset
+docker exec fusscut python manage.py superadmin reset
 ```
 
 It prints a temporary password for the super admin. In both cases, a new password is chosen at the next sign-in.
@@ -233,7 +235,8 @@ python -m venv .venv && .venv/bin/pip install -r app/requirements.txt
 The sample accounts all use the password `fusscut`: `farhan@company.example` (employee),
 `kamal@company.example` (admin) and `walid@company.example` (super admin).
 
-To run your changes in a container: `docker compose up -d --build`.
+To run your changes in a container, copy `.env.example` to `.env`, fill it in and run
+`docker compose up -d --build` with the repository's `compose.yaml`.
 
 - [`app/README.md`](app/README.md): code layout, CI and releases
 - [`PRODUCT.md`](PRODUCT.md) and [`PLAN.md`](PLAN.md): purpose, scope and decisions
