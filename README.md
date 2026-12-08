@@ -10,8 +10,8 @@ and only they and the admins can read it. Each office runs its own copy on its o
 ## Contents
 
 - [Features](#features)
-- [Screenshots](#screenshots)
 - [Install](#install)
+- [Screenshots](#screenshots)
 - [HTTPS](#https)
 - [Configuration](#configuration)
 - [Upgrading](#upgrading)
@@ -37,36 +37,6 @@ and only they and the admins can read it. Each office runs its own copy on its o
 | Employee | Log their own work and see only that. |
 | Admin | See everyone's work, comment, assign tasks and unlock days. |
 | Super admin | Everything an admin can, plus manage people and settings. There is only one. |
-
-## Screenshots
-
-All names and entries are sample data.
-
-### My day
-
-![My day: entries, a note from an admin, office times and a calendar](docs/screenshots/my-day.png)
-
-### Tasks
-
-![Tasks: everyone's open tasks with status, progress and due date](docs/screenshots/tasks.png)
-
-### Attendance
-
-![Attendance: one month for everyone](docs/screenshots/attendance.png)
-
-### Leave
-
-![Leave: requests waiting, who is away this month and balances](docs/screenshots/leave.png)
-
-### Stationery
-
-![Stationery: request an item and follow your requests](docs/screenshots/stationery.png)
-
-### Colourful and Classic
-
-![My day in the Colourful look](docs/screenshots/skin-colourful.png)
-
-![My day in the Classic look](docs/screenshots/skin-classic.png)
 
 ## Install
 
@@ -133,6 +103,36 @@ Open your `PORTAL_ORIGIN` address, sign in with the temporary password it prints
 - **Stationery:** pick a storekeeper and an approver.
 
 If the page does not open, `docker logs fusscut` says why.
+
+## Screenshots
+
+All names and entries are sample data.
+
+### My day
+
+![My day: entries, a note from an admin, office times and a calendar](docs/screenshots/my-day.png)
+
+### Tasks
+
+![Tasks: everyone's open tasks with status, progress and due date](docs/screenshots/tasks.png)
+
+### Attendance
+
+![Attendance: one month for everyone](docs/screenshots/attendance.png)
+
+### Leave
+
+![Leave: requests waiting, who is away this month and balances](docs/screenshots/leave.png)
+
+### Stationery
+
+![Stationery: request an item and follow your requests](docs/screenshots/stationery.png)
+
+### Colourful and Classic
+
+![My day in the Colourful look](docs/screenshots/skin-colourful.png)
+
+![My day in the Classic look](docs/screenshots/skin-classic.png)
 
 ## HTTPS
 
