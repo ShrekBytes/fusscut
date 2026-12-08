@@ -3,7 +3,7 @@ import re
 
 from django.test import TestCase
 
-from core.models import User
+from core.models import Task, User
 from core.tests.office import set_up_office
 
 PW = "pw123456"
@@ -80,3 +80,19 @@ class ShortcutsList(Base):
 
     def test_the_sign_in_page_has_none(self):
         self.assertNotContains(self.client.get("/sign-in/"), 'id="keys"')
+
+
+class SidebarCounts(Base):
+    def test_every_workspace_page_has_them(self):
+        from core.rules import today
+        for who in (self.boss, self.emp):
+            Task.objects.create(title="Price list", assignee=who, created_by=self.md, due=today())
+        self.client.force_login(self.boss)
+        counts = lambda r: re.findall(r'<span class="bd">(\d+)</span>', top_bar(r))
+        person = f"/workspace/people/{self.emp.pk}/"
+        self.assertEqual(counts(self.client.get("/attendance/")), ["1", "2"])  # My tasks, Tasks
+        for url in ("/workspace/", "/workspace/leave/", "/workspace/office/", "/workspace/stationery/", "/workspace/data/",
+                    "/workspace/people/new/", person):
+            with self.subTest(url):
+                self.assertEqual(counts(self.client.get(url)), ["1", "2"])
+        self.assertEqual(counts(self.client.post(f"{person}reset-password/")), ["1", "2"])

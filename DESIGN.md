@@ -368,6 +368,7 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - People are always named in full; in many places a name starts with a title. Avatar initials pass over titles such as Md. or Dr.
 
 ### Workspace and logo
+- Five tabs under the title, the same as Stationery's: People; Leave (allowances beside holidays); Office (the office beside its hours and the work log); Stationery; Data. A new setting joins the tab it belongs to. Saving, or a refused change, stays on its tab. Admins have People and Leave, read only. Add person shows on People alone. A tab with one panel has no heading of its own and is at most 720 px wide.
 - Settings are separated by space, not rules: no lines between settings, above Save, between holidays or on a person's access page. The People table keeps its row hairlines, with none after the last person.
 - An office logo, when uploaded, replaces the accent square beside the office name (28 px tall, up to 96 px wide, never cropped or rounded). In the sidebar and tab icon it is carried inside the page, so it never appears after the rest.
 - The skin is a row of small page pictures above the accent colour, on your own profile (see Skins).

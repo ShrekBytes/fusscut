@@ -70,7 +70,7 @@ class AbsentTime(TestCase):
 
     def test_defaults_to_eleven_and_shows_in_the_time_picker(self):
         self.client.force_login(self.boss)
-        html = self.client.get("/workspace/").content.decode()
+        html = self.client.get("/workspace/office/").content.decode()
         self.assertIn('id="w-absent" data-tp="start" name="absent_at" value="11:00 am"', html)
 
     def test_the_super_admin_changes_it_in_either_time_format(self):
@@ -80,7 +80,7 @@ class AbsentTime(TestCase):
         self.assertEqual(Workspace.get().absent_at, 630)
         self.client.post("/workspace/settings/", {"absent_at": "12:15", "h12": "0"})
         self.assertEqual(Workspace.get().absent_at, 735)
-        self.assertContains(self.client.get("/workspace/"), 'name="absent_at" value="12:15"')
+        self.assertContains(self.client.get("/workspace/office/"), 'name="absent_at" value="12:15"')
         self.assertEqual(self.client.post("/workspace/settings/", {"absent_at": "later"}).status_code, 400)
 
     def test_nobody_else_can_change_it(self):

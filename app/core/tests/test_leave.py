@@ -429,7 +429,7 @@ class WorkspaceLeave(Base):
 
     def test_the_super_admin_picks_the_reviewer_and_it_is_in_activity(self):
         r = self.client.post("/workspace/leave/reviewer/", {"reviewer": self.gm.pk})
-        self.assertRedirects(r, "/workspace/", fetch_redirect_response=False)
+        self.assertRedirects(r, "/workspace/leave/", fetch_redirect_response=False)
         self.assertEqual(leave.reviewer(), self.gm)
         from core.models import Activity
         a = Activity.objects.get(kind=Activity.LEAVE)
@@ -452,7 +452,7 @@ class WorkspaceLeave(Base):
         return self.client.post("/workspace/leave/allowances/", data)
 
     def test_the_super_admin_sets_allowances_with_half_days(self):
-        self.assertRedirects(self.save(annual="7.5"), "/workspace/?year=2026", fetch_redirect_response=False)
+        self.assertRedirects(self.save(annual="7.5"), "/workspace/leave/?year=2026", fetch_redirect_response=False)
         self.assertEqual(leave.allowance(self.emp, 2026)["annual"], Decimal("7.5"))
         from core.models import Activity
         a = Activity.objects.get(kind=Activity.LEAVE)
@@ -466,10 +466,10 @@ class WorkspaceLeave(Base):
 
     def test_the_default_days_apply_to_anyone_without_their_own(self):
         self.assertEqual(leave.allowance(self.emp, 2027)["casual"], 0)  # nothing set yet: no days, as before
-        self.assertRedirects(self.post_default(default_sick="7.5"), "/workspace/?year=2026#leave",
+        self.assertRedirects(self.post_default(default_sick="7.5"), "/workspace/leave/?year=2026",
                              fetch_redirect_response=False)
         self.assertEqual(leave.allowance(self.emp, 2027), {"casual": 10, "annual": 14, "sick": Decimal("7.5")})
-        self.assertContains(self.client.get("/workspace/?year=2027"), 'value="14"')  # the table starts from them
+        self.assertContains(self.client.get("/workspace/leave/?year=2027"), 'value="14"')  # the table starts from them
 
     def test_whoever_a_new_default_reaches_is_told(self):
         from core.models import Activity
@@ -515,15 +515,15 @@ class WorkspaceLeave(Base):
 
     def test_admins_read_allowances_and_employees_dont(self):
         self.client.force_login(self.md)
-        r = self.client.get("/workspace/")
+        r = self.client.get("/workspace/leave/")
         self.assertContains(r, "Leave allowances")
         self.assertContains(r, "Farhan Ali")
         self.assertNotContains(r, "/workspace/leave/allowances/")
         self.client.force_login(self.emp)
-        self.assertEqual(self.client.get("/workspace/").status_code, 404)
+        self.assertEqual(self.client.get("/workspace/leave/").status_code, 404)
 
     def test_the_super_admin_sees_the_forms(self):
-        r = self.client.get("/workspace/?year=2027")
+        r = self.client.get("/workspace/leave/?year=2027")
         self.assertContains(r, 'action="/workspace/leave/allowances/"')
         self.assertContains(r, 'action="/workspace/leave/reviewer/"')
         self.assertContains(r, "2027")

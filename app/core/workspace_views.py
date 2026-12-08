@@ -12,27 +12,53 @@ from django.views.decorators.http import require_POST
 from . import leave, pictures, rules, scope, workspace
 from .htmx import form_again, go, sent_by_htmx
 from .models import ALLOWED_KINDS, Workspace
+from .views import side_ctx
+
+TABS = {"people": ("/workspace/", "People"), "leave": ("/workspace/leave/", "Leave"),
+        "office": ("/workspace/office/", "Office"), "stationery": ("/workspace/stationery/", "Stationery"),
+        "data": ("/workspace/data/", "Data")}
+ADMIN_TABS = ("people", "leave")  # read only; the rest is the super admin's
 
 
-def page(request, status=200, **extra):
+def show(request, template, ctx, status=200):
+    """Any Workspace page, with the sidebar's counts."""
+    return render(request, template, {"nav": "workspace", **side_ctx(request.user), **ctx}, status=status)
+
+
+def page(request, sec, status=200, **extra):
+    """One tab of Workspace. A refused change shows its own tab again, with the reason."""
     me = request.user
-    ppl = workspace.people(me)  # admins: People and leave allowances, read only
+    (workspace.require_admin if sec in ADMIN_TABS else workspace.require_super)(me)
+    ctx = {"sec": sec, "tab": TABS[sec][0],
+           "tabs": [(url, label, 0) for k, (url, label) in TABS.items() if me.is_super_admin or k in ADMIN_TABS]}
+    read = {"people": people_ctx, "leave": leave_ctx, "office": office_ctx, "stationery": stationery_ctx}.get(sec)
+    return show(request, "workspace.html", ctx | (read(request) if read else {}) | extra, status=status)
+
+
+def people_ctx(request):
+    ppl = workspace.people(request.user)
+    return {"people": ppl, "active_count": sum(p.is_active for p in ppl), "newp": {"logs_work": True}}
+
+
+def leave_ctx(request):
+    me = request.user
     year = workspace.year_of(request.GET.get("year") or request.POST.get("year"))
-    typed = extra.pop("lv_typed", {})
+    typed = request.POST  # a refused change keeps what was typed
     rows = [{"p": p, "vals": [{"kind": k, "name": f"a-{p.pk}-{k}", "days": getattr(a, k),
                                "typed": typed.get(f"a-{p.pk}-{k}", f"{Decimal(getattr(a, k)).normalize():f}")}
                               for k in ALLOWED_KINDS]} for p, a in workspace.allowances(me, year)]
-    ctx = {"nav": "workspace", "people": ppl, "active_count": sum(p.is_active for p in ppl),
-           "lv": {"year": year, "default": [{"kind": k, "name": f"default_{k}", "typed": typed.get(f"default_{k}", f"{Decimal(v).normalize():f}")}
+    ctx = {"lv": {"year": year, "default": [{"kind": k, "name": f"default_{k}", "typed": typed.get(f"default_{k}", f"{Decimal(v).normalize():f}")}
                                           for k, v in Workspace.get().default_allowance.items()], "rows": rows, "reviewer": leave.reviewer(),
                   "prev": year - 1 if year - 1 >= workspace.year_of(None) - 5 else None,
-                  "next": year + 1 if year + 1 <= workspace.year_of(None) + 5 else None}, **extra}
-    if not me.is_super_admin:
-        return render(request, "workspace.html", ctx, status=status)
-    ws = workspace.settings(me)
-    ctx |= {
-        "newp": {"logs_work": True},
-        "holidays": workspace.holidays(me),
+                  "next": year + 1 if year + 1 <= workspace.year_of(None) + 5 else None}}
+    if me.is_super_admin:
+        ctx |= {"holidays": workspace.holidays(me), "reviewers": workspace.reviewer_choices(me)}
+    return ctx
+
+
+def office_ctx(request):
+    ws = workspace.settings(request.user)
+    return {
         "ws": ws,
         "graces": [(m, f"{m} minutes" if m else "No grace") for m in workspace.GRACES],
         "locks": list(rules.LOCKS.items()),
@@ -40,16 +66,24 @@ def page(request, status=200, **extra):
         "days": [((ws.week_start + i) % 7, rules.WS[(ws.week_start + i) % 7]) for i in range(7)],
         "weekdays": list(enumerate(rules.WD)),
         "weekend": ws.weekend_days,
-        "reviewers": workspace.reviewer_choices(me),
-        "st": extra.get("st") or {"keeper": getattr(scope.storekeeper(), "pk", None),
-                                  "approver": getattr(scope.stationery_approver(), "pk", None)},
-        "keepers": workspace.storekeeper_choices(me),
     }
-    return render(request, "workspace.html", ctx, status=status)
 
 
-def index(request):
-    return page(request)
+def stationery_ctx(request):
+    return {"st": {"keeper": getattr(scope.storekeeper(), "pk", None),
+                   "approver": getattr(scope.stationery_approver(), "pk", None)},
+            "keepers": workspace.storekeeper_choices(request.user),
+            "reviewers": workspace.reviewer_choices(request.user)}
+
+
+def index(request, sec="people"):
+    return page(request, sec)
+
+
+def to_leave(request):
+    """Back to the Leave tab, on the year that was open."""
+    year = request.POST.get("year")
+    return redirect("/workspace/leave/" + (f"?year={workspace.year_of(year)}" if year else ""))
 
 
 def person_new(request):
@@ -64,17 +98,16 @@ def person_new(request):
         except ValidationError as e:
             if sent_by_htmx(request):
                 return form_again(request, "partials/person_form.html", {"f": form, "err": e.messages[0]})
-            return render(request, "person_new.html", {"nav": "workspace", "f": form, "err": e.messages[0]},
-                          status=400)
+            return show(request, "person_new.html", {"f": form, "err": e.messages[0]}, status=400)
         return temp_password_page(request, person, pw, added=True)
-    return render(request, "person_new.html", {"nav": "workspace", "f": form})
+    return show(request, "person_new.html", {"f": form})
 
 
 def temp_password_page(request, person, pw, added=False):
     """Shown once, straight from the POST: the password is never stored or put in a URL."""
     inside = sent_by_htmx(request)  # from the Add person dialog: only the page's content changes
-    resp = render(request, "partials/temp_password.html" if inside else "temp_password.html",
-                  {"nav": "workspace", "person": person, "pw": pw, "added": added})
+    resp = show(request, "partials/temp_password.html" if inside else "temp_password.html",
+                {"person": person, "pw": pw, "added": added})
     if inside:
         resp["HX-Retarget"], resp["HX-Reswap"] = "#main", "innerHTML show:window:top"
     resp["Cache-Control"] = "no-store"
@@ -83,7 +116,7 @@ def temp_password_page(request, person, pw, added=False):
 
 def person_page(request, pk, status=200, **extra):
     p = workspace.person(request.user, pk)
-    return render(request, "person.html", {"nav": "workspace", "p": p, **extra}, status=status)
+    return show(request, "person.html", {"p": p, **extra}, status=status)
 
 
 def person_details(request, pk):
@@ -163,9 +196,9 @@ def settings(request):
     try:
         workspace.save_settings(request.user, request.POST)
     except ValidationError as e:
-        return page(request, status=400, err=e.messages[0])
+        return page(request, "office", status=400, err=e.messages[0])
     messages.success(request, "Settings saved")
-    return redirect("workspace")
+    return redirect("/workspace/office/")
 
 
 @require_POST
@@ -176,16 +209,16 @@ def logo_upload(request):
             raise ValidationError(workspace.NOT_A_LOGO)
         workspace.set_logo(request.user, request.FILES.get("logo"))
     except ValidationError as e:
-        return page(request, status=400, err=e.messages[0])
+        return page(request, "office", status=400, err=e.messages[0])
     messages.success(request, "Logo updated")
-    return redirect("workspace")
+    return redirect("/workspace/office/")
 
 
 @require_POST
 def logo_remove(request):
     workspace.remove_logo(request.user)
     messages.success(request, "Logo removed")
-    return redirect("workspace")
+    return redirect("/workspace/office/")
 
 
 @login_not_required
@@ -201,16 +234,16 @@ def holiday_add(request):
     try:
         h = workspace.add_holiday(request.user, day, name)
     except ValidationError as e:
-        return page(request, status=400, hol={"day": day, "name": name, "err": e.messages[0]})
+        return page(request, "leave", status=400, hol={"day": day, "name": name, "err": e.messages[0]})
     messages.success(request, f"{h.name} added")
-    return redirect("workspace")
+    return to_leave(request)
 
 
 @require_POST
 def holiday_delete(request, pk):
     h = workspace.remove_holiday(request.user, pk)
     messages.success(request, f"{h.name} removed")
-    return redirect("workspace")
+    return to_leave(request)
 
 
 @require_POST
@@ -218,21 +251,22 @@ def leave_reviewer(request):
     try:
         p = workspace.set_reviewer(request.user, request.POST.get("reviewer", ""))
     except ValidationError as e:
-        return page(request, status=400, lv_err=e.messages[0])
+        return page(request, "leave", status=400, lv_err=e.messages[0])
     messages.success(request, f"{p.name} reviews leave requests")
-    return redirect("workspace")
+    return to_leave(request)
 
 
-@require_POST
 def stationery(request):
+    if request.method != "POST":
+        return page(request, "stationery")
     k, a = request.POST.get("storekeeper", ""), request.POST.get("approver", "")
     try:
         workspace.set_stationery_roles(request.user, k, a)
     except ValidationError as e:
         as_pk = lambda v: int(v) if v.isdigit() else None
-        return page(request, status=400, st={"keeper": as_pk(k), "approver": as_pk(a), "err": e.messages[0]})
+        return page(request, "stationery", status=400, st={"keeper": as_pk(k), "approver": as_pk(a), "err": e.messages[0]})
     messages.success(request, "Stationery saved")
-    return redirect("/workspace/#stationery")
+    return redirect("/workspace/stationery/")
 
 
 @require_POST
@@ -241,9 +275,9 @@ def leave_default(request):
     try:
         workspace.set_default_allowance(request.user, request.POST)
     except ValidationError as e:
-        return page(request, status=400, lv_err=e.messages[0], lv_typed=request.POST)
+        return page(request, "leave", status=400, lv_err=e.messages[0])
     messages.success(request, "Default allowance saved")
-    return redirect(f"/workspace/?year={workspace.year_of(request.POST.get('year'))}#leave")
+    return to_leave(request)
 
 
 @require_POST
@@ -253,6 +287,6 @@ def leave_allowances(request):
     try:
         workspace.set_allowances(request.user, year, request.POST)
     except ValidationError as e:
-        return page(request, status=400, lv_err=e.messages[0], lv_typed=request.POST)
+        return page(request, "leave", status=400, lv_err=e.messages[0])
     messages.success(request, f"Allowances for {year} saved")
-    return redirect(f"/workspace/?year={year}")
+    return to_leave(request)
