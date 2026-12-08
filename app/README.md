@@ -1,8 +1,8 @@
 # Fusscut
 
-Django + htmx. Built so far: My day, Overview (the admins' roll call for a day, with Updates and Activity), Team log (admins read anyone's day, comment and unlock), Attendance (your own month; admins Everyone and anyone's month), Tasks and My tasks (with each task's own page, the New task composer and CSV export in Workspace), Updates, Leave (your balance, a month of leave and holidays, Apply for leave and each request's page; for admins review and approval, everyone's month and balances), Stationery (request an item and see what you took; approval, handing over, stock and who took what), Workspace (the super admin's people, roles, settings, leave reviewer and allowances; other admins see only its People list and read the allowances) and Profile (details, photo, change password).
+Django + htmx. What Fusscut does and how to install it: the [root README](../README.md). This file is for working on the code.
 
-Free software under the AGPL-3.0 (`LICENSE` at the repo root). Each office runs its own install; its name, time zone, weekend days and first day of the week are Workspace settings, never code.
+Each office runs its own install; its name, time zone, weekend days and first day of the week are Workspace settings, never code.
 
 ```sh
 python -m venv .venv && .venv/bin/pip install -r app/requirements.txt
