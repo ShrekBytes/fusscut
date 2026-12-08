@@ -1,5 +1,6 @@
 """Excel files of what a page shows: Attendance (a month or a year, of everyone or of one person), stationery usage (a
-month or a year), a year of leave, a month of the work log, and the tasks on the Tasks page. The numbers come from the pages' own calculations, so a file and its page always agree.
+month or a year), a year of leave, a month of the work log, and the tasks on the Tasks page. The numbers come from the
+pages' own calculations, so a file and its page always agree.
 
 One look for all: the Classic skin's default green for titles, headers and graphs; a colour in a cell only ever says
 late, absent, leave or a day off. Dates, times and numbers are real ones, so they sort and add up. Typed text is always
@@ -73,6 +74,11 @@ def named(period):
     today = rules.today()
     so_far = f", up to {rules.short(today)}" if period == Period.of(today, bool(period.month)) else ""
     return f"{period}{so_far}", f"{period.year}-{period.month:02d}" if period.month else str(period.year)
+
+
+def _whose(person):
+    """The end of the name of one person's file."""
+    return f"-{slugify(person.name) or person.pk}" if person else ""
 
 
 # ---------- the workbook ----------
@@ -218,7 +224,7 @@ def attendance_file(viewer, period, person=None):
     """A month or a year of everyone, or of one person. For admins."""
     scope.require_admin(viewer)
     b, (when, stamp) = Book(), named(period)
-    name = f"attendance-{stamp}" + (f"-{slugify(person.name) or person.pk}" if person else "")
+    name = f"attendance-{stamp}{_whose(person)}"
     if period.month:
         v = attendance.Page(attendance.Pick(viewer, person.pk if person else attendance.EVERYONE, stamp))
         if person:
@@ -501,6 +507,8 @@ def _by_month(b, months, items, when):
 
 # ---------- leave ----------
 
+# what Balances says of each leave type (fields of leave.Balance); other leave has no allowance
+BALANCE = {k: ("total", "taken", "waiting", "left") if k in ALLOWED_KINDS else ("taken", "waiting") for k in leave.KINDS}
 TAKEN = [("Person", 24, "text"), ("Leave type", 32, "text"), ("From", 13, "date"), ("To", 13, "date"), ("Days", 8, "days"),
          ("Approved by", 24, "text")]
 
@@ -526,21 +534,18 @@ def _balances(b, viewer, year):
         s.set_column(c, c, width)
         s.merge_range(3, c, 4, c, label, b.head())
     c = 2
-    for kind, label in leave.KINDS.items():
-        parts = ("Allowance", "Taken", "Waiting", "Left") if kind in ALLOWED_KINDS else ("Taken", "Waiting")
-        s.merge_range(3, c, 3, c + len(parts) - 1, label, b.head(align="center"))
-        for c, part in enumerate(parts, c):
+    for kind, parts in BALANCE.items():
+        s.merge_range(3, c, 3, c + len(parts) - 1, leave.KINDS[kind], b.head(align="center"))
+        for part in parts:
             s.set_column(c, c, 10)
-            s.write_string(4, c, part, b.head(align="center"))
-        c += 1
+            s.write_string(4, c, "Allowance" if part == "total" else part.capitalize(), b.head(align="center"))
+            c += 1
     for r, p in enumerate(scope.leave_people(viewer, year), 5):
         b.put(s, r, 0, p.name, bold=True)
         b.put(s, r, 1, p.designation)
-        c = 2
-        for x in leave.balances(p, year).values():
-            for n in (x.taken, x.waiting) if x.total is None else (x.total, x.taken, x.waiting, x.left):
-                b.put(s, r, c, n, "days")
-                c += 1
+        held = leave.balances(p, year)
+        for c, (kind, part) in enumerate(((k, part) for k, parts in BALANCE.items() for part in parts), 2):
+            b.put(s, r, c, getattr(held[kind], part), "days")
 
 
 def _taken(b, viewer, year):
@@ -568,7 +573,7 @@ def work_log_file(viewer, month, person=None):
              e.task.code if e.task else None, e.task.title if e.task else None)
             for e in es.order_by("day", "user__name", "user", "start", "end")]
     b.list("Work log", f"Work log, {when}", LOG, rows, f"{person.name if person else 'Everyone'} · {b.office}")
-    return b.response(f"work-log-{stamp}" + (f"-{slugify(person.name) or person.pk}" if person else ""))
+    return b.response(f"work-log-{stamp}{_whose(person)}")
 
 
 # ---------- tasks ----------

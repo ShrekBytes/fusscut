@@ -101,7 +101,6 @@ class Who(Base):
         self.assertNotContains(self.client.get("/attendance/"), "/export/")
         self.assertContains(self.client.get("/stationery/usage/"), USE)
 
-
     def test_leave_work_log_and_tasks_are_only_for_admins(self):
         pages = {LEAVE: "/leave/team/", LOG: f"/team-log/{self.emp.pk}/2026-03-31/", TASKS: "/tasks/"}
         for url, page in pages.items():
@@ -281,9 +280,15 @@ class LeaveFile(Base):
         for year in ("2019", "2030", "x", "", "²"):
             self.assertIn("leave-2026.xlsx", self.get(LEAVE, year=year)[0]["Content-Disposition"])
 
-    def test_nothing_private_is_in_it(self):
+    def test_nothing_private_is_in_it_and_typed_text_stays_text(self):
+        User.objects.filter(pk=self.emp.pk).update(name='=HYPERLINK("http://x.example")', designation="http://x.example")
+        User.objects.filter(pk=self.md.pk).update(name="=1+1")  # who approved it
         for year in (2025, 2026):
-            self.assertNotIn("rivate", str(self.get(LEAVE, year=year)[2]))
+            _, _, parts = self.get(LEAVE, year=year)
+            self.assertNotIn("rivate", str(parts))
+            for name in ("xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"):
+                self.assertNotIn("<f>", parts[name])
+                self.assertNotIn("<hyperlink", parts[name])
 
 
 class WorkLogFile(Base):
