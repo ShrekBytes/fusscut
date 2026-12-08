@@ -11,7 +11,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import pictures, rules, scope, stationery
+from . import excel, pictures, rules, scope, stationery
 from .htmx import form_again, go
 from .models import Item, ItemRequest
 from .stationery import Period
@@ -304,8 +304,16 @@ def delete(request, pk):
 def usage(request):
     me = request.user
     scope.require_stock(me)
-    nav = period_nav(request.GET, stationery.first_day(me))
-    return page(request, "stationery_usage.html", "usage", {**nav, "u": stationery.usage(me, nav["period"])})
+    first = stationery.first_day(me)
+    nav = period_nav(request.GET, first)
+    return page(request, "stationery_usage.html", "usage",
+                {**nav, "u": stationery.usage(me, nav["period"]), "x": excel.choices("/export/stationery.xlsx", first, nav["period"])})
+
+
+def export_usage(request):
+    me = request.user
+    scope.require_stock(me)
+    return excel.usage_file(me, excel.asked(request.GET, stationery.first_day(me)))
 
 
 def person(request, pk):

@@ -12,7 +12,7 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - Roles:
   - **Employee**: sees and changes only their own work.
   - **Admin**: sees everyone's work (other admins' and the super admin's included), comments, creates,
-    assigns, edits, reassigns and deletes tasks, unlocks days (their own included) and exports CSV.
+    assigns, edits, reassigns and deletes tasks, unlocks days (their own included) and exports to Excel.
   - **Super admin**: exactly one, created at first setup. Everything an admin does, plus Workspace: adds and
     deactivates people, resets passwords, grants and removes admin rights, turns "logs work" on or off, and
     sets holidays, office start and grace period, the lock rule and the time format. Can hand the role to an
@@ -130,7 +130,14 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - New task is a quick composer: title, then pills to pick who (name and designation) and when (a date field
   with the calendar, a week from today unless changed); Enter creates it.
 - Team log: any person's day, read-only, with comments. The person picker shows names and designations.
-- Tasks, Attendance and CSV export of the work log and tasks (admins only).
+- Tasks and Attendance.
+- Export to Excel, an icon button on Attendance (admins) and on stationery Usage (the storekeeper too): pick a month
+  or a year and which one, starting from the one shown. Files have the pages' numbers. Not recorded in Activity.
+  - Attendance, everyone: a month has a summary with a graph, a register (people by days) and the daily detail; a
+    year has the summary and each month's late, leave and absent days. One person: a month to print and sign, or a
+    year month by month. Nobody's joining date is kept, so a year starts with the first month a person did something.
+  - Usage: by person and item beside the period before, each item by month (a year), and every hand-over and office use.
+  - One look, the Classic skin's green. A graph or colour only where it answers a question; lists have none.
 - An admin who logs work also has My day and My tasks.
 
 ### Workspace (super admin; other admins read People and leave allowances)
@@ -241,4 +248,4 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   counts are not usage. A month lists those who took something, a year everyone. A graph compares each item with the
   month or year before; one not over yet says "so far", and there is no graph when nothing was used before. A
   person opens on the same month or year, an item in Stock.
-- Not included: prices, suppliers, purchase orders, limits per person, lending and returns, CSV export.
+- Not included: prices, suppliers, purchase orders, limits per person, lending and returns.

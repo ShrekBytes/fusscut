@@ -30,7 +30,7 @@ person's records are private to them and the admins. Each office runs its own co
 - **Your office's rules:** time zone, weekend, holidays, office hours and when entries lock.
 - **Privacy:** enforced on the server. No outside accounts and no third-party requests.
 - **Three looks:** Standard, Colourful and Classic, picked by each person. Phones work too.
-- **Your data:** one SQLite database, with safe backups and CSV export.
+- **Your data:** one SQLite database, with safe backups, Excel reports and CSV export.
 
 | Role | Can |
 | --- | --- |

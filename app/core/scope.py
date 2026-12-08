@@ -6,7 +6,7 @@ does not exist.
 """
 from datetime import date
 
-from django.db.models import Q
+from django.db.models import Min, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
@@ -326,6 +326,18 @@ def last_worked_day(viewer, person):
             .order_by("-day").values_list("day", flat=True).first()]
     days = [d for d in days if d]
     return max(days) if days else date.min
+
+
+def first_worked_days(viewer):
+    """{person's pk: the first day they logged work or typed an office time}. Nobody's joining date is kept, so this is
+    where a year of attendance starts for them."""
+    require_admin(viewer)
+    typed = attendance(viewer).filter(Q(time_in__isnull=False) | Q(time_out__isnull=False))
+    out = {}
+    for rows in (entries(viewer), typed):
+        for pk, day in rows.order_by().values_list("user").annotate(d=Min("day")):
+            out[pk] = min(day, out.get(pk, day))
+    return out
 
 
 def first_record_day(viewer):
