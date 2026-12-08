@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 from . import leave, pictures, rules, scope, workspace
 from .htmx import form_again, go, sent_by_htmx
 from .models import ALLOWED_KINDS, Workspace
+from .views import side_ctx
 
 TABS = {"people": ("/workspace/", "People"), "leave": ("/workspace/leave/", "Leave"),
         "office": ("/workspace/office/", "Office"), "stationery": ("/workspace/stationery/", "Stationery"),
@@ -19,14 +20,19 @@ TABS = {"people": ("/workspace/", "People"), "leave": ("/workspace/leave/", "Lea
 ADMIN_TABS = ("people", "leave")  # read only; the rest is the super admin's
 
 
+def show(request, template, ctx, status=200):
+    """Any Workspace page, with the sidebar's counts."""
+    return render(request, template, {"nav": "workspace", **side_ctx(request.user), **ctx}, status=status)
+
+
 def page(request, sec, status=200, **extra):
     """One tab of Workspace. A refused change shows its own tab again, with the reason."""
     me = request.user
     (workspace.require_admin if sec in ADMIN_TABS else workspace.require_super)(me)
-    ctx = {"nav": "workspace", "sec": sec, "tab": TABS[sec][0],
+    ctx = {"sec": sec, "tab": TABS[sec][0],
            "tabs": [(url, label, 0) for k, (url, label) in TABS.items() if me.is_super_admin or k in ADMIN_TABS]}
     read = {"people": people_ctx, "leave": leave_ctx, "office": office_ctx, "stationery": stationery_ctx}.get(sec)
-    return render(request, "workspace.html", ctx | (read(request) if read else {}) | extra, status=status)
+    return show(request, "workspace.html", ctx | (read(request) if read else {}) | extra, status=status)
 
 
 def people_ctx(request):
@@ -92,17 +98,16 @@ def person_new(request):
         except ValidationError as e:
             if sent_by_htmx(request):
                 return form_again(request, "partials/person_form.html", {"f": form, "err": e.messages[0]})
-            return render(request, "person_new.html", {"nav": "workspace", "f": form, "err": e.messages[0]},
-                          status=400)
+            return show(request, "person_new.html", {"f": form, "err": e.messages[0]}, status=400)
         return temp_password_page(request, person, pw, added=True)
-    return render(request, "person_new.html", {"nav": "workspace", "f": form})
+    return show(request, "person_new.html", {"f": form})
 
 
 def temp_password_page(request, person, pw, added=False):
     """Shown once, straight from the POST: the password is never stored or put in a URL."""
     inside = sent_by_htmx(request)  # from the Add person dialog: only the page's content changes
-    resp = render(request, "partials/temp_password.html" if inside else "temp_password.html",
-                  {"nav": "workspace", "person": person, "pw": pw, "added": added})
+    resp = show(request, "partials/temp_password.html" if inside else "temp_password.html",
+                {"person": person, "pw": pw, "added": added})
     if inside:
         resp["HX-Retarget"], resp["HX-Reswap"] = "#main", "innerHTML show:window:top"
     resp["Cache-Control"] = "no-store"
@@ -111,7 +116,7 @@ def temp_password_page(request, person, pw, added=False):
 
 def person_page(request, pk, status=200, **extra):
     p = workspace.person(request.user, pk)
-    return render(request, "person.html", {"nav": "workspace", "p": p, **extra}, status=status)
+    return show(request, "person.html", {"p": p, **extra}, status=status)
 
 
 def person_details(request, pk):
