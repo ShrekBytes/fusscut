@@ -15,8 +15,8 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
     assigns, edits, reassigns and deletes tasks, unlocks days (their own included) and exports to Excel.
   - **Super admin**: exactly one, created at first setup. Everything an admin does, plus Workspace: adds and
     deactivates people, resets passwords, grants and removes admin rights, turns "logs work" on or off, and
-    sets holidays, office start and grace period, the lock rule and the time format. Can hand the role to an
-    admin. A lost super admin password is reset with a command on the server.
+    sets holidays and extra working days, office start and grace period, the lock rule and the time format. Can
+    hand the role to an admin, and can choose one admin who also sets holidays and extra working days. A lost super admin password is reset with a command on the server.
 - Logs work: a separate per-person setting. Anyone may log work, admins included (the super admin and a
   manager-admin often do; an admin who only reads does not). Only people who log work have My day, My tasks
   and office time, and only they appear on the Overview, Team log and Attendance. Turning it off keeps the person's history, as
@@ -154,7 +154,8 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   designation, hand over the super admin role.
 - Office name, time zone, weekend days and first day of the week; holidays, office start and grace period,
   absent time, lock rule, 12/24-hour time.
-- Leave: the reviewer, and each person's casual, annual and sick allowance for the year (see Leave). Other
+- Leave: the admin who also sets holidays and extra working days (they can edit those two lists and nothing
+  else; the choice clears if they stop being an admin or are deactivated), the reviewer, and each person's casual, annual and sick allowance for the year (see Leave). Other
   admins can view balances but not change them.
 - Stationery: the storekeeper (any active person) and the stationery approver (an admin), never the same person
   (see Stationery).
@@ -166,6 +167,30 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - The super admin keeps a list of holidays in Workspace: a date and a name. No requests, types or balances.
 - A holiday behaves like a weekend: it is labelled Holiday, nobody is expected, nobody is late or absent,
   and it never counts toward the 1-3 working day lock, even if someone worked that day.
+
+### Extra working days
+- The super admin, or the one admin they choose, keeps a list of extra working days in Workspace, below
+  Holidays: a date that would be off (a weekend day or a holiday) and an optional note, such as "Annual function".
+  Past and future dates are allowed. Every change records who made it and when.
+- The whole office works that day, and it behaves exactly like any working day: everyone who logs work is
+  expected, late, not in yet and absent apply, it counts toward the 1-3 working day lock, leave on it costs a
+  day, and Prev/Next stop on it. There is no choosing some people; anyone who comes in on a plain weekend can
+  already record it.
+- A swap (work this off day, take another off) is two plain entries: an extra working day, and a holiday such as
+  "Off in place of Sat 19 Dec". They are not linked; removing one leaves the other.
+- On a holiday, the holiday stays in Holidays marked "worked", and the day shows "Extra working day · in place of
+  <holiday>" everywhere; the year's holidays on the Leave page show it struck through. Removing the extra working
+  day brings the holiday back.
+- Adding or removing one, past or future, recomputes that day. Removed after it was worked, entries and office
+  times stay and nobody turns absent.
+- If the weekend days change and an extra working day no longer falls on an off day, it has no effect and the list
+  marks it "no longer needed".
+- Leave: a leave day counts only while it is a working day, judged against the calendar now, so a holiday (a swap's
+  or any other) added on approved leave gives that day back, and the request shows it as "now a holiday". A new
+  extra working day is never added to anyone's leave; the form adding it warns of people on leave right around it.
+- Telling people: calendars and week strips show it; My day and Overview show a line for the coming 7 days, "Sat
+  19 Dec is an extra working day (Annual function)" or "Wed 23 Dec is a holiday in place of Sat 19 Dec". No other
+  notification. Exports and Attendance's month show the same labels.
 
 ### Leave
 - Anyone who logs work can make a leave request: a leave type (casual, annual, sick or other), one or more

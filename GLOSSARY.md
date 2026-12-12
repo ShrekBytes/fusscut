@@ -17,7 +17,7 @@ A person who can see everyone's work, comment on it, run tasks and unlock days. 
 _Avoid_: Owner, boss, manager
 
 **Super admin**:
-The one admin created at first setup. The only person who manages people, grants admin rights and changes Workspace settings.
+The one admin created at first setup. The only person who manages people, grants admin rights and changes Workspace settings. The one exception is holidays and extra working days, which one admin they choose may also set.
 _Avoid_: Owner, root, IT admin
 
 **Logs work**:
@@ -76,7 +76,11 @@ _Avoid_: Pending, expected, late
 The time of day, set in Workspace, after which someone not yet in counts as absent today.
 
 **Working day**:
-A day that is neither one of the office's weekend days (set in Workspace) nor a holiday.
+A day that is neither one of the office's weekend days (set in Workspace) nor a holiday, or that is an extra working day.
+
+**Extra working day**:
+A weekend day or holiday on which the whole office works, for once, with an optional note. It behaves exactly like any other working day. On a holiday it is shown "in place of" that holiday, which stays in the list marked worked. A day off given back for it is an ordinary holiday; the two are not linked.
+_Avoid_: Office day, make-up day, swap, working weekend
 
 ## Leave
 
