@@ -30,9 +30,15 @@ def weight(part):
     return ONE if part == LeaveDay.FULL else HALF
 
 
-def cost(req):
-    """How many working days a request takes."""
-    return sum((weight(d.part) for d in req.days.all()), ZERO)
+def counted(day, part, hol):
+    """What a day of leave takes: nothing once it is off (a holiday added on it later), as the calendar is now."""
+    return ZERO if rules.is_off(day, hol) else weight(part)
+
+
+def cost(req, hol=None):
+    """How many working days a request takes, as the calendar is now."""
+    hol = scope.holidays() if hol is None else hol
+    return sum((counted(d.day, d.part, hol) for d in req.days.all()), ZERO)
 
 
 def fmt_days(n):
@@ -99,12 +105,13 @@ def balances(person, year):
     total = allowance(person, year)
     out = {k: Balance(k, total.get(k)) for k in KINDS}
     held = LeaveDay.objects.filter(request__user=person, request__status__in=LeaveRequest.HOLDS, day__year=year)
-    for d in held.values("part", "request__kind", "request__status"):
+    hol = scope.holidays()
+    for d in held.values("day", "part", "request__kind", "request__status"):
         b = out[d["request__kind"]]
         if d["request__status"] == LeaveRequest.APPROVED:
-            b.taken += weight(d["part"])
+            b.taken += counted(d["day"], d["part"], hol)
         else:
-            b.waiting += weight(d["part"])
+            b.waiting += counted(d["day"], d["part"], hol)
     return out
 
 

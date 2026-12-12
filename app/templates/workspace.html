@@ -21,13 +21,17 @@
     </tr>{% endfor %}</tbody>
   </table>
 </section>
-{% elif sec == "leave" %}<div class="wpair{% if user.is_super_admin %} two{% endif %}">
+{% elif sec == "leave" %}<div class="wpair{% if days_tab %} two{% endif %}">
 <section class="wcard" id="leave" aria-labelledby="lv-h">
   <h2 class="sh" id="lv-h">Leave allowances <span class="lvyr"><a class="ib bd" {% if lv.prev %}href="/workspace/leave/?year={{ lv.prev }}"{% else %}aria-disabled="true"{% endif %} aria-label="Previous year" title="Previous year">{% ic 'l' 16 %}</a><b aria-live="polite">{{ lv.year }}</b><a class="ib bd" {% if lv.next %}href="/workspace/leave/?year={{ lv.next }}"{% else %}aria-disabled="true"{% endif %} aria-label="Next year" title="Next year">{% ic 'r' 16 %}</a></span></h2>
   {% if lv_err %}<p class="ferr" role="alert">{{ lv_err }}</p>{% endif %}
   {% if user.is_super_admin %}<form class="srow lvrev" method="post" action="/workspace/leave/reviewer/">{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}">
     <div><label for="w-rev">Reviewer</label><p class="hint" id="w-rev-h">An admin who checks every request first, then rejects it or forwards it to admins who approve. Requests are off until one is chosen.</p></div>
     <div class="lvrev-c"><select id="w-rev" name="reviewer" aria-describedby="w-rev-h" required>{% if not lv.reviewer %}<option value="">Choose an admin</option>{% endif %}{% for p in reviewers %}<option value="{{ p.pk }}" data-name="{{ p.name }}" data-sub="{{ p.designation }}"{% if p == lv.reviewer %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% for p in reviewers %}<template data-face="{{ p.pk }}">{% av p 's' %}</template>{% endfor %}<button class="btn ghost sm">Save</button></div>
+  </form>
+  <form class="srow lvrev" method="post" action="/workspace/leave/calendar-admin/">{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}">
+    <div><label for="w-cal">Holidays and extra working days</label><p class="hint" id="w-cal-h">One admin who may also add and remove them. Only you can change who.</p></div>
+    <div class="lvrev-c"><select id="w-cal" name="calendar_admin" aria-describedby="w-cal-h"><option value="">Only you</option>{% for p in cal_admins %}<option value="{{ p.pk }}" data-name="{{ p.name }}" data-sub="{{ p.designation }}"{% if p == cal_admin %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% for p in cal_admins %}<template data-face="{{ p.pk }}">{% av p 's' %}</template>{% endfor %}<button class="btn ghost sm">Save</button></div>
   </form>
   {% else %}<p class="hint lvwho">{% if lv.reviewer %}Reviewer: {{ lv.reviewer.name }}. Only the super admin changes allowances.{% else %}No reviewer yet, so leave requests are off.{% endif %}</p>{% endif %}
   {% if user.is_super_admin %}<form class="srow lvdef" method="post" action="/workspace/leave/default/" autocomplete="off">{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}">
@@ -46,10 +50,11 @@
   {% if user.is_super_admin %}<div class="wsave"><p class="hint">Days for {{ lv.year }}, half days allowed (7.5). Nothing carries over to the next year.</p><button class="btn ghost sm">Save allowances</button></div></form>{% endif %}
   {% else %}<p class="calm">Nobody logs work yet.</p>{% endif %}
 </section>
-{% if user.is_super_admin %}    <section class="wcard" aria-labelledby="hol-h"><h2 class="sh" id="hol-h">Holidays <span>{{ holidays|length }}</span></h2>
-      <ul class="hol">{% for h in holidays %}
-        <li><span><b>{{ h.name }}</b><small>{{ h.day|longday }} {{ h.day.year }}</small></span>
-          <form method="post" action="/workspace/holidays/{{ h.pk }}/delete/" data-confirm="Remove {{ h.name }}? Past days on that date count as working days again." data-ok="Remove" data-danger>{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}"><button class="ib" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</button></form></li>
+{% if days_tab %}    <section class="wcard" aria-label="Holidays and extra working days">
+      <nav class="sntabs wdtabs" aria-label="Days"><a href="/workspace/leave/?year={{ lv.year }}"{% if days_tab == "holidays" %} aria-current="page"{% endif %}>Holidays<em>{{ holidays|length }}</em></a><a href="/workspace/leave/?year={{ lv.year }}&amp;days=extra"{% if days_tab == "extra" %} aria-current="page"{% endif %}>Extra working days<em>{{ extras|length }}</em></a></nav>
+      {% if days_tab == "holidays" %}<ul class="hol">{% for h in holidays %}
+        <li><span><b>{{ h.name }}</b><small>{{ h.day|longday }} {{ h.day.year }}{% if h.worked %} · <strong>worked</strong>{% endif %}</small></span>
+          <form method="post" action="/workspace/holidays/{{ h.pk }}/delete/" data-confirm="Remove {{ h.name }}?{% if h.worked %} The office works that day, so nothing else changes.{% else %} Past days on that date count as working days again.{% endif %}" data-ok="Remove" data-danger>{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}"><button class="ib" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</button></form></li>
       {% empty %}<li class="calm">No holidays added.</li>{% endfor %}</ul>
       <form class="holf" method="post" action="/workspace/holidays/" autocomplete="off">{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}">
         <input type="date" name="day" aria-label="Holiday date" value="{{ hol.day|default:'' }}" {% datepicker %} required>
@@ -57,6 +62,17 @@
         <button class="btn sm">Add</button>
         {% if hol.err %}<p class="ferr" role="alert">{{ hol.err }}</p>{% endif %}
       </form>
+      {% else %}<p class="hint wdlead">A weekend day or holiday the whole office works, for once. To give a day off back, add it to Holidays.</p>
+      <ul class="hol">{% for x in extras %}
+        <li><span><b>{{ x.note|default:"Extra working day" }}</b><small>{{ x.day|longday }} {{ x.day.year }}{% if x.instead %} · in place of {{ x.instead }}{% elif x.unneeded %} · <strong>no longer needed</strong>, it isn't a weekend day now{% endif %}</small></span>
+          <form method="post" action="/workspace/extra-days/{{ x.pk }}/delete/" data-confirm="Remove the extra working day on {{ x.day|longday }}? {% if x.instead %}{{ x.instead }} is a holiday again.{% else %}It is a weekend day again.{% endif %} Work logged on it stays." data-ok="Remove" data-danger>{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}"><button class="ib" aria-label="Remove the extra working day on {{ x.day|longday }}" title="Remove{% if x.added_by %} · added by {{ x.added_by.name }}, {{ x.added|at }}{% endif %}">{% ic 'bin' 18 %}</button></form></li>
+      {% empty %}<li class="calm">No extra working days.</li>{% endfor %}</ul>
+      <form class="holf" method="post" action="/workspace/extra-days/" autocomplete="off">{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}"><input type="hidden" name="days" value="extra">
+        <input type="date" name="day" aria-label="Extra working day date" value="{{ xd.day|default:'' }}" {% datepicker %} required>
+        <input name="note" placeholder="Note (optional)" aria-label="Note" maxlength="120" value="{{ xd.note|default:'' }}">
+        <button class="btn sm">Add</button>
+        {% if xd.err %}<p class="ferr" role="alert">{{ xd.err }}</p>{% endif %}
+      </form>{% endif %}
     </section>
 {% endif %}</div>
 {% elif sec == "office" %}<div class="wgrid">

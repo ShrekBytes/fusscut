@@ -52,7 +52,12 @@ def leave_ctx(request):
                   "prev": year - 1 if year - 1 >= workspace.year_of(None) - 5 else None,
                   "next": year + 1 if year + 1 <= workspace.year_of(None) + 5 else None}}
     if me.is_super_admin:
-        ctx |= {"holidays": workspace.holidays(me), "reviewers": workspace.reviewer_choices(me)}
+        ctx |= {"reviewers": workspace.reviewer_choices(me), "cal_admin": scope.calendar_admin(),
+                "cal_admins": scope.admins().exclude(pk=me.pk)}
+    if scope.may_set_calendar(me):
+        days = request.GET.get("days") or request.POST.get("days")
+        ctx |= {"holidays": workspace.holidays(me), "extras": workspace.extra_days(me),
+                "days_tab": "extra" if days == "extra" else "holidays"}
     return ctx
 
 
@@ -80,10 +85,11 @@ def index(request, sec="people"):
     return page(request, sec)
 
 
-def to_leave(request):
-    """Back to the Leave tab, on the year that was open."""
+def to_leave(request, days=None):
+    """Back to the Leave tab, on the year and the list of days that were open."""
     year = request.POST.get("year")
-    return redirect("/workspace/leave/" + (f"?year={workspace.year_of(year)}" if year else ""))
+    q = ([f"year={workspace.year_of(year)}"] if year else []) + (["days=extra"] if days == "extra" else [])
+    return redirect("/workspace/leave/" + ("?" + "&".join(q) if q else ""))
 
 
 def person_new(request):
@@ -243,6 +249,35 @@ def holiday_add(request):
 def holiday_delete(request, pk):
     h = workspace.remove_holiday(request.user, pk)
     messages.success(request, f"{h.name} removed")
+    return to_leave(request)
+
+
+@require_POST
+def extra_add(request):
+    day, note = request.POST.get("day", ""), request.POST.get("note", "")
+    try:
+        x, around = workspace.add_extra_day(request.user, day, note)
+    except ValidationError as e:
+        return page(request, "leave", status=400, xd={"day": day, "note": note, "err": e.messages[0]})
+    messages.success(request, f"{rules.long(x.day)} is an extra working day" + (f". {around}" if around else ""))
+    return to_leave(request, "extra")
+
+
+@require_POST
+def extra_delete(request, pk):
+    x = workspace.remove_extra_day(request.user, pk)
+    messages.success(request, f"{rules.long(x.day)} is a day off again")
+    return to_leave(request, "extra")
+
+
+@require_POST
+def calendar_admin(request):
+    try:
+        p = workspace.set_calendar_admin(request.user, request.POST.get("calendar_admin", ""))
+    except ValidationError as e:
+        return page(request, "leave", status=400, lv_err=e.messages[0])
+    messages.success(request, f"{p.name} can set holidays and extra working days" if p
+                     else "Only you set holidays and extra working days")
     return to_leave(request)
 
 
