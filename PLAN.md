@@ -188,9 +188,10 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - Leave: a leave day counts only while it is a working day, judged against the calendar now, so a holiday (a swap's
   or any other) added on approved leave gives that day back, and the request shows it as "now a holiday". A new
   extra working day is never added to anyone's leave; the form adding it warns of people on leave right around it.
-- Telling people: calendars and week strips show it; My day and Overview show a line for the coming 7 days, "Sat
-  19 Dec is an extra working day (Annual function)" or "Wed 23 Dec is a holiday in place of Sat 19 Dec". No other
-  notification. Exports and Attendance's month show the same labels.
+- Telling people: calendars and week strips show it; on today, My day and Overview show one line for the coming 7
+  days naming every extra working day and holiday in them, "Sat 19 Dec is an extra working day (Annual function).
+  Wed 23 Dec is a holiday (Off in place of Sat 19 Dec)." No other notification. The day's own header, Attendance's
+  month and exports say "Extra working day", with the holiday it is in place of or its note.
 
 ### Leave
 - Anyone who logs work can make a leave request: a leave type (casual, annual, sick or other), one or more

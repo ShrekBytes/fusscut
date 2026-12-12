@@ -18,7 +18,7 @@
 {% else %}<p class="lockline lrpriv">{% ic 'lock' 16 %}Only {{ r.user.name }}, the reviewer and the approvers it went to read the reason and files.</p>{% endif %}
 <div class="lrdays{% if own %} own{% endif %}">
 <div class="lvr-head" aria-hidden="true"><span>Day</span><span>Part</span>{% if not own %}<span>Also on leave</span>{% endif %}</div>
-<ul class="lvrows" aria-label="Days asked">{% for x in rows %}<li><div class="lvr"><span class="lvr-d"><span class="dtile s {{ x.d.day|daycls }}"><b>{{ x.d.day|date:"d" }}</b><span>{{ x.d.day|date:"M" }}</span></span><span><b>{{ x.d.day|date:"l" }}</b></span></span><span class="lvr-n">{{ x.d.get_part_display }}</span>{% if not own %}<span class="lraway">{% for p, part in x.others %}<span>{% av p 's' %}{{ p.name }}{% if part %}, {{ part }}{% endif %}</span>{% empty %}<span class="mu">No one</span>{% endfor %}</span>{% endif %}</div></li>{% endfor %}</ul>
+<ul class="lvrows" aria-label="Days asked">{% for x in rows %}<li><div class="lvr"><span class="lvr-d"><span class="dtile s {{ x.d.day|daycls }}"><b>{{ x.d.day|date:"d" }}</b><span>{{ x.d.day|date:"M" }}</span></span><span><b>{{ x.d.day|date:"l" }}</b></span></span><span class="lvr-n">{{ x.d.get_part_display }}{% if x.d.now_off %}<small>Now a holiday, not counted</small>{% endif %}</span>{% if not own %}<span class="lraway">{% for p, part in x.others %}<span>{% av p 's' %}{{ p.name }}{% if part %}, {{ part }}{% endif %}</span>{% empty %}<span class="mu">No one</span>{% endfor %}</span>{% endif %}</div></li>{% endfor %}</ul>
 </div>
 
 {% if deciding %}<div class="lrdec">

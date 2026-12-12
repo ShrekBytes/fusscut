@@ -69,9 +69,11 @@ def status_of(req, viewer):
 
 
 def describe(req, viewer):
-    days = list(req.days.all())
+    days, hol = list(req.days.all()), scope.holidays()
+    for d in days:  # a day that has become off since (a holiday added on it) no longer takes anything
+        d.now_off = rules.is_off(d.day, hol)
     req.day_list = days
-    req.n = sum((leave.weight(d.part) for d in days), leave.ZERO)
+    req.n = sum((leave.counted(d.day, d.part, hol) for d in days), leave.ZERO)
     req.span = leave.span([d.day for d in days]) if days else ""
     req.label = leave.kind_label(req)
     req.state, req.who = status_of(req, viewer)
@@ -81,8 +83,11 @@ def describe(req, viewer):
 # ---------- the Leave page ----------
 
 def year_holidays(today):
-    """This year's holidays in date order, as two groups: the coming ones, then those gone by."""
-    hs = [{"d": d, "name": n} for d, n in sorted(scope.holiday_names().items()) if d.year == today.year]
+    """This year's holidays in date order, as two groups: the coming ones, then those gone by. A holiday the office
+    works (an extra working day is on it) stays in the list, marked `worked`."""
+    worked = scope.worked_holidays()
+    hs = [{"d": d, "name": n, "worked": d in worked}
+          for d, n in sorted((scope.holiday_names() | worked).items()) if d.year == today.year]
     return {"coming": [h for h in hs if h["d"] >= today], "past": [h for h in hs if h["d"] < today], "all": hs}
 
 

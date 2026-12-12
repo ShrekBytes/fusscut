@@ -4,14 +4,14 @@ Every view gets its rows through these helpers, never through Model.objects dire
 someone may not see raises Http404, so another person's data is indistinguishable from data that
 does not exist.
 """
-from datetime import date
+from datetime import date, timedelta
 
 from django.db.models import Min, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from . import rules
-from .models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Item, ItemPicture, ItemRequest,
+from .models import (Activity, Attendance, DayNote, Entry, EntryComment, ExtraDay, Holiday, Item, ItemPicture, ItemRequest,
                      LeaveDay, LeaveFile, LeaveRequest, Logo, Photo, StockChange, Task, TaskComment, Unlock, User, Workspace)
 
 
@@ -185,15 +185,64 @@ def logo():
 
 
 def holidays():
-    return set(Holiday.objects.values_list("day", flat=True))
+    """The days off that are holidays. A holiday the office works (an extra working day on it) is not one."""
+    return set(Holiday.objects.exclude(day__in=ExtraDay.objects.values("day")).values_list("day", flat=True))
 
 
 def holiday_names():
-    return dict(Holiday.objects.values_list("day", "name"))
+    """{day: name} of the holidays that are days off."""
+    return dict(Holiday.objects.exclude(day__in=ExtraDay.objects.values("day")).values_list("day", "name"))
 
 
 def holiday_name(day):
+    if ExtraDay.objects.filter(day=day).exists():
+        return None
     return Holiday.objects.filter(day=day).values_list("name", flat=True).first()
+
+
+def worked_holidays():
+    """{day: name} of holidays the office works: each has an extra working day on it."""
+    return dict(Holiday.objects.filter(day__in=ExtraDay.objects.values("day")).values_list("day", "name"))
+
+
+def extra_labels():
+    """{day: 'Extra working day', with the holiday it is in place of or else its note} for every extra working day."""
+    instead = dict(Holiday.objects.filter(day__in=ExtraDay.objects.values("day")).values_list("day", "name"))
+    return {x.day: "Extra working day" + (f" · in place of {instead[x.day]}" if x.day in instead else
+                                          f" · {x.note}" if x.note else "")
+            for x in ExtraDay.objects.all()}
+
+
+def coming_days(today, days=7):
+    """Sentences for the extra working days and holidays in the `days` days after `today`, so nobody is caught
+    out: 'Sat 19 Dec is an extra working day (Annual function).'"""
+    first, last = today + timedelta(days=1), today + timedelta(days=days)
+    short = lambda d: f"{rules.WS[d.weekday()]} {d.day} {rules.MO[d.month - 1]}"
+    out = {}
+    worked = dict(Holiday.objects.filter(day__range=(first, last)).values_list("day", "name"))
+    for x in ExtraDay.objects.filter(day__range=(first, last)):
+        why = f" in place of {worked[x.day]}" if x.day in worked else f" ({x.note})" if x.note else ""
+        out[x.day] = f"{short(x.day)} is an extra working day{why}."
+    for d, name in worked.items():
+        out.setdefault(d, f"{short(d)} is a holiday ({name}).")
+    return [out[d] for d in sorted(out)]
+
+
+def calendar_admin():
+    """The one admin who may also set holidays and extra working days, or None. Someone deactivated or no longer
+    an admin is none."""
+    p = Workspace.get().calendar_admin
+    return p if p and p.is_active and p.is_admin else None
+
+
+def may_set_calendar(viewer):
+    return viewer.is_authenticated and (viewer.is_super_admin or calendar_admin() == viewer)
+
+
+def require_calendar(viewer):
+    """Adding and removing holidays and extra working days: the super admin and the admin they chose."""
+    if not may_set_calendar(viewer):
+        raise Http404
 
 
 def days_with_entries(viewer, first, last):

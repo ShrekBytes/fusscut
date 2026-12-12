@@ -21,7 +21,7 @@ from PIL import Image
 from . import pictures, rules, scope
 from .leave import days_word, fmt_days
 from .scope import require_admin, require_super_admin as require_super
-from .models import ALLOWED_KINDS, AVATARS, Activity, Allowance, Holiday, Logo, User, Workspace
+from .models import ALLOWED_KINDS, AVATARS, Activity, Allowance, ExtraDay, Holiday, LeaveDay, LeaveRequest, Logo, User, Workspace
 
 
 def people(actor):
@@ -33,8 +33,26 @@ def people(actor):
 
 
 def holidays(actor):
-    require_super(actor)
-    return Holiday.objects.order_by("day")
+    """Every holiday, each with `worked` set when the office works it (an extra working day is on it)."""
+    scope.require_calendar(actor)
+    worked = set(ExtraDay.objects.values_list("day", flat=True))
+    out = list(Holiday.objects.order_by("day"))
+    for h in out:
+        h.worked = h.day in worked
+    return out
+
+
+def extra_days(actor):
+    """Every extra working day, each with `instead` (the holiday it is in place of, if any) and `unneeded` (it no
+    longer falls on a day off, as the weekend days changed, so it does nothing)."""
+    scope.require_calendar(actor)
+    names = dict(Holiday.objects.values_list("day", "name"))
+    weekend = Workspace.get().weekend_days
+    out = list(ExtraDay.objects.select_related("added_by").order_by("day"))
+    for x in out:
+        x.instead = names.get(x.day)
+        x.unneeded = x.instead is None and x.day.weekday() not in weekend
+    return out
 
 
 def settings(actor):
@@ -366,21 +384,78 @@ def set_stationery_roles(actor, storekeeper, approver):
 
 
 def add_holiday(actor, day, name):
-    require_super(actor)
+    scope.require_calendar(actor)
     name = (name or "").strip()
-    try:
-        d = date.fromisoformat(day or "")
-    except ValueError:
-        raise ValidationError("Pick a date.")
+    d = _date(day)
     if not name:
         raise ValidationError("Give the holiday a name.")
     if h := Holiday.objects.filter(day=d).first():
         raise ValidationError(f"{h.name} is already on that date.")
+    if ExtraDay.objects.filter(day=d).exists():
+        raise ValidationError(f"{rules.long(d)} is an extra working day. Remove it first.")
     return Holiday.objects.create(day=d, name=name[:120])
 
 
 def remove_holiday(actor, pk):
-    require_super(actor)
+    scope.require_calendar(actor)
     h = get_object_or_404(Holiday, pk=pk)
     h.delete()
     return h
+
+
+def _date(day):
+    try:
+        return date.fromisoformat(day or "")
+    except ValueError:
+        raise ValidationError("Pick a date.")
+
+
+def add_extra_day(actor, day, note):
+    """An extra working day on a weekend day or holiday. Returns it and a sentence naming the people on leave right
+    around it ("" if nobody), as their leave is never stretched over it on its own."""
+    scope.require_calendar(actor)
+    d = _date(day)
+    if ExtraDay.objects.filter(day=d).exists():
+        raise ValidationError(f"{rules.long(d)} is already an extra working day.")
+    if d.weekday() not in Workspace.get().weekend_days and not Holiday.objects.filter(day=d).exists():
+        raise ValidationError(f"{rules.long(d)} is already a working day.")
+    x = ExtraDay.objects.create(day=d, note=(note or "").strip()[:120], added_by=actor)
+    return x, _leave_around(d)
+
+
+def remove_extra_day(actor, pk):
+    """The day is off again. Entries and office times on it stay; nobody is absent on a day off."""
+    scope.require_calendar(actor)
+    x = get_object_or_404(ExtraDay, pk=pk)
+    x.delete()
+    return x
+
+
+def _leave_around(d):
+    """'Farhan Islam is on leave the day before.' for people with waiting or approved leave on the working day just
+    before or after `d`."""
+    hol = scope.holidays()
+    before, after = rules.step(d, -1, hol), rules.step(d, 1, hol)
+    near = {}
+    for ld in (LeaveDay.objects.filter(day__in=(before, after), request__status__in=LeaveRequest.HOLDS,
+                                       request__user__is_active=True).select_related("request__user")):
+        near.setdefault(ld.request.user.name, set()).add("before" if ld.day == before else "after")
+    if not near:
+        return ""
+    said = {frozenset({"before"}): "the day before", frozenset({"after"}): "the day after",
+            frozenset({"before", "after"}): "the days before and after"}
+    return " ".join(f"{n} is on leave {said[frozenset(w)]}." for n, w in sorted(near.items()))
+
+
+def set_calendar_admin(actor, pk):
+    """The one admin who may also set holidays and extra working days. "" leaves it to the super admin alone."""
+    require_super(actor)
+    p = None
+    if pk:
+        p = scope.admins().exclude(pk=actor.pk).filter(pk=pk).first() if str(pk).isdigit() else None
+        if p is None:
+            raise ValidationError("Pick an active admin.")
+    ws = Workspace.get()
+    ws.calendar_admin = p
+    ws.save(update_fields=["calendar_admin"])
+    return p

@@ -216,7 +216,8 @@ def letter(d):
 
 def day_values(d):
     said = d.holiday if d.status == "holiday" else d.leave_label or d.tag
-    return (d.d, rules.WD[d.d.weekday()], said or d.tag or ("Late" if d.late else "In office"), d.time_in, d.time_out,
+    said = said or d.tag or ("Late" if d.late else "In office")
+    return (d.d, rules.WD[d.d.weekday()], f"{said} · {d.extra}" if d.extra else said, d.time_in, d.time_out,
             d.office, d.late or None, d.mins or None)
 
 
@@ -550,7 +551,9 @@ def _balances(b, viewer, year):
 
 def _taken(b, viewer, year):
     """A request over New Year is in both years, each with its own days, so the days add up to Balances."""
-    rows = [(r.user.name, leave.kind_label(r), days[0].day, days[-1].day, sum(leave.weight(d.part) for d in days),
+    hol = scope.holidays()
+    rows = [(r.user.name, leave.kind_label(r), days[0].day, days[-1].day,
+             sum((leave.counted(d.day, d.part, hol) for d in days), leave.ZERO),
              r.decided_by.name if r.decided_by else None) for r, days in leave.granted(viewer, year)]
     b.list("Leave taken", f"Leave taken, {year}", TAKEN, rows, _as_of(b), landscape=False)
 

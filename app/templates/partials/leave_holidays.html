@@ -1,6 +1,6 @@
 {% load portal %}{% with h=v.holidays %}<section class="card lvhol" aria-labelledby="lvh-h"><h3 id="lvh-h">Holidays <span>{{ v.year }}</span></h3>
 {% if h.all %}<input type="search" class="lvh-q" data-filter="#lvh-l" placeholder="Search holidays" aria-label="Search holidays" autocomplete="off">
-<div class="lvh-l"><ul class="hol" id="lvh-l">{% if h.coming %}<li class="hg" aria-hidden="true">Coming</li>{% for x in h.coming %}<li><b>{{ x.name }}</b><small>{{ x.d|longday }}</small></li>{% endfor %}{% endif %}
-{% if h.past %}<li class="hg" aria-hidden="true">Earlier in {{ v.year }}</li>{% for x in h.past %}<li class="past"><b>{{ x.name }}</b><small>{{ x.d|longday }}</small></li>{% endfor %}{% endif %}</ul>
+<div class="lvh-l"><ul class="hol" id="lvh-l">{% if h.coming %}<li class="hg" aria-hidden="true">Coming</li>{% for x in h.coming %}<li>{% if x.worked %}<b><s>{{ x.name }}</s></b><small>{{ x.d|longday }} · worked</small>{% else %}<b>{{ x.name }}</b><small>{{ x.d|longday }}</small>{% endif %}</li>{% endfor %}{% endif %}
+{% if h.past %}<li class="hg" aria-hidden="true">Earlier in {{ v.year }}</li>{% for x in h.past %}<li class="past">{% if x.worked %}<b><s>{{ x.name }}</s></b><small>{{ x.d|longday }} · worked</small>{% else %}<b>{{ x.name }}</b><small>{{ x.d|longday }}</small>{% endif %}</li>{% endfor %}{% endif %}</ul>
 <p class="calm" id="lvh-l-n" hidden>No holiday matches.</p></div>
 {% else %}<p class="calm">No holidays added for {{ v.year }}.</p>{% endif %}</section>{% endwith %}
