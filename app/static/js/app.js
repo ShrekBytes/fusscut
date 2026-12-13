@@ -585,3 +585,23 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   const i = document.getElementById('lv-files'), dt = lvPicked.get(i); if (!dt) return;
   dt.items.remove(Number(b.dataset.n)); i.files = dt.files; lvFileList(i); lvSkipped(0); i.focus();
 });
+
+/* Report an incident: picking a person or an item, or adding a visitor's name, adds a row the form sends; × takes it
+   out. Without script the pickers send one of each themselves, so with script they are only pickers. */
+const irRow = (kind, value, name) => { const li = document.getElementById('ir-row-' + kind).content.firstElementChild.cloneNode(true);
+  li.querySelector('input[type=hidden]').value = value; li.querySelector('.ipw').append(name);
+  li.querySelector('.ipx').setAttribute('aria-label', 'Remove ' + name);
+  const n = li.querySelector('input[name=n]'); if (n) n.setAttribute('aria-label', 'How many ' + name); return li };
+htmx.onLoad(el => el.querySelectorAll('.irep [data-add=people], .irep [data-add=item]').forEach(s => s.removeAttribute('name')));
+document.addEventListener('change', e => { const s = e.target; if (!s.matches || !s.matches('.irep select[data-add]') || !s.value) return;
+  const o = s.selectedOptions[0], person = s.dataset.add === 'people', list = document.getElementById(person ? 'ir-people' : 'ir-items');
+  if (!list.querySelector(`input[type=hidden][value="${o.value}"][name=${person ? 'people' : 'item'}]`)) {
+    const li = irRow(person ? 'person' : 'item', o.value, o.dataset.name || o.textContent);
+    if (person) { const face = s.parentNode.parentNode.querySelector(`template[data-face="${o.value}"]`)?.content.firstElementChild.cloneNode(true);
+      if (face) { face.classList.replace('s', 'xs'); li.querySelector('.ipw').prepend(face) } }
+    list.append(li); if (!person) li.querySelector('input[name=n]').select() }
+  s.value = ''; s.dispatchEvent(new Event('change')) });
+const irVisitor = i => { const v = i.value.trim(); if (!v) return; document.getElementById('ir-people').append(irRow('visitor', v, v)); i.value = '' };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.irep [data-add=visitor]'); if (b) irVisitor(b.previousElementSibling);
+  const x = e.target.closest && e.target.closest('.irep .ipx'); if (x) x.closest('li').remove() });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('.irep .iadd input')) { e.preventDefault(); irVisitor(e.target) } });

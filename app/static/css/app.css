@@ -443,6 +443,7 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .stk.none{color:var(--muted-ink);font-size:var(--t-label);white-space:nowrap}  /* "Nobody", or Attendance's "usual 9:05 am" */
 .coming{display:flex;align-items:flex-start;gap:var(--s-sm);margin:0 0 var(--s-md);color:var(--muted-ink);font-size:var(--t-ui)}  /* extra working days and holidays coming this week */
 .coming .i{flex:none;margin-top:2px}
+.coming .lnk{display:inline-flex;align-items:flex-start;gap:var(--s-sm);padding:0}  /* admins: open incidents and overdue follow-ups */
 .rc-we{margin:0 0 28px;padding:14px 18px;border-radius:var(--r-control);background:var(--soft-surface);color:var(--muted-ink);font-size:var(--t-ui)}  /* weekend or holiday */
 /* one compact row per person: who, in and out, the day's timeline, time logged; it opens in place to their day */
 .rc{margin-bottom:var(--s-xl)}
@@ -1686,6 +1687,82 @@ a.snr:hover{background:var(--hover-tint)}
   .fa-e{grid-template-columns:minmax(0,1fr) auto auto}
   .fa-s{grid-template-columns:minmax(0,1fr) auto auto auto}
   .fa-s>:nth-child(3){display:none}  /* Low at: the Low pill says enough on a phone */
+}
+/* Safety: Report, one narrow column (the kinds as buttons, people and items picked into rows), Incidents (rows like
+   Tasks, overdue follow-ups on top) and an incident's page (a task's page) */
+.irep{display:flex;flex-direction:column;gap:18px;max-width:560px}
+.ikinds{margin:0;padding:0;border:0}
+.ikinds legend,.ilab{display:block;margin:0 0 6px;padding:0;font-size:var(--t-ui);font-weight:500}
+.ilab .opt,.lvf-f label .opt{margin-left:6px;color:var(--muted-ink);font-weight:400}
+.ikinds>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ikinds label{position:relative;display:flex;align-items:center;min-height:42px;padding:0 12px;border:1px solid var(--rule);border-radius:var(--r-field);background:var(--paper);font-size:var(--t-ui);cursor:pointer}
+.ikinds label:not(:has(:checked)):hover{background:var(--hover-tint);border-color:var(--hover-edge)}
+.ikinds label:has(:checked){background:var(--accent-wash);border-color:var(--accent-edge);font-weight:600}
+.ikinds label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.ikinds input{position:absolute;opacity:0;pointer-events:none}
+.itwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-md);align-items:start}
+.iadd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-sm)}
+.iadd .btn{min-height:42px}
+.ipick{display:grid;margin:0;padding:0;list-style:none}
+.ipick:not(:empty){margin-bottom:6px}
+.ipick li{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;align-items:center;gap:var(--s-sm);min-height:42px}
+.ipw{display:flex;align-items:center;gap:var(--s-sm);min-width:0;font-size:var(--t-body-s);overflow-wrap:anywhere}
+.ipick small{color:var(--muted-ink);font-size:var(--t-label)}
+.ipick input[name=n]{width:72px;min-height:34px;padding:4px 8px;font-size:var(--t-body-s);text-align:right}
+.ipick .ib{width:32px;height:32px}
+.istaff{display:flex;flex-direction:column;gap:18px;padding-top:18px;border-top:1px solid var(--hairline)}
+.seg.three{grid-template-columns:repeat(3,1fr)}
+.seg.three label:nth-of-type(2){margin-left:-1px!important;border-radius:0}
+.irep .lvbar{padding-top:var(--s-md)}
+.ir{grid-template-columns:minmax(0,1.7fr) 150px minmax(0,1fr) 110px 160px}
+.irt{display:grid;gap:3px;min-width:0;line-height:1.35}
+.irt .tid{--tc:var(--rule)}
+.irt b{overflow:hidden;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
+.irp{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.irp small,.irw small{color:var(--muted-ink);font-size:var(--t-label)}
+.irw{display:grid;line-height:1.35}
+.irs{display:grid;justify-items:start;gap:2px}
+.igrp{margin:var(--s-md) 0 var(--s-xs);color:var(--muted-ink);font-size:var(--t-label);font-weight:600}
+.snh.ir+.igrp{margin-top:0}
+.ipage .tp-head{margin-bottom:26px}
+.ipage .tp-sec{margin-bottom:26px}
+.ipage .lockline{margin-top:10px}
+.itext{max-width:620px;margin:0;font-size:var(--t-body-s);line-height:1.55;overflow-wrap:anywhere}
+.itext.none{color:var(--muted-ink)}
+.iu{grid-template-columns:minmax(0,1fr) 90px 170px}
+.iu.k{grid-template-columns:minmax(0,1fr) 90px 170px 80px}
+.iu form{justify-self:end}
+.iu .lnk{padding:0;font-size:var(--t-label);white-space:nowrap}
+@media(hover:hover){.snr.iu form{opacity:0}.snr.iu:is(:hover,:focus-within) form{opacity:1}}
+.iu.gone :is(b,span:not(.snit)){color:var(--muted-ink);font-weight:400}
+.iu.gone b{text-decoration:line-through}
+.iaddi{display:grid;grid-template-columns:minmax(0,260px) 72px auto;justify-content:start;align-items:center;gap:var(--s-sm);margin-top:var(--s-sm)}
+.iaddi :is(select,input){min-height:34px;padding-block:4px;font-size:var(--t-body-s)}
+.iaddi input{text-align:right}
+.istat{display:flex;align-items:baseline;gap:var(--s-sm);margin:0 0 var(--s-sm)}
+.istat small{color:var(--muted-ink);font-size:var(--t-label)}
+.ipage .tp-side .prop{grid-template-columns:84px minmax(0,1fr)}
+.ipage .prop.itop{align-items:start;padding-top:12px}
+.ippl{display:grid;gap:6px}
+.ipage .who{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ipage .who small{color:var(--muted-ink);font-size:var(--t-label);font-weight:400}
+.iclose{width:100%;margin-top:var(--s-sm)}
+.tp-side .hint{margin-top:6px}
+.ifu .props{margin:0 0 var(--s-md)}
+.ifu .prop{grid-template-columns:60px minmax(0,1fr);align-items:baseline;min-height:0;padding:5px 0;border:0;font-size:var(--t-body-s)}
+.ifu h3 .due{font-size:var(--t-label)}
+.iform{display:grid;gap:var(--s-md)}
+.ibtns{display:flex;justify-content:flex-end;gap:var(--s-sm)}
+.inone{margin-top:var(--s-sm);padding:0;font-size:var(--t-label)}
+.idel form{display:flex;flex-wrap:wrap;gap:var(--s-sm)}
+.idel .hint{margin:0 0 var(--s-md)}
+@media(max-width:760px){
+  .snh.ir{display:none}
+  .irep .itwo:has(.iadd){grid-template-columns:minmax(0,1fr)}  /* a person, then a visitor's name, each full width */
+  .ir{grid-template-columns:minmax(0,1fr) auto}
+  .ir>:nth-child(2),.ir>:nth-child(3),.ir>:nth-child(4){display:none}
+  .iu,.iu.k{grid-template-columns:minmax(0,1fr) auto auto}
+  .iu>.snd,.snh.iu{display:none}
 }
 .snc{grid-template-columns:52px 54px minmax(0,1fr) 44px;gap:var(--s-md);padding-inline:0}
 .snc>:last-child{text-align:right}

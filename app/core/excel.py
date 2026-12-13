@@ -13,7 +13,7 @@ from django.http import HttpResponse
 from django.utils.text import slugify
 from xlsxwriter.utility import xl_rowcol_to_cell as ref
 
-from . import attendance, leave, rules, scope, stationery
+from . import attendance, incidents, leave, rules, scope, stationery
 from .models import ALLOWED_KINDS, Workspace
 from .stationery import Period
 
@@ -522,15 +522,64 @@ def first_aid_file(viewer):
     """Safety's First-aid box: each first-aid item, its stock and date, whether it is low or due, and what was last
     done to it. For those who read stock."""
     scope.require_stock(viewer)
+    b = Book()
+    _first_aid(b)
+    return b.response(f"first-aid-box-{rules.today().isoformat()}")
+
+
+def _first_aid(b):
     rows = []
     for i in scope.first_aid_items().prefetch_related("done__by"):
         last = next(iter(i.done.all()), None)
         rows.append((_item(i), i.stock, i.low_at, i.get_due_kind_display() if i.due else "", i.due,
                      "Yes" if i.low else "", "Yes" if stationery.is_due(i) else "",
                      rules.local(last.created).date() if last else None, last.by.name if last else ""))
-    b = Book()
     b.list("First-aid box", "First-aid box", FIRST_AID, rows, _as_of(b), landscape=False)
-    return b.response(f"first-aid-box-{rules.today().isoformat()}")
+
+
+# ---------- incidents ----------
+
+INCIDENTS = [("Number", 10, "text"), ("Happened", 13, "date"), ("Time", 9, "time"), ("Kind", 20, "text"),
+             ("Where", 18, "text"), ("People involved", 28, "long"), ("What happened", 48, "long"),
+             ("First aid given", 36, "long"), ("Items used", 28, "long"), ("Went to hospital", 10, "text"),
+             ("Told an authority", 12, "text"), ("Reported by", 22, "text"), ("Reported on", 13, "date"),
+             ("Follow-up", 10, "text"), ("Why", 30, "long"), ("What will be done", 30, "long"), ("Who does it", 22, "text"),
+             ("By", 13, "date"), ("Done", 13, "date"), ("Status", 9, "text"), ("Closed by", 22, "text"),
+             ("Closed on", 13, "date")]
+
+
+def incidents_file(viewer, year):
+    """A year of incidents with every field, the incidents of each month by kind, and the first-aid box. For the first
+    aider and admins."""
+    scope.require_incidents(viewer)
+    b = Book()
+    rows = []
+    for i in scope.incidents(viewer).filter(happened__year=year).order_by("happened", "pk").select_related(
+            "reported_by", "owner", "closed_by").prefetch_related("people", "items"):
+        at = rules.local(i.happened)
+        used = "\n".join(f"{stationery.amount(l.quantity, l.unit)} {l.name}" for l in i.items.all() if not l.removed)
+        rows.append((i.code, at.date(), at.hour * 60 + at.minute, i.get_kind_display(), i.place,
+                     "\n".join([p.name for p in i.people.all()] + [f"{v} (visitor)" for v in i.visitor_names]),
+                     i.what, i.first_aid, used, {True: "Yes", False: "No"}.get(i.hospital, ""), i.get_told_display(),
+                     i.reported_by.name, rules.local(i.created).date(), "Yes" if i.follow_up else "No", i.why, i.action,
+                     i.owner.name if i.owner else "", i.due, i.done, i.get_status_display(),
+                     i.closed_by.name if i.closed_by else "", rules.local(i.closed).date() if i.closed else None))
+    b.list("Incidents", f"Incidents, {year}", INCIDENTS, rows, _as_of(b))
+    counts = incidents.by_month(viewer, year)
+    s = b.sheet("By month", f"Incidents by month, {year}", side=1)
+    b.heads(s, 3, [("Kind", 24, "text"), *((m, 7.5, "n") for m in rules.MO), ("Total", 9, "n")])
+    r = 4
+    for r, (kind, label) in enumerate(incidents.KINDS.items(), 4):
+        b.put(s, r, 0, label, bold=True)
+        for c, n in enumerate(counts[kind], 1):
+            b.put(s, r, c, n or None, "n")
+        s.write_formula(r, 13, f"=SUM({ref(r, 1)}:{ref(r, 12)})", b.cell(bold=True, bg_color=WASH, align="center"),
+                        sum(counts[kind]))
+    b.put(s, r + 1, 0, "Total", fmt=b.total)
+    for c in range(1, 14):
+        b.sum(s, r + 1, c, 4, sum(counts[k][c - 1] for k in counts) if c < 13 else sum(map(sum, counts.values())))
+    _first_aid(b)
+    return b.response(f"incidents-{year}")
 
 
 def leave_file(viewer, year):

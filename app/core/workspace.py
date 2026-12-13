@@ -376,6 +376,26 @@ def set_stationery_roles(actor, storekeeper, approver):
         ws.save(update_fields=list(new))
 
 
+def set_first_aider(actor, pk):
+    """The one person who records incidents and first aid and sees every incident: anyone active, the storekeeper
+    included. "" leaves it to the admins."""
+    require_super(actor)
+    p = None
+    if pk:
+        p = storekeeper_choices(actor).filter(pk=pk).first() if str(pk).isdigit() else None
+        if p is None:
+            raise ValidationError("Pick an active person as the first aider.")
+    ws = Workspace.get()
+    if ws.first_aider_id == getattr(p, "pk", None):
+        return p
+    ws.first_aider = p
+    ws.save(update_fields=["first_aider"])
+    if p:
+        Activity.objects.create(actor=actor, subject=p, kind=Activity.SAFETY,
+                                text="made {who} the first aider").notify.set([p] if p != actor else [])
+    return p
+
+
 def add_holiday(actor, day, name):
     scope.require_calendar(actor)
     name = (name or "").strip()

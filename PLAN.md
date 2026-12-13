@@ -159,7 +159,8 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   admins can view balances but not change them.
 - Stationery: the storekeeper (any active person) and the stationery approver (an admin), never the same person
   (see Stationery).
-- Safety: the first aider (any active person; may also be the storekeeper) (see Safety).
+- Safety: the first aider (any active person; may also be the storekeeper) (see Safety), on the same tab as the
+  stationery roles, "Stationery and safety".
 - Office logo (optional): JPG, PNG or WebP up to 5 MB, re-encoded by the server as a small PNG that keeps its
   shape and transparency. It replaces the square beside the office name and on the sign-in page, and is the
   browser tab icon. It is the one upload anyone can load without signing in.
@@ -309,7 +310,8 @@ is in the code.
   Reporting never switches off. On a phone it takes under a minute: kind, when (default now), where, what
   happened, who was involved, and items used. The first aider and admins get a longer form with first aid given,
   went to hospital and reported to an authority. A person who was hurt need not enter anything: the first aider
-  or an admin reports it for them.
+  or an admin reports it for them. Those three facts are not the reporter's, so the first aider or an admin may set
+  them later on the incident's page.
 - Kinds: Injury or ill health, Near miss, Unsafe condition, Spill or leak, Fire or emergency, Other.
 - Fields: number (INC-0001 onward, never reused), happened (date and time), place (free text; places used
   before are suggested, no default), kind, people involved (people with a sign-in and/or names in words, for

@@ -105,7 +105,7 @@ def waiting_count(viewer):
 
 # ---------- stock ----------
 
-def _move(actor, item, delta, kind, why="", request=None, expect=None):
+def _move(actor, item, delta, kind, why="", request=None, expect=None, incident=None):
     """Change an item's stock and write it in the register. Never below zero, even when two changes arrive together.
     `expect`: only if the stock is still this. Returns the stock it left, or None if it couldn't be done.
     Call inside a transaction."""
@@ -115,7 +115,8 @@ def _move(actor, item, delta, kind, why="", request=None, expect=None):
     if not q.update(stock=F("stock") + delta):
         return None
     item.refresh_from_db(fields=["stock"])
-    StockChange.objects.create(item=item, by=actor, kind=kind, delta=delta, after=item.stock, why=why, request=request)
+    StockChange.objects.create(item=item, by=actor, kind=kind, delta=delta, after=item.stock, why=why, request=request,
+                               incident=incident, first_aid=incident is not None)
     return item.stock
 
 
@@ -145,6 +146,7 @@ def change_stock(actor, item, how, n, why="", was=None):
         if _move(actor, item, n - seen, StockChange.CORRECT, why, expect=seen) is None:
             item.refresh_from_db(fields=["stock"])
             raise ValidationError(f"The stock changed to {item.stock} meanwhile. Check the count again.")
+        Item.objects.filter(pk=item.pk).update(recount=False)  # counted
         return
     n = _number(n, "Type how many.")
     if _move(actor, item, n if how == "add" else -n, StockChange.ADD if how == "add" else StockChange.USE, why) is None:
@@ -494,7 +496,8 @@ def details(viewer, period):
     rows = [(r.closed, r.user.name, r.item.name, r.quantity, r.closed_by.name if r.closed_by else "", r.note)
             for r in handed.select_related("user", "item", "closed_by")]
     uses = scope.office_use(viewer).filter(**period.within("created"))
-    rows += [(c.created, "Office use", c.item.name, -c.delta, c.by.name, c.why) for c in uses.select_related("item", "by")]
+    rows += [(c.created, "First aid" if c.first_aid else "Office use", c.item.name, -c.delta,
+              "" if c.first_aid else c.by.name, c.why) for c in uses.select_related("item", "by")]  # an incident's people stay private
     return [(rules.local(at).date(), *rest) for at, *rest in sorted(rows, key=lambda r: r[0])]
 
 

@@ -702,6 +702,8 @@ def feed_target(user, a, tasks=None):
         return "/leave/" if a.subject_id == user.id and user.logs_work else None
     if a.kind == Activity.STATIONERY:
         return stationery_target(user, a)
+    if a.kind == Activity.SAFETY:  # an incident reported or closed; once deleted, nowhere
+        return f"/safety/incidents/{a.incident_id}/" if a.incident and scope.may_open_incident(user, a.incident) else None
     if not a.day:
         return None
     if a.subject_id == user.id and user.logs_work:
@@ -729,8 +731,8 @@ def stationery_target(user, a):
 
 
 def feed_ctx(user, tab="up", pg=1, per=FEED_PAGE):
-    allq = scope.feed(user).select_related("actor", "subject", "task", "leave", "item_request")
-    up = scope.updates(user).select_related("actor", "subject", "task", "leave", "item_request")
+    allq = scope.feed(user).select_related("actor", "subject", "task", "leave", "item_request", "incident")
+    up = scope.updates(user).select_related("actor", "subject", "task", "leave", "item_request", "incident")
     unread = up.exclude(read_by=user)
     n_unread = unread.count()
     unread_ids = set(unread.values_list("id", flat=True))
