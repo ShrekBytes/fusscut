@@ -29,7 +29,7 @@ class Box(Base):
         super().setUpTestData()
         cls.gauze = cls.item("Gauze pads", 6, first_aid="1", low_at=10, unit="pad")
         cls.gel = cls.item("Burn gel", 3, first_aid="1", due_kind="expires", due="2030-03-01")
-        cls.box = cls.item("First-aid box", 1, first_aid="1", due_kind="check", due="2030-02-12", due_every=3)
+        cls.box = cls.item("First-aid box", 1, first_aid="1", box="1", due_kind="check", due="2030-02-12", due_every=3)
         cls.old = cls.item("Eye wash", 9, first_aid="1")
         stationery.set_retired(cls.keeper, cls.old, True)
 
@@ -78,6 +78,20 @@ class FirstAidBox(Box):
             html = self.page(who)
             self.assertIn("Last checked", html)
             self.assertIn("2 items", html)  # gauze and gel; the box is not one of them
+
+    def test_other_checked_items_are_in_the_list(self):
+        self.item("Defibrillator", 1, first_aid="1", due_kind="check", due="2030-01-05", due_every=1)
+        html = self.page(self.emp)
+        self.assertIn("Check 05 Jan 2030", html)
+        self.assertIn("3 items", html)
+        self.assertNotIn("Defibrillator checked", html)
+
+    def test_one_item_is_the_box(self):
+        other = self.item("Spare box", 1, first_aid="1", box="1")
+        self.box.refresh_from_db()
+        self.assertTrue(other.box)
+        self.assertFalse(self.box.box)  # the new one took it
+        self.assertFalse(self.item("Torch", 1, box="1").box)  # only a first-aid item can be the box
 
     def test_a_first_aid_items_picture_is_open_to_everyone(self):
         stationery.save_item(self.keeper, self.gauze, {"name": "Gauze pads", "first_aid": "1"}, png())

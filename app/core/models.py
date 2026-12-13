@@ -360,6 +360,7 @@ class Item(models.Model):
     low_at = models.PositiveIntegerField(null=True, blank=True)
     requestable = models.BooleanField(default=True)
     first_aid = models.BooleanField(default=False)  # never requestable; everyone sees it in Safety
+    box = models.BooleanField(default=False)  # the first-aid box itself, beside its items in Safety; at most one
     retired = models.BooleanField(default=False)
     icon = models.CharField(max_length=12, choices=ICONS, default="box")
     picture_v = models.CharField(max_length=12, blank=True)  # a hash of the picture, "" without one: its address

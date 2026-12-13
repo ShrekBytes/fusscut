@@ -366,7 +366,7 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - Short forms load into the one dialog from their own address, which is a page without script.
 
 ### Safety
-- First-aid box: the Stationery rows under "In the box" with a count (Item, How many, Use by; an item that isn't an Expires one says what is due before its date), beside one side card, The box: who keeps it and when it was last checked. The box's own Check item is in the card, never a row. Tabs appear only once Safety has more than one.
+- First-aid box: the Stationery rows under "In the box" with a count (Item, How many, Use by; an item that isn't an Expires one says what is due before its date), beside one side card, The box: who keeps it and when it was last checked. The item marked as the box itself is in the card, never a row; every other first-aid item, a checked one too, is a row. Tabs appear only once Safety has more than one.
 - Only the storekeeper and admins see what needs attention: a Low at column, the warm count and Low pill, the date warm when due soon and red when late, the Stock page's All · Low · Due filter beside the heading, the next check in the card (with Done for the storekeeper), and Export. Their rows open the item in Stock. Everyone else sees plain dates and no marks.
 
 ### Person pickers

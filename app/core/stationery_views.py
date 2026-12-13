@@ -288,7 +288,7 @@ def item_form(request, pk=None):
     scope.require_storekeeper(me)
     item = get_object_or_404(scope.items(me), pk=pk) if pk else None
     f = ({"name": item.name, "unit": item.unit, "low_at": "" if item.low_at is None else item.low_at, "icon": item.icon,
-          "requestable": item.requestable, "first_aid": item.first_aid, "due_kind": item.due_kind, "due": item.due.isoformat() if item.due else "",
+          "requestable": item.requestable, "first_aid": item.first_aid, "box": item.box, "due_kind": item.due_kind, "due": item.due.isoformat() if item.due else "",
           "due_every": item.due_every or ""} if item else {"icon": "box", "requestable": True})
     ctx = {"item": item, "title": "Edit item" if item else "Add an item", "icons": Item.ICONS, "dues": Item.DUE, "f": f,
            "back": f"/stationery/stock/{pk}/" if pk else "/stationery/stock/"}

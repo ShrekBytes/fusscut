@@ -238,7 +238,7 @@ class Command(BaseCommand):
                 ("Crepe bandage", "roll", 3, 2, "expires", 1270, ""), ("Disposable gloves", "pair", 18, 10, "", 0, ""),
                 ("Eye wash", "bottle", 1, 1, "expires", 40, ""), ("Gauze pads", "pad", 6, 10, "expires", 700, "")):
             items[name] = stationery.save_item(tanvir, None, {
-                "name": name, "unit": unit, "stock": stock, "low_at": low, "icon": "firstaid", "first_aid": "1",
+                "name": name, "unit": unit, "stock": stock, "low_at": low, "icon": "firstaid", "first_aid": "1", "box": "1" if kind == "check" else "",
                 "due_kind": kind, "due": rules.today() + timedelta(days=days) if kind else "", "due_every": every})
         ItemDone.objects.create(item=items["First-aid box"], by=tanvir, kind="check", created=at(back(20), hm("10:05")),
                                 due=rules.today() - timedelta(days=29))

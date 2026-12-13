@@ -11,9 +11,9 @@
 </section>
 <aside class="rail"><section class="card fabox" aria-labelledby="fab-h"><h3 id="fab-h">The box{% if staff and checks|length == 1 and checks.0.due_every %}<span>every {% if checks.0.due_every == 1 %}month{% else %}{{ checks.0.due_every }} months{% endif %}</span>{% endif %}</h3>
 <ul class="snlist">{% if keeper %}<li>{% av keeper 's' %}<span class="fakeep">{{ keeper.name }}<small>keeps it</small></span></li>{% else %}<li class="calm">Nobody keeps it yet.</li>{% endif %}
-{% for c in checks %}<li><span class="fak">{% if checks|length > 1 %}{{ c.name }} checked{% else %}Last checked{% endif %}</span><b>{% if c.last %}{{ c.last.created|shortday }}{% else %}Not yet{% endif %}</b></li>
-{% if staff and c.due %}<li><span class="fak">Next check</span><b>{% item_due c short=True %}</b></li>{% endif %}{% endfor %}</ul>
-{% if keeping %}{% for c in checks %}{% if c.due %}<a class="btn ghost sm fadone" href="/stationery/stock/{{ c.pk }}/done/?from=safety" data-act="load">Done{% if checks|length > 1 %}: {{ c.name }}{% endif %}</a>{% endif %}{% endfor %}{% endif %}</section></aside>
+{% for c in checks %}<li><span class="fak">Last checked</span><b>{% if c.last %}{{ c.last.created|shortday }}{% else %}Not yet{% endif %}</b></li>
+{% if staff and c.due %}<li><span class="fak">Next {% if c.due_kind == 'check' %}check{% else %}{{ c.get_due_kind_display|lower }}{% endif %}</span><b>{% item_due c short=True %}</b></li>{% endif %}{% endfor %}</ul>
+{% if keeping %}{% for c in checks %}{% if c.due %}<a class="btn ghost sm fadone" href="/stationery/stock/{{ c.pk }}/done/?from=safety" data-act="load">Done</a>{% endif %}{% endfor %}{% endif %}</section></aside>
 </div>
 </div>
 <dialog class="modal" id="sdlg" aria-labelledby="sdlg-h"></dialog>{% endblock %}

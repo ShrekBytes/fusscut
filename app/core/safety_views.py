@@ -24,14 +24,13 @@ def _date(item, staff):
 
 
 def box(viewer):
-    """The page's numbers: the items in the box, and the box's own checks beside them."""
+    """The page's numbers: the items in the box, and the box itself (the item marked as it) beside them."""
     staff = scope.may_read_stock(viewer)
     every = list(scope.first_aid_items().prefetch_related("done__by"))
     for i in every:
         i.last = next(iter(i.done.all()), None)
-    # a Check, or last checked with no next date set: it stays beside the items, not one of them
-    checks = [i for i in every if i.due_kind == "check" or (not i.due_kind and i.last and i.last.kind == "check")]
-    items = [i for i in every if i not in checks]
+    checks = [i for i in every if i.box]  # the box itself, beside its items
+    items = [i for i in every if not i.box]
     for i in items:
         i.date_text, i.date_cls = _date(i, staff)
     return staff, items, checks
