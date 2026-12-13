@@ -5,6 +5,7 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
@@ -15,7 +16,7 @@ from .models import ALLOWED_KINDS, Workspace
 from .views import side_ctx
 
 TABS = {"people": ("/workspace/", "People"), "leave": ("/workspace/leave/", "Leave"),
-        "office": ("/workspace/office/", "Office"), "stationery": ("/workspace/stationery/", "Stationery"),
+        "office": ("/workspace/office/", "Office"), "stationery": ("/workspace/stationery/", "Stationery and safety"),
         "data": ("/workspace/data/", "Data")}
 ADMIN_TABS = ("people", "leave")  # read only; the rest is the super admin's
 
@@ -76,7 +77,8 @@ def office_ctx(request):
 
 def stationery_ctx(request):
     return {"st": {"keeper": getattr(scope.storekeeper(), "pk", None),
-                   "approver": getattr(scope.stationery_approver(), "pk", None)},
+                   "approver": getattr(scope.stationery_approver(), "pk", None),
+                   "aider": getattr(scope.first_aider(), "pk", None)},
             "keepers": workspace.storekeeper_choices(request.user),
             "reviewers": workspace.reviewer_choices(request.user)}
 
@@ -294,13 +296,16 @@ def leave_reviewer(request):
 def stationery(request):
     if request.method != "POST":
         return page(request, "stationery")
-    k, a = request.POST.get("storekeeper", ""), request.POST.get("approver", "")
+    k, a, f = (request.POST.get(n, "") for n in ("storekeeper", "approver", "first_aider"))
     try:
-        workspace.set_stationery_roles(request.user, k, a)
+        with transaction.atomic():
+            workspace.set_stationery_roles(request.user, k, a)
+            workspace.set_first_aider(request.user, f)
     except ValidationError as e:
         as_pk = lambda v: int(v) if v.isdigit() else None
-        return page(request, "stationery", status=400, st={"keeper": as_pk(k), "approver": as_pk(a), "err": e.messages[0]})
-    messages.success(request, "Stationery saved")
+        return page(request, "stationery", status=400, st={"keeper": as_pk(k), "approver": as_pk(a), "aider": as_pk(f),
+                                                            "err": e.messages[0]})
+    messages.success(request, "Stationery and safety saved")
     return redirect("/workspace/stationery/")
 
 

@@ -2,7 +2,7 @@
 
 Rows come only through `scope`, so the Overview can never show more than an admin may see.
 """
-from . import leave, rules, scope
+from . import incidents, leave, rules, scope
 from .models import Workspace
 
 FILTERS = {"in": "In", "late": "Late", "notin": "Not in yet", "absent": "Absent", "all": "Everyone"}
@@ -30,6 +30,13 @@ class Row:
 
 
 class RollCall:
+    def _safety(self):
+        """'2 open incidents, 1 follow-up overdue', or None when nothing is open."""
+        n, late = incidents.summary(self.viewer)
+        if not n:
+            return None
+        return f"{n} open incident{'s' if n != 1 else ''}, {late} follow-up{'s' if late != 1 else ''} overdue"
+
     def __init__(self, viewer, day, f=None, cal=None):
         scope.require_admin(viewer)
         self.viewer, self.day, self.today = viewer, day, rules.today()
@@ -39,6 +46,7 @@ class RollCall:
             "Weekend" if rules.is_weekend(day) else None)
         self.extra = scope.extra_labels().get(day)
         self.soon = scope.coming_days(self.today) if day == self.today else []
+        self.safety = self._safety() if day == self.today else None
         self.f = f if f in self.filters else "in"
         self.cal_month = cal
         ws = Workspace.get()

@@ -253,6 +253,8 @@ class Workspace(models.Model):
     stationery_approver = models.ForeignKey("User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     # one admin who may also set holidays and extra working days
     calendar_admin = models.ForeignKey("User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # who records incidents and first aid, and sees every incident; without one the admins do
+    first_aider = models.ForeignKey("User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     @classmethod
     def get(cls):
@@ -361,6 +363,7 @@ class Item(models.Model):
     requestable = models.BooleanField(default=True)
     first_aid = models.BooleanField(default=False)  # never requestable; everyone sees it in Safety
     box = models.BooleanField(default=False)  # the first-aid box itself, beside its items in Safety; at most one
+    recount = models.BooleanField(default=False)  # an incident used more than the stock said: count it
     retired = models.BooleanField(default=False)
     icon = models.CharField(max_length=12, choices=ICONS, default="box")
     picture_v = models.CharField(max_length=12, blank=True)  # a hash of the picture, "" without one: its address
@@ -426,6 +429,9 @@ class StockChange(models.Model):
     after = models.PositiveIntegerField()  # the stock it left
     why = models.CharField(max_length=200, blank=True)
     request = models.ForeignKey(ItemRequest, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    # the incident the items were used for; `why` names it too, so a deleted one is still known
+    incident = models.ForeignKey("Incident", null=True, blank=True, on_delete=models.SET_NULL, related_name="changes")
+    first_aid = models.BooleanField(default=False)  # for an incident: shown without who recorded it
 
     class Meta:
         ordering = ["-created", "-pk"]
@@ -448,6 +454,84 @@ class ItemDone(models.Model):
         return self.SAID[self.kind]
 
 
+class Incident(models.Model):
+    """Something that hurt someone, or nearly did, or could. Its number (INC-0007) is its primary key, which SQLite
+    never hands out twice, so a deleted incident's number is never reused. The person who reported it never edits it;
+    later facts are notes."""
+    KINDS = [("injury", "Injury or ill health"), ("near_miss", "Near miss"), ("unsafe", "Unsafe condition"),
+             ("spill", "Spill or leak"), ("fire", "Fire or emergency"), ("other", "Other")]
+    TOLD = [("", "Not decided yet"), ("yes", "Yes"), ("no", "No")]  # reported to an authority
+    OPEN, CLOSED = "open", "closed"
+    kind = models.CharField(max_length=10, choices=KINDS)
+    happened = models.DateTimeField()
+    place = models.CharField(max_length=120)
+    what = models.TextField()  # what happened
+    people = models.ManyToManyField(User, blank=True, related_name="incidents_in")  # people involved with a sign-in
+    visitors = models.TextField(blank=True)  # people involved named in words, one a line
+    first_aid = models.TextField(blank=True)  # the first aid given
+    hospital = models.BooleanField(null=True, blank=True)  # went to hospital; None: not said yet
+    told = models.CharField(max_length=3, choices=TOLD, blank=True)
+    reported_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    created = models.DateTimeField(default=timezone.now)
+    status = models.CharField(max_length=6, choices=[(OPEN, "Open"), (CLOSED, "Closed")], default=OPEN)
+    closed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    closed = models.DateTimeField(null=True, blank=True)
+    # follow-up, set by admins: why it happened, what will be done, who does it, by when and when it was done
+    follow_up = models.BooleanField(default=False)
+    why = models.TextField(blank=True)
+    action = models.TextField(blank=True)
+    owner = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    due = models.DateField(null=True, blank=True)
+    done = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-happened", "-pk"]
+
+    @property
+    def code(self):
+        return f"INC-{self.pk:04d}"
+
+    @property
+    def is_open(self):
+        return self.status == self.OPEN
+
+    @property
+    def visitor_names(self):
+        return [n for n in self.visitors.splitlines() if n.strip()]
+
+    def __str__(self):
+        return self.code
+
+
+class IncidentItem(models.Model):
+    """First-aid items used for an incident. `quantity` is what was really used; `taken` what left the stock, which
+    is less when the stock said there were fewer. A line removed as wrong put `taken` back and is kept."""
+    incident = models.ForeignKey(Incident, on_delete=models.CASCADE, related_name="items")
+    item = models.ForeignKey(Item, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    name = models.CharField(max_length=80)  # kept when the item is deleted
+    unit = models.CharField(max_length=20, blank=True)
+    quantity = models.PositiveIntegerField()
+    taken = models.PositiveIntegerField()
+    by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    created = models.DateTimeField(default=timezone.now)
+    removed = models.DateTimeField(null=True, blank=True)
+    removed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["created", "pk"]
+
+
+class IncidentNote(models.Model):
+    """A later fact about an incident: dated, never edited or deleted."""
+    incident = models.ForeignKey(Incident, on_delete=models.CASCADE, related_name="notes")
+    author = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    created = models.DateTimeField(default=timezone.now)
+    text = models.TextField()
+
+    class Meta:
+        ordering = ["created", "pk"]
+
+
 def lit(s):
     """Text typed by someone (a task title), made safe to put in an Activity's text: braces stay braces."""
     return s.replace("{", "{{").replace("}", "}}")
@@ -464,11 +548,11 @@ class Activity(models.Model):
     Typed text inside it goes through `lit`."""
     COMMENT, UNLOCK, LOCK, CHANGE = "comment", "unlock", "lock", "change"
     TASK, BLOCKED, SELF_ADDED = "task", "blocked", "self_added"
-    LEAVE, STATIONERY = "leave", "stationery"
+    LEAVE, STATIONERY, SAFETY = "leave", "stationery", "safety"
     KINDS = [(COMMENT, "Comment"), (UNLOCK, "Unlock"), (LOCK, "Lock again"), (CHANGE, "Change on an unlocked day"),
              (TASK, "Task change"), (BLOCKED, "Task blocked"), (SELF_ADDED, "Self-added task"),
-             (LEAVE, "Leave"), (STATIONERY, "Stationery")]
-    NAMED = (LEAVE, STATIONERY)  # an Update only for the people in `notify`
+             (LEAVE, "Leave"), (STATIONERY, "Stationery"), (SAFETY, "Safety")]
+    NAMED = (LEAVE, STATIONERY, SAFETY)  # an Update only for the people in `notify`
     ADMIN_UPDATES = (COMMENT, UNLOCK, BLOCKED, SELF_ADDED)  # what admins get as Updates from others
     kind = models.CharField(max_length=12, choices=KINDS)
     actor = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
@@ -479,6 +563,7 @@ class Activity(models.Model):
     leave = models.ForeignKey(LeaveRequest, null=True, blank=True, on_delete=models.SET_NULL)
     item_request = models.ForeignKey(ItemRequest, null=True, blank=True, on_delete=models.SET_NULL)
     item = models.ForeignKey(Item, null=True, blank=True, on_delete=models.SET_NULL)  # an item that became low
+    incident = models.ForeignKey(Incident, null=True, blank=True, on_delete=models.SET_NULL)  # kept once deleted
     day = models.DateField(null=True, blank=True)
     created = models.DateTimeField(default=timezone.now)
     read_by = models.ManyToManyField(User, blank=True, related_name="+")

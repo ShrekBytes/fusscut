@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load portal %}
+{% block title %}Incidents · {{ brand }}{% endblock %}
+{% block main %}<div class="wrap snpage">
+<header class="vh rc-vh"><h1>Safety</h1>{% if keeps %}<a class="btn ghost" href="/export/incidents.xlsx">{% ic 'save' 18 %}Export</a>{% endif %}</header>
+{% include "partials/page_tabs.html" with name="Safety" %}
+{% if keeps %}<form class="tbar" method="get" action="/safety/incidents/" hx-get="/safety/incidents/" hx-trigger="change" hx-target="#main" hx-select="#main" hx-swap="outerHTML" hx-push-url="true" role="search">
+<select name="kind" aria-label="Kind"><option value="">All kinds</option>{% for k, label in kinds %}<option value="{{ k }}"{% if q.kind == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<select name="month" aria-label="Month"><option value="">Any month</option>{% for k, label in months %}<option value="{{ k }}"{% if q.month == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<select name="status" aria-label="Status"><option value="">Open and closed</option><option value="open"{% if q.status == "open" %} selected{% endif %}>Open</option><option value="closed"{% if q.status == "closed" %} selected{% endif %}>Closed</option></select>
+<noscript><button class="btn ghost sm">Show</button></noscript></form>{% endif %}
+{% if rows %}<div class="snh ir" aria-hidden="true"><span>Incident</span><span>Kind</span><span>Who was involved</span><span>Happened</span><span>Status</span></div>
+{% if late %}<p class="igrp">Follow-up overdue</p><ul class="snrows">{% for i in late %}{% include "partials/incident_row.html" %}{% endfor %}</ul>
+<p class="igrp">All incidents</p>{% endif %}
+<ul class="snrows">{% for i in rest %}{% include "partials/incident_row.html" %}{% endfor %}</ul>
+{% elif keeps and q.kind or keeps and q.month or keeps and q.status %}<p class="calm">No incident matches.</p>
+{% elif keeps %}<p class="calm">No incidents yet.</p>
+{% else %}<p class="calm">Nothing here. Incidents you report, or that name you, show here.</p>{% endif %}
+</div>{% endblock %}

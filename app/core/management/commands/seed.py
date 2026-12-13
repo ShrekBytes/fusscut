@@ -7,8 +7,8 @@ from datetime import datetime, time, timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from core import rules, stationery
-from core.models import (Activity, Allowance, Attendance, DayNote, Entry, EntryComment, Holiday, Item, ItemDone, ItemRequest, LeaveDay,
+from core import incidents, rules, stationery
+from core.models import (Activity, Allowance, Attendance, DayNote, Entry, EntryComment, Holiday, Incident, IncidentNote, Item, ItemDone, ItemRequest, LeaveDay,
                          LeaveRequest, StockChange, Task, TaskComment, User, Workspace)
 
 PASSWORD = "fusscut"
@@ -24,7 +24,7 @@ class Command(BaseCommand):
     help = "Reset the database to sample data (development only)."
 
     def handle(self, *args, **opts):
-        for M in (Activity, ItemDone, StockChange, ItemRequest, Item, LeaveRequest, Allowance, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday,
+        for M in (Activity, Incident, ItemDone, StockChange, ItemRequest, Item, LeaveRequest, Allowance, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday,
                   Workspace, User):
             M.objects.all().delete()
         Workspace.objects.create(pk=1, **SAMPLE_OFFICE)
@@ -281,6 +281,37 @@ class Command(BaseCommand):
         want(farhan, "Ballpoint pen", 2, today, "waiting", note="For the site visit")
         want(nadia, "A4 paper", 4, today, "waiting")
         for a in Activity.objects.filter(kind=Activity.STATIONERY, created__lt=at(y, 0)):
+            a.read_by.set(User.objects.all())
+
+        # incidents (Safety): Nadia is the first aider; one open with a follow-up overdue, one open, one closed
+        Workspace.objects.filter(pk=1).update(first_aider=nadia)
+
+        def incident(who, d, t, data, items=(), **after):
+            i = incidents.report(who, {"day": d.isoformat(), "time": t, "items": items, **data})
+            moment = at(d, hm(t) + 20)
+            Incident.objects.filter(pk=i.pk).update(created=moment, **after)
+            StockChange.objects.filter(incident=i).update(created=moment)
+            i.items.update(created=moment)
+            Activity.objects.filter(incident=i).update(created=moment)
+            return i
+
+        rail = incident(walid, back(4), "09:50", {"kind": "unsafe", "place": "Back stairs",
+                        "what": "The handrail on the back stairs came loose at the top bracket when a cleaner held it. Nobody fell.",
+                        "visitors": ["Cleaner, Rina"], "people": [walid.pk]},
+                        follow_up=True, why="Bracket screws worn loose", action="Building office to refix the rail",
+                        owner=tanvir, due=back(2))
+        IncidentNote.objects.create(incident=rail, author=tanvir, created=at(back(4), hm("11:20")),
+                                    text="Put a sign at the top of the stairs. The building office says it will come.")
+        incident(farhan, back(2), "14:15", {"kind": "injury", "place": "Kitchen", "people": [nadia.pk],
+                 "what": "A mug broke in the sink while Nadia was washing it and cut the side of her finger."},
+                 items=[(items["Antiseptic wipes"].pk, 2), (items["Adhesive bandages"].pk, 1)],
+                 first_aid="Cleaned the cut with a wipe and put on a bandage.", hospital=False)
+        spill = incident(tanvir, back(9), "10:10", {"kind": "spill", "place": "Reception",
+                         "what": "The water dispenser leaked across the floor by the front door."})
+        incidents.close(nadia, spill)
+        Activity.objects.filter(incident=spill).update(created=at(back(9), hm("12:00")))
+        Incident.objects.filter(pk=spill.pk).update(closed=at(back(9), hm("12:00")))
+        for a in Activity.objects.filter(kind=Activity.SAFETY, created__lt=at(y, 0)):
             a.read_by.set(User.objects.all())
 
         self.stdout.write(f"Seeded. Sign in as farhan@ (employee), walid@ (super admin) or kamal@ (admin) company.example / {PASSWORD}")

@@ -169,6 +169,13 @@ def at(dt):
     return f"{d} {rules.fmt_t(lt.hour * 60 + lt.minute)}"
 
 
+@register.filter
+def clock(dt):
+    """The time of a moment in the office: '2:15 pm'."""
+    lt = rules.local(dt)
+    return rules.fmt_t(lt.hour * 60 + lt.minute)
+
+
 @register.simple_tag
 def form_vals(v, e=None):
     """Values for the entry form: what was typed if the last save failed, else the entry or sensible defaults."""

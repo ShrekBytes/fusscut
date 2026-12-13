@@ -1,0 +1,73 @@
+{% extends "base.html" %}{% load portal %}
+{% block title %}{{ i.code }} · {{ brand }}{% endblock %}
+{% block main %}<div class="wrap tpage ipage"><div class="cols">
+<header class="tp-head"><nav class="crumb"><a class="lnk" href="/safety/incidents/">{% ic 'l' 16 %}Incidents</a><span class="tid">{{ i.code }}</span></nav>
+<h1 class="tp-title">{{ i.get_kind_display }} · {{ i.place }}</h1>
+<p class="tp-cr">Reported {{ i.created|at }} by {{ i.reported_by.name }}</p>
+<p class="lockline">{% ic 'lock' 14 %}Only {{ i.reported_by.name }}, the people involved, the first aider and admins see this incident.</p></header>
+
+<article class="tp-main">
+{% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
+<section class="tp-sec" aria-labelledby="iw-h"><h2 class="sh" id="iw-h">What happened</h2><p class="itext">{{ i.what|linebreaksbr }}</p></section>
+
+<section class="tp-sec" aria-labelledby="ifa-h"><h2 class="sh" id="ifa-h">First aid given</h2>
+{% if edit == "first-aid" %}<form class="iform" method="post" action="/safety/incidents/{{ i.pk }}/first-aid/">{% csrf_token %}
+  <textarea name="first_aid" rows="3" maxlength="2000" aria-labelledby="ifa-h" placeholder="Cleaned the cut, put on a bandage" autofocus>{% firstof typed.first_aid i.first_aid %}</textarea>
+  {% with f=facts %}{% include "partials/incident_facts.html" %}{% endwith %}
+  <div class="ibtns"><a class="btn ghost sm" href="/safety/incidents/{{ i.pk }}/">Cancel</a><button class="btn sm">Save</button></div></form>
+{% else %}<div class="tp-ed">{% if i.first_aid %}<p class="itext">{{ i.first_aid|linebreaksbr }}</p>{% else %}<p class="itext none">Not recorded.</p>{% endif %}{% if keeps %}<a class="ib" href="?edit=first-aid" aria-label="Edit first aid, hospital and authority" title="Edit">{% ic 'pen' 16 %}</a>{% endif %}</div>{% endif %}</section>
+
+<section class="tp-sec" aria-labelledby="iu-h"><h2 class="sh" id="iu-h">Items used<span>{{ lines|length }}</span></h2>
+{% if lines or removed %}<div class="snh iu{% if keeps %} k{% endif %}" aria-hidden="true"><span>Item</span><span>How many</span><span>Recorded</span>{% if keeps %}<span></span>{% endif %}</div>
+<ul class="snrows">{% for l in lines %}<li class="snr iu{% if keeps %} k{% endif %}"><span class="snit">{% if l.item %}{% ip l.item 's' %}{% endif %}<span><b>{{ l.name }}</b>{% if keeps and l.taken < l.quantity %}<small>{{ l.taken }} came out of stock: count it</small>{% endif %}</span></span><span>{{ l.said }}</span><span class="snd">{{ l.created|shortday }} · {{ l.by.name }}</span>{% if keeps %}<form method="post" action="/safety/incidents/{{ i.pk }}/items/{{ l.pk }}/put-back/" data-confirm="Put back {{ l.said }} of {{ l.name }}? It comes off this incident and goes back in stock." data-ok="Put back">{% csrf_token %}<button class="lnk">Put back</button></form>{% endif %}</li>{% endfor %}
+{% for l in removed %}<li class="snr iu gone{% if keeps %} k{% endif %}"><span class="snit">{% if l.item %}{% ip l.item 's' %}{% endif %}<span><b>{{ l.name }}</b><small>Put back {{ l.removed|shortday }} by {{ l.removed_by.name }}</small></span></span><span>{{ l.said }}</span><span class="snd">{{ l.created|shortday }} · {{ l.by.name }}</span>{% if keeps %}<span></span>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="calm">No first-aid items were used.</p>{% endif %}
+{% if keeps and box %}<form class="iaddi" method="post" action="/safety/incidents/{{ i.pk }}/items/">{% csrf_token %}<select name="item" aria-label="Item" required><option value="" selected disabled hidden>Add an item</option>{% for b in box %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}</select><input name="n" value="1" inputmode="numeric" aria-label="How many"><button class="btn ghost sm">Add</button></form>{% endif %}
+</section>
+
+<section class="tp-sec" aria-labelledby="in-h"><h2 class="sh" id="in-h">Notes<span>{{ notes|length }}</span></h2>
+<div class="thread">{% for n in notes %}<div class="note">{% av n.author 's' %}<div><b>{{ n.author.name }}</b><time>{{ n.created|at }}</time><p>{{ n.text|linebreaksbr }}</p></div></div>{% empty %}<p class="hint">No notes yet.</p>{% endfor %}</div>
+{% if may_note %}<form class="reply nf" method="post" action="/safety/incidents/{{ i.pk }}/notes/">{% csrf_token %}<textarea name="text" rows="2" maxlength="2000" required placeholder="Add a note: what happened since" aria-label="Add a note"></textarea><div><button class="btn sm">Add note</button></div></form>
+{% else %}<p class="hint">Notes are added by the first aider, admins and the people involved.</p>{% endif %}</section>
+</article>
+
+<aside class="rail"><section class="card tp-side" aria-label="Incident details">
+<h3>Status</h3>
+<p class="istat">{% if i.is_open %}<span class="pill st-review">Open</span>{% else %}<span class="pill notin">Closed</span><small>{{ i.closed|shortday }} by {{ i.closed_by.name }}</small>{% endif %}</p>
+<div class="props">
+<div class="prop"><span class="pf-l">Happened</span><span class="pf-v vcol">{{ i.happened|shortday }}<small class="due">{{ i.happened|clock }}</small></span></div>
+<div class="prop"><span class="pf-l">Where</span><span class="pf-v">{{ i.place }}</span></div>
+<div class="prop itop"><span class="pf-l">Involved</span><span class="pf-v ippl">{% for p in people_in %}<span class="who">{% av p 'xs' %}{{ p.name }}</span>{% endfor %}{% for v in i.visitor_names %}<span class="who"><span class="av all xs" aria-hidden="true">{% ic 'users' 13 %}</span>{{ v }}<small>visitor</small></span>{% endfor %}{% if not people_in and not i.visitor_names %}<span class="none">No one</span>{% endif %}</span></div>
+<div class="prop"><span class="pf-l">Hospital</span><span class="pf-v">{% if i.hospital is None %}<span class="none">Not said</span>{% elif i.hospital %}Yes{% else %}No{% endif %}</span></div>
+<div class="prop"><span class="pf-l">Authority</span><span class="pf-v">{{ i.get_told_display }}</span></div>
+</div>
+{% if may_close %}<form method="post" action="/safety/incidents/{{ i.pk }}/close/" data-confirm="Close {{ i.code }}? {{ i.reported_by.name }}{% if people_in %} and the people involved{% endif %} are told." data-ok="Close">{% csrf_token %}<button class="btn ghost iclose"{% if i.follow_up and not i.done %} disabled{% endif %}>Close incident</button></form>
+<p class="hint">{% if i.follow_up and not i.done %}Closes once the follow-up is done.{% elif i.follow_up %}The follow-up is done.{% else %}No follow-up.{% endif %} Closing tells {{ i.reported_by.name }}{% if people_in %} and the people involved{% endif %}.</p>
+{% elif i.is_open and keeps %}<p class="hint">An admin closes it once the follow-up is done.</p>{% endif %}
+</section>
+
+{% if i.follow_up or user.is_admin and i.is_open %}<section class="card ifu" aria-labelledby="ifu-h"><h3 id="ifu-h">Follow-up{% if late %}<span class="due late">Overdue</span>{% endif %}</h3>
+{% if edit == "follow-up" %}<form class="iform" method="post" action="/safety/incidents/{{ i.pk }}/follow-up/">{% csrf_token %}<input type="hidden" name="follow_up" value="1">
+  <div class="lvf-f"><label for="ifu-why">Why it happened<span class="opt">optional</span></label><textarea id="ifu-why" name="why" rows="2" maxlength="2000">{% firstof typed.why i.why %}</textarea></div>
+  <div class="lvf-f"><label for="ifu-what">What will be done</label><textarea id="ifu-what" name="action" rows="2" maxlength="2000" required autofocus>{% firstof typed.action i.action %}</textarea></div>
+  <div class="lvf-f"><label for="ifu-who">Who does it<span class="opt">optional</span></label><select id="ifu-who" name="owner"><option value="">Nobody named</option>{% for p in owners %}<option value="{{ p.pk }}" data-name="{{ p.name }}" data-sub="{{ p.designation }}"{% if p.pk == i.owner_id %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% for p in owners %}<template data-face="{{ p.pk }}">{% av p 's' %}</template>{% endfor %}</div>
+  <div class="lvf-f"><label for="ifu-by">By when</label><input type="date" id="ifu-by" name="due" value="{% firstof typed.due i.due|date:'Y-m-d' %}" {% datepicker %} required></div>
+  <div class="lvf-f"><label for="ifu-done">Done on<span class="opt">once done</span></label><input type="date" id="ifu-done" name="done" value="{% firstof typed.done i.done|date:'Y-m-d' %}" {% datepicker %}></div>
+  <div class="ibtns"><a class="btn ghost sm" href="/safety/incidents/{{ i.pk }}/">Cancel</a><button class="btn sm">Save</button></div></form>
+  {% if i.follow_up %}<form method="post" action="/safety/incidents/{{ i.pk }}/follow-up/" data-confirm="Remove the follow-up? Why, what, who and the dates are cleared." data-ok="Remove">{% csrf_token %}<button class="lnk inone">No follow-up needed</button></form>{% endif %}
+{% elif i.follow_up %}<div class="props">
+<div class="prop"><span class="pf-l">Why</span><span class="pf-v">{% if i.why %}{{ i.why|linebreaksbr }}{% else %}<span class="none">Not said</span>{% endif %}</span></div>
+<div class="prop"><span class="pf-l">What</span><span class="pf-v">{{ i.action|linebreaksbr }}</span></div>
+<div class="prop"><span class="pf-l">Who</span><span class="pf-v">{% if i.owner %}<span class="who">{% av i.owner 'xs' %}{{ i.owner.name }}</span>{% else %}<span class="none">Nobody named</span>{% endif %}</span></div>
+<div class="prop"><span class="pf-l">By</span><span class="pf-v vcol">{{ i.due|longday }}{% if late %}<span class="due late">Overdue</span>{% endif %}</span></div>
+<div class="prop"><span class="pf-l">Done</span><span class="pf-v">{% if i.done %}{{ i.done|longday }}{% else %}<span class="none">Not yet</span>{% endif %}</span></div>
+</div>{% if user.is_admin and i.is_open %}<a class="btn ghost sm" href="?edit=follow-up">Edit</a>{% endif %}
+{% else %}<p class="calm">None yet.</p><a class="btn ghost sm" href="?edit=follow-up">Add a follow-up</a>{% endif %}
+</section>{% endif %}
+
+{% if user.is_super_admin %}{% if edit == "delete" %}<section class="card idel" aria-labelledby="idel-h"><h3 id="idel-h">Delete {{ i.code }}?</h3>
+<p class="hint">Only for an incident made by mistake. Activity keeps who deleted it, and {{ i.code }} is never used again.</p>
+<form method="post" action="/safety/incidents/{{ i.pk }}/delete/">{% csrf_token %}{% if lines %}<button class="btn red sm" name="items" value="back">Delete and put the items back</button><button class="btn ghost sm" name="items" value="keep">Delete, the items stay used</button>{% else %}<button class="btn red sm" name="items" value="keep">Delete</button>{% endif %}<a class="btn ghost sm" href="/safety/incidents/{{ i.pk }}/">Cancel</a></form></section>
+{% else %}<a class="btn ghost danger sm" href="?edit=delete">{% ic 'bin' 16 %}Delete</a>{% endif %}{% endif %}
+</aside>
+</div></div>{% endblock %}
