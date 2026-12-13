@@ -1668,6 +1668,25 @@ a.snr:hover{background:var(--hover-tint)}
 .snr-dec{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 84px 74px 100px 176px}
 .snr-give{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 84px 84px 204px}
 .snr-had{grid-template-columns:minmax(0,1fr) 100px 150px}
+/* Safety's First-aid box: the same rows; staff add Low at and the Low pill */
+.fa-e{grid-template-columns:minmax(0,1fr) 140px 150px}
+.fa-s{grid-template-columns:minmax(0,1fr) 110px 84px 130px 72px}
+.fahead{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-md)}
+.fahead .snf{margin:0 0 var(--s-sm)}
+.snr .fadate{font-size:var(--t-body-s)}
+.snr .fadate:not(.soon,.late,.none){color:var(--ink)}
+.fabox .snlist li{justify-content:space-between}
+.fakeep{display:grid;flex:1;line-height:1.3}
+.fakeep small{color:var(--muted-ink);font-size:var(--t-label)}
+.fak{color:var(--muted-ink)}
+.fabox .due{font-size:inherit}
+.fadone{width:100%;margin-top:var(--s-md)}
+@media(max-width:760px){
+  .snh:is(.fa-e,.fa-s){display:none}
+  .fa-e{grid-template-columns:minmax(0,1fr) auto auto}
+  .fa-s{grid-template-columns:minmax(0,1fr) auto auto auto}
+  .fa-s>:nth-child(3){display:none}  /* Low at: the Low pill says enough on a phone */
+}
 .snc{grid-template-columns:52px 54px minmax(0,1fr) 44px;gap:var(--s-md);padding-inline:0}
 .snc>:last-child{text-align:right}
 .snit,.snwho{display:flex;align-items:center;gap:var(--s-md)}

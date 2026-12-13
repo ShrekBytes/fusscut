@@ -352,13 +352,15 @@ class Item(models.Model):
     already left it, even before it is handed over. It always equals the sum of the item's StockChanges."""
     ICONS = [("box", "Box"), ("pen", "Pen"), ("notebook", "Notebook"), ("paper", "Paper"), ("envelope", "Envelope"),
              ("folder", "Folder"), ("sticky", "Sticky notes"), ("clip", "Paper clip"), ("scissors", "Scissors"),
-             ("tissue", "Tissue box"), ("calculator", "Calculator")]  # drawn in core/icons.py, shown without a picture
+             ("tissue", "Tissue box"), ("calculator", "Calculator"), ("firstaid", "First aid")]  # drawn in core/icons.py, shown without a picture
     DUE = [("expires", "Expires"), ("check", "Check"), ("refill", "Refill"), ("service", "Service")]
     name = models.CharField(max_length=80)
     unit = models.CharField(max_length=20, blank=True)  # "box", "ream"; "" counts single things
     stock = models.PositiveIntegerField(default=0)
     low_at = models.PositiveIntegerField(null=True, blank=True)
     requestable = models.BooleanField(default=True)
+    first_aid = models.BooleanField(default=False)  # never requestable; everyone sees it in Safety
+    box = models.BooleanField(default=False)  # the first-aid box itself, beside its items in Safety; at most one
     retired = models.BooleanField(default=False)
     icon = models.CharField(max_length=12, choices=ICONS, default="box")
     picture_v = models.CharField(max_length=12, blank=True)  # a hash of the picture, "" without one: its address

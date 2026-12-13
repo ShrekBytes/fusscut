@@ -159,6 +159,7 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   admins can view balances but not change them.
 - Stationery: the storekeeper (any active person) and the stationery approver (an admin), never the same person
   (see Stationery).
+- Safety: the first aider (any active person; may also be the storekeeper) (see Safety).
 - Office logo (optional): JPG, PNG or WebP up to 5 MB, re-encoded by the server as a small PNG that keeps its
   shape and transparency. It replaces the square beside the office name and on the sign-in page, and is the
   browser tab icon. It is the one upload anyone can load without signing in.
@@ -241,7 +242,8 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 ### Stationery
 - The office's items and how many are left. Each item has a name, an optional picture (without one, a
   built-in icon the storekeeper picks), an optional unit such as box or ream, a stock in whole numbers, an optional "low at" number and a
-  "Can be requested" switch. Items that can't be requested (say, calculators) are only counted.
+  "Can be requested" switch. Items that can't be requested (say, calculators) are only counted. A "First aid"
+  switch marks a first-aid item: it can't be requested, and everyone sees it in Safety (see Safety).
 - The storekeeper, one active person the super admin picks (an employee may be), is the only one who adds and
   edits items and changes stock. All admins read stock and what everyone has taken. Other employees see only
   requestable items, their own requests and what they have taken: no stock numbers, no "out of stock", nobody
@@ -269,7 +271,8 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - Statuses: waiting for approval, approved, handed over, rejected, withdrawn, cancelled.
 - Items are retired, and can be brought back. An item with waiting or approved requests can't be retired or made
   non-requestable until they are finished. The storekeeper can delete a retired item for good, with its stock
-  changes, requests, usage and activity; this can't be undone.
+  changes, requests, usage and activity; this can't be undone. An incident that used a deleted item keeps its
+  name and how many, as plain text.
 - Both roles are needed for new requests; while either is empty or its holder is deactivated, requests are off
   and the page says so. The storekeeper can still manage stock. Open work moves to whoever holds the role now.
 - Updates: the approver when a request arrives; the person when theirs is approved, rejected or cancelled by the
@@ -286,3 +289,54 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   month or year before; one not over yet says "so far", and there is no graph when nothing was used before. A
   person opens on the same month or year, an item in Stock.
 - Not included: prices, suppliers, purchase orders, limits per person, lending and returns.
+
+### Safety
+The first-aid box and a record of incidents (injuries, near misses, hazards), so an office can show that its box
+is kept and that incidents are recorded and followed up. Nothing about one office's place, laws, forms or people
+is in the code.
+
+- First-aid box: first-aid items are stationery items with the First aid switch on (see Stationery). The
+  storekeeper keeps them as any other item: stock, low at, a date (Expires, the date printed on the pack; Check,
+  for the box itself, say every 3 months), Done. Everyone sees each first-aid item, how many and its date,
+  because knowing what is in the box is about health, not privacy. Whether one is low or due, its low at, the
+  next check and the way into Stock are only for the storekeeper and admins, who keep it. Other items' stock
+  stays hidden as before. One first-aid item may be marked as the box itself: it sits beside the items, with who
+  keeps the box and when it was last checked.
+- The first aider, one active person the super admin picks (an employee may be), records incidents and first aid
+  and sees every incident. It gives no access outside Safety. Without one, or while they are deactivated,
+  reporting still works and admins get what the first aider would.
+- Anyone with a sign-in can report an incident, whether or not they log work, at any time after it happened.
+  Reporting never switches off. On a phone it takes under a minute: kind, when (default now), where, what
+  happened, who was involved, and items used. The first aider and admins get a longer form with first aid given,
+  went to hospital and reported to an authority. A person who was hurt need not enter anything: the first aider
+  or an admin reports it for them.
+- Kinds: Injury or ill health, Near miss, Unsafe condition, Spill or leak, Fire or emergency, Other.
+- Fields: number (INC-0001 onward, never reused), happened (date and time), place (free text; places used
+  before are suggested, no default), kind, people involved (people with a sign-in and/or names in words, for
+  visitors and contractors), reported by (automatic), what happened, first aid given, items used, went to
+  hospital (yes/no), reported to an authority (yes, no, not decided yet), follow-up, status (open or closed).
+- Who sees an incident: whoever reported it, the people involved, the first aider and admins; nobody else, not
+  even by its address (server-enforced, tested). Others see only incidents they reported or are involved in.
+- Items used: whoever reports lists the first-aid items and how many, by name only (no stock numbers). Saving
+  lowers the stock with a Used stock change that names the incident. It is never refused because stock looks too
+  low: the incident keeps the real number, stock goes down to 0 at most, and the item tells the storekeeper to
+  count it. The first aider or an admin can add items later, or remove a wrong line, which puts the stock back
+  (Put back); both changes are kept. The storekeeper gets the usual Update when an item becomes low.
+- The person who reported an incident never edits it. Later facts are incident notes, added by the first aider,
+  an admin or a person involved, dated and never edited or deleted.
+- Follow-up (admins only): whether one is needed, why it happened, what will be done, who does it, by when and
+  when it was done. Overdue once its date passes with no done date.
+- Closing: the first aider or an admin closes an incident that needs no follow-up; one with a follow-up is closed
+  by an admin once the follow-up is done.
+- Deleting: only the super admin, for an incident made by mistake. They are asked whether to put its items back
+  in stock. Activity keeps who deleted which number and when; the number is never reused.
+- Updates: the first aider and admins when an incident is reported; whoever reported it and the people involved
+  when it is closed. Nothing for overdue follow-ups.
+- Overview (admins): one line, "N open incidents, M follow-ups overdue", linked to Incidents.
+- Pages: one Safety link for everyone, with tabs: First-aid box, Report, and Incidents (all of them for the first
+  aider and admins, newest first, overdue follow-ups at the top, filters for kind, month and status; your own for
+  anyone else). An incident's page shows its fields, its notes and the stock changes it made.
+- Export to Excel (the first aider and admins), three sheets: Incidents (every field above, follow-up included),
+  By month (incidents by kind for each month of a year) and First-aid box (item, stock, low at, date, low, due,
+  last done and by whom).
+- Not included: medical records, sick leave (that is Leave), photos, messages to authorities, a date per pack.

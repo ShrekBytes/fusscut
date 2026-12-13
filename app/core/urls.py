@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from . import leave_views as lv, profile_views as pv, stationery_views as sv, task_views as tv, views, workspace_views as wv
+from . import leave_views as lv, profile_views as pv, safety_views as fv, stationery_views as sv, task_views as tv, views, workspace_views as wv
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -25,6 +25,7 @@ urlpatterns = [
     path("export/tasks.csv", tv.export_tasks),
     path("export/attendance.xlsx", views.export_attendance),
     path("export/stationery.xlsx", sv.export_usage),
+    path("export/first-aid.xlsx", fv.export),
     path("export/leave.xlsx", lv.export_team),
     path("export/work-log.xlsx", views.export_work_log),
     path("export/tasks.xlsx", tv.export_tasks_shown),
@@ -47,6 +48,7 @@ urlpatterns = [
     path("leave/team/", lv.team, name="leave_team"),
     path("leave/team/<int:pk>/", lv.person),
     path("leave/files/<int:pk>/", lv.file),
+    path("safety/", fv.first_aid, name="safety"),
     path("stationery/", sv.index, name="stationery"),
     path("stationery/mine/", sv.mine),
     path("stationery/items/<int:pk>/request/", sv.ask),

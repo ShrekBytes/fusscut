@@ -160,6 +160,11 @@ def due_items(viewer):
             .order_by("due", *Item._meta.ordering))
 
 
+def is_due(item):
+    """Due within DUE_SOON days, or late."""
+    return item.due is not None and item.due <= rules.today() + timedelta(days=DUE_SOON)
+
+
 def next_due(item):
     """When it is due again if it is done today, or None if it doesn't repeat."""
     if not item.due_every:
@@ -233,14 +238,17 @@ def save_item(actor, item, data, picture=None):
     if icon not in dict(Item.ICONS):
         raise ValidationError("Pick one of the icons.")
     due = _due(data)
-    requestable = bool(data.get("requestable"))
+    first_aid = bool(data.get("first_aid"))
+    box = first_aid and bool(data.get("box"))
+    requestable = bool(data.get("requestable")) and not first_aid
     first = _number(data.get("stock") or "0", "", least=0) if new else 0
     shot = _picture(picture) if picture else None
     if new:
         item = Item()
     elif item.requestable and not requestable and item.requests.filter(status__in=ItemRequest.OPEN).exists():
         raise ValidationError("It has open requests. Finish them before turning requests off.")
-    item.name, item.unit, item.low_at, item.icon, item.requestable = name, unit, low, icon, requestable
+    item.name, item.unit, item.low_at, item.icon = name, unit, low, icon
+    item.requestable, item.first_aid, item.box = requestable, first_aid, box
     item.due_kind, item.due, item.due_every = due
     if shot:
         item.picture_v = sha256(shot).hexdigest()[:12]
@@ -252,7 +260,9 @@ def save_item(actor, item, data, picture=None):
             _move(actor, item, first, StockChange.FIRST)
     else:
         item.save(update_fields=["name", "unit", "low_at", "icon", "requestable", "picture_v", "due_kind", "due",
-                                 "due_every"])
+                                 "due_every", "first_aid", "box"])
+    if box:  # there is one box
+        Item.objects.filter(box=True).exclude(pk=item.pk).update(box=False)
     if shot:
         ItemPicture.objects.update_or_create(item=item, defaults={"data": shot})
     elif not item.picture_v:

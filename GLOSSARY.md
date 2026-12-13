@@ -9,7 +9,7 @@ Anyone with a sign-in, whatever their role.
 _Avoid_: User, account (in conversation; fine in code)
 
 **Employee**:
-A person without admin rights. Sees and changes only their own work, even if their designation is "manager". The one exception is the storekeeper, within stationery.
+A person without admin rights. Sees and changes only their own work, even if their designation is "manager". The exceptions are the storekeeper, within stationery, and the first aider, within incidents.
 _Avoid_: Member, team member, staff, normal user
 
 **Admin**:
@@ -43,7 +43,7 @@ _Avoid_: Day comment
 
 **Comment**:
 A message on an entry, a day or a task. Only its author can edit or delete it. Never locked.
-_Avoid_: Note (except Day note), remark, feedback
+_Avoid_: Note (except Day note and Incident note), remark, feedback
 
 **Lock**:
 The point after which a person can no longer change a day's entries and office time. Applies to everyone who logs work, admins included.
@@ -124,8 +124,12 @@ A kind of thing the office keeps and counts, such as pens, tissue boxes or calcu
 _Avoid_: Product, asset, article
 
 **Stock**:
-How many of an item the office has left to give or use. Never below zero. Only the storekeeper and admins see it.
+How many of an item the office has left to give or use. Never below zero. Only the storekeeper and admins see it, except a first-aid item's, which everyone sees.
 _Avoid_: Inventory, balance (that is leave)
+
+**First-aid item**:
+An item kept for first aid, such as bandages or burn cream. Never requestable. Everyone sees its stock and its date, because knowing what is in the box is about health, not privacy; whether it is low or due is for the storekeeper and admins. It is used through an incident.
+_Avoid_: Medicine, medical supply
 
 **Requestable**:
 An item people may ask for. Other items are only counted, and only the storekeeper and admins see them.
@@ -178,6 +182,36 @@ _Avoid_: Completed, renewed
 **Retired**:
 An item the office no longer keeps. It leaves the lists but stays in past records, and can be brought back. Only a retired item can be deleted, which removes its records too.
 _Avoid_: Deleted, archived, deactivated (that is people)
+
+## Incidents
+
+**Incident**:
+Something that hurt someone, or nearly did, or could: an injury or ill health, a near miss, an unsafe condition, a spill or leak, a fire or emergency, or other. Anyone may report one, whether or not they log work. Numbered from INC-0001, never reused. Seen by whoever reported it, the people involved, the first aider and admins. Never edited by the person who reported it; later facts are incident notes.
+_Avoid_: Incident report (the record is more than the report), incident entry, entry, accident
+
+**First aider**:
+The one person the super admin chooses to record incidents and the first aid given, and to see every incident. May be an employee; it gives no access outside incidents.
+_Avoid_: Medic, nurse, safety officer
+
+**Person involved**:
+Someone hurt or affected by an incident: a person with a sign-in, or a visitor or contractor named in words. Sees the incident.
+_Avoid_: Victim, patient
+
+**Incident note**:
+A dated fact added to an incident after it was reported, by the first aider, an admin or a person involved. Never edited or deleted.
+_Avoid_: Comment (those can be edited), update, addendum
+
+**Items used**:
+The first-aid items and how many were used for an incident. Recording them lowers stock, even long afterwards, and is never refused because the stock looks too low.
+_Avoid_: Issued, consumed
+
+**Follow-up**:
+What an admin decides must be done after an incident so it does not happen again: why it happened, what will be done, by whom, by when, and when it was done. Overdue once its date passes without a done date.
+_Avoid_: CAPA, corrective action (alone)
+
+**Closed**:
+An incident that needs nothing more. One with a follow-up closes only once the follow-up is done.
+_Avoid_: Resolved, finished
 
 ## Tasks
 

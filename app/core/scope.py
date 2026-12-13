@@ -606,13 +606,20 @@ def items(viewer):
 
 def requestable_items():
     """What anyone may ask for. Pages for employees show only their names, units and pictures, never `stock`."""
-    return Item.objects.filter(requestable=True, retired=False)
+    return Item.objects.filter(requestable=True, first_aid=False, retired=False)
+
+
+def first_aid_items():
+    """What is in the first-aid box, with its stock and date: anyone signed in sees it, as it is about health, not
+    privacy. Whether one is low or due is for those who read stock (see safety_views)."""
+    return Item.objects.filter(first_aid=True, retired=False)
 
 
 def item_picture(viewer, pk):
-    """An item's picture: those who read stock; others for what they may ask for or once asked for."""
+    """An item's picture: those who read stock; others for what they may ask for, once asked for, or first aid."""
     if not may_read_stock(viewer):
-        get_object_or_404(Item, Q(pk__in=requestable_items()) | Q(pk__in=own_item_requests(viewer).values("item")), pk=pk)
+        get_object_or_404(Item, Q(pk__in=requestable_items()) | Q(pk__in=own_item_requests(viewer).values("item"))
+                          | Q(pk__in=first_aid_items()), pk=pk)
     return bytes(get_object_or_404(ItemPicture, pk=pk).data)
 
 

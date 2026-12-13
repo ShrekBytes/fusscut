@@ -20,6 +20,7 @@ ICONS = {
  "r": "<path d=\"m9 5 7 7-7 7\"/>",
  "search": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-4-4\"/>",
  "shield": "<path d=\"M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z\"/><path d=\"m9 12 2 2 4-4\"/>",
+ "safety": '<rect x="3.5" y="6.5" width="17" height="13" rx="2.5"/><path d="M9 6.5V4.5h6v2M12 10v6M9 13h6"/>',
  "plus": "<path d=\"M12 5v14M5 12h14\"/>",
  "stationery": "<path d=\"M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z\"/><path d=\"m4 8.5 8 4.5 8-4.5M12 13v7\"/>",
  "leave": "<circle cx=\"12\" cy=\"12\" r=\"3.6\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4\"/>"
@@ -37,5 +38,6 @@ ITEM_ICONS = {
  "clip": '<path d="m19 11-7.5 7.5a4.5 4.5 0 0 1-6.400-6.400L13 4.200a3 3 0 0 1 4.300 4.300l-7.800 7.800a1.5 1.5 0 0 1-2.200-2.200l7-7"/>',
  "scissors": '<circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M8 15.5 16 4M16 15.5 8 4"/>',
  "tissue": '<path d="M9 11c0-4 1-6.5 3-6.5s1 2 3 2 1 2.5 0 4.5"/><rect x="3.5" y="11" width="17" height="8.5" rx="1.5"/>',
+ "firstaid": '<rect x="3.5" y="6.5" width="17" height="13" rx="2.5"/><path d="M9 6.5V4.5h6v2M12 10v6M9 13h6"/>',
  "calculator": '<rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',
 }

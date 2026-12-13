@@ -228,9 +228,20 @@ class Command(BaseCommand):
                 ("Tissue box", "box", 5, 2, "", "tissue"), ("Calculator", "", 2, "", "", "calculator")):
             items[name] = stationery.save_item(tanvir, None, {"name": name, "unit": unit, "stock": stock, "low_at": low,
                                                               "requestable": asked, "icon": icon})
-        for name, stock, kind, days, every in (("Fire extinguisher", 4, "refill", 12, 12), ("First aid box", 2, "expires", 200, "")):
+        items["Fire extinguisher"] = stationery.save_item(tanvir, None, {
+            "name": "Fire extinguisher", "stock": 4, "due_kind": "refill", "due": rules.today() + timedelta(days=12),
+            "due_every": 12})
+        # the first-aid box (Safety): its items, and the box itself checked every 3 months
+        for name, unit, stock, low, kind, days, every in (
+                ("First-aid box", "", 1, "", "check", 61, 3), ("Adhesive bandages", "strip", 34, 20, "expires", 820, ""),
+                ("Antiseptic wipes", "", 40, 15, "expires", 17, ""), ("Burn gel", "sachet", 2, 3, "expires", -11, ""),
+                ("Crepe bandage", "roll", 3, 2, "expires", 1270, ""), ("Disposable gloves", "pair", 18, 10, "", 0, ""),
+                ("Eye wash", "bottle", 1, 1, "expires", 40, ""), ("Gauze pads", "pad", 6, 10, "expires", 700, "")):
             items[name] = stationery.save_item(tanvir, None, {
-                "name": name, "stock": stock, "due_kind": kind, "due": rules.today() + timedelta(days=days), "due_every": every})
+                "name": name, "unit": unit, "stock": stock, "low_at": low, "icon": "firstaid", "first_aid": "1", "box": "1" if kind == "check" else "",
+                "due_kind": kind, "due": rules.today() + timedelta(days=days) if kind else "", "due_every": every})
+        ItemDone.objects.create(item=items["First-aid box"], by=tanvir, kind="check", created=at(back(20), hm("10:05")),
+                                due=rules.today() - timedelta(days=29))
         StockChange.objects.update(created=at(back(20), hm("09:40")))
 
         def want(who, name, n, d, upto, note="", reason=""):
