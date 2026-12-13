@@ -18,6 +18,7 @@ class Office:
     tz: ZoneInfo
     weekend: frozenset
     first: int  # the day weeks start on
+    extra: frozenset = frozenset()  # extra working days: dates the office works though they would be off
 
 
 OFFICE = ContextVar("office", default=None)
@@ -73,11 +74,18 @@ def week_letters():
 
 
 def is_weekend(d: date) -> bool:
-    return d.weekday() in office().weekend
+    """One of the office's weekend days, unless it is an extra working day."""
+    o = office()
+    return d.weekday() in o.weekend and d not in o.extra
+
 
 
 def short(d: date) -> str:
     return f"{d.day:02d} {MO[d.month - 1]}"  # days always two digits: 01 Dec
+
+
+def brief(d: date) -> str:
+    return f"{WS[d.weekday()]} {d.day} {MO[d.month - 1]}"  # Sat 19 Dec
 
 
 def long(d: date) -> str:

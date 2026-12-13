@@ -30,9 +30,15 @@ def weight(part):
     return ONE if part == LeaveDay.FULL else HALF
 
 
+def counted(day, part, hol):
+    """What a day of leave takes: nothing once it is off (a holiday added on it later), as the calendar is now."""
+    return ZERO if rules.is_off(day, hol) else weight(part)
+
+
 def cost(req):
-    """How many working days a request takes."""
-    return sum((weight(d.part) for d in req.days.all()), ZERO)
+    """How many working days a request takes, as the calendar is now."""
+    hol = scope.holidays()
+    return sum((counted(d.day, d.part, hol) for d in req.days.all()), ZERO)
 
 
 def fmt_days(n):
@@ -99,12 +105,13 @@ def balances(person, year):
     total = allowance(person, year)
     out = {k: Balance(k, total.get(k)) for k in KINDS}
     held = LeaveDay.objects.filter(request__user=person, request__status__in=LeaveRequest.HOLDS, day__year=year)
-    for d in held.values("part", "request__kind", "request__status"):
+    hol = scope.holidays()
+    for d in held.values("day", "part", "request__kind", "request__status"):
         b = out[d["request__kind"]]
         if d["request__status"] == LeaveRequest.APPROVED:
-            b.taken += weight(d["part"])
+            b.taken += counted(d["day"], d["part"], hol)
         else:
-            b.waiting += weight(d["part"])
+            b.waiting += counted(d["day"], d["part"], hol)
     return out
 
 
@@ -185,6 +192,20 @@ def held_days(person, first, last):
                                       day__range=(first, last)).select_related("request")):
         out.setdefault(d.day, []).append(d)
     return out
+
+
+def around(d):
+    """'Farhan Islam is on leave the day before.' for everyone with waiting or approved leave on `d` itself (a
+    holiday now worked) or on the working day just before or after it; "" if nobody. Their leave is never stretched
+    over a new extra working day on its own."""
+    hol = scope.holidays() - {d}
+    when = {d: "that day", rules.step(d, -1, hol): "the day before", rules.step(d, 1, hol): "the day after"}
+    near = {}
+    for ld in (LeaveDay.objects.filter(day__in=when, request__status__in=LeaveRequest.HOLDS, request__user__is_active=True)
+               .select_related("request__user").order_by("day")):
+        near.setdefault(ld.request.user.name, []).append(when[ld.day])
+    said = lambda w: "the days before and after" if w == ["the day before", "the day after"] else " and ".join(w)
+    return " ".join(f"{n} is on leave {said(w)}." for n, w in sorted(near.items()))
 
 
 def approvers_for(person):

@@ -80,6 +80,7 @@ class DayView:
         self.own = self.user == viewer
         self.base = f"/team-log/{self.user.pk}/" if self.team else "/my-day/"
         self.holidays = scope.holidays()
+        self.extra = scope.extra_labels().get(day)
         self.past_lock = scope.past_lock(self.user, day)
         self.unlock = scope.open_unlock(self.user, day) if self.past_lock else None
         self.locked = self.past_lock and not self.unlock
@@ -118,6 +119,11 @@ class DayView:
     @property
     def is_today(self):
         return self.day == self.today
+
+    @property
+    def soon(self):
+        """Extra working days and holidays coming in the next 7 days, on the viewer's own today."""
+        return scope.coming_days(self.today) if self.is_today and not self.team else []
 
     @property
     def dcls(self):

@@ -38,6 +38,7 @@ class Day:
         both = self.time_in is not None and self.time_out is not None and self.time_out > self.time_in
         self.office = self.time_out - self.time_in if both else None
         self.holiday = cal.names.get(d)
+        self.extra = cal.extra.get(d)  # 'Extra working day · ...' on a day off the office works
         self.is_today = d == cal.today
         self.href = None  # set by the month: My day or Team log
 
@@ -71,6 +72,7 @@ class Calendar:
         self.ws = Workspace.get()
         self.holidays = scope.holidays()
         self.names = scope.holiday_names()
+        self.extra = scope.extra_labels()
         self.today = rules.today()
 
 

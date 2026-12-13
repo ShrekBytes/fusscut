@@ -229,7 +229,10 @@ const dMonths = (d, k) => dDay(d.getFullYear(), d.getMonth() + k, Math.min(d.get
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fromIso = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); if (!m) return null; const d = dDay(+m[1], m[2] - 1, +m[3]); return iso(d) === s ? d : null };
 const dOffice = i => ({ today: fromIso(i.dataset.today), min: fromIso(i.dataset.min), first: +i.dataset.first,
-  weekend: i.dataset.weekend.split(',').filter(Boolean).map(Number), holidays: JSON.parse(i.dataset.holidays) });
+  weekend: i.dataset.weekend.split(',').filter(Boolean).map(Number), holidays: JSON.parse(i.dataset.holidays),
+  extra: (i.dataset.extra || '').split(',').filter(Boolean) });
+/* one of the office's weekend days, unless the office works it as an extra working day */
+const dWeekend = (d, o) => o.weekend.includes(d.getDay()) && !o.extra.includes(iso(d));
 const fmtDay = (d, o) => `${WSD[d.getDay()]} ${d.getDate()} ${MOS[d.getMonth()]}${d.getFullYear() !== o.today.getFullYear() ? ' ' + d.getFullYear() : ''}`;
 const dAway = (d, o) => { const k = Math.round((d - o.today) / 864e5); return k === 0 ? 'today' : k === 1 ? 'tomorrow' : k === -1 ? 'yesterday' : k > 0 ? `in ${k} days` : `${-k} days ago` };
 /* "today", "tomorrow" (the next working day), "fri", "16", "16 dec", "dec 16 2027", "16/12", ISO.
@@ -238,7 +241,7 @@ function parseDay(s, o) {
   s = s.trim().toLowerCase(); if (!s) return null;
   if (fromIso(s)) return fromIso(s);
   if (s === 'today') return o.today;
-  if (s === 'tomorrow') { let d = o.today; for (let k = 0; k < 60; k++) { d = dAdd(d, 1); if (!o.weekend.includes(d.getDay()) && !(iso(d) in o.holidays)) break } return d }
+  if (s === 'tomorrow') { let d = o.today; for (let k = 0; k < 60; k++) { d = dAdd(d, 1); if (!dWeekend(d, o) && !(iso(d) in o.holidays)) break } return d }
   const rest = s.replace(/\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*/g, '').replace(/(\d)(st|nd|rd|th)\b/g, '$1');
   const nums = rest.match(/\d+/g)?.map(Number) || [], words = rest.match(/[a-z]+/g) || [];
   const wd = WSD.findIndex(x => new RegExp(`\\b${x.toLowerCase()}`).test(s));
@@ -264,7 +267,7 @@ htmx.onLoad(el => el.querySelectorAll('input[type=date][data-dp]').forEach(dpUpg
 const dpValue = () => fromIso(DP.i.real.value);
 function dpStore(i, v) { if (i.real.value === v) return; i.real.value = v; i.real.dispatchEvent(new Event('change', { bubbles: true })) }
 function dpSay(d) { const o = DP.o, v = dpValue(), name = d && o.holidays[iso(d)];
-  const text = !d ? '' : v && iso(v) === iso(d) ? name || (o.weekend.includes(d.getDay()) ? 'Weekend' : dAway(d, o)) : `${name || fmtDay(d, o)}, ${dAway(d, o)}`;
+  const text = !d ? '' : v && iso(v) === iso(d) ? name || (dWeekend(d, o) ? 'Weekend' : o.extra.includes(iso(d)) ? 'Extra working day' : dAway(d, o)) : `${name || fmtDay(d, o)}, ${dAway(d, o)}`;
   const s = DP.p.querySelector('.dp-say'); s.textContent = text; s.title = text }
 function dpDraw() { const o = DP.o, p = DP.p, v = dpValue(), at = DP.at, y = at.getFullYear(), min = o.min;
   const grid = p.querySelector('.dp-grid'), title = p.querySelector('.dp-title');
@@ -282,7 +285,7 @@ function dpDraw() { const o = DP.o, p = DP.p, v = dpValue(), at = DP.at, y = at.
     for (let k = 0; k < (at.getDay() - o.first + 7) % 7; k++) grid.append(document.createElement('span'));
     for (let d = at; d.getMonth() === at.getMonth(); d = dAdd(d, 1)) {
       const key = iso(d), name = o.holidays[key];
-      const b = cell(d.getDate(), [o.weekend.includes(d.getDay()) || name ? 'dp-off' : '', name ? 'dp-hol' : '', key === iso(o.today) ? 'dp-today' : ''].join(' ').trim(), { day: key });
+      const b = cell(d.getDate(), [dWeekend(d, o) || name ? 'dp-off' : '', name ? 'dp-hol' : '', key === iso(o.today) ? 'dp-today' : ''].join(' ').trim(), { day: key });
       b.disabled = !!min && d < min; b.setAttribute('aria-pressed', !!v && key === iso(v)); b.setAttribute('aria-label', fmtDay(d, o) + (name ? ', ' + name : '')) }
   }
   dpSay(v) }

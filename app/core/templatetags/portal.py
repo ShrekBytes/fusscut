@@ -31,12 +31,12 @@ def logo_inline(version):
 @register.simple_tag
 def datepicker(from_today=False):
     """What app.js needs to turn a date field into the app's calendar: today and the weekend as the office
-    counts them, the day its weeks start on, and its holidays. Weekdays are JavaScript's: Sunday=0."""
+    counts them, the day its weeks start on, its holidays and its extra working days. Weekdays are JavaScript's: Sunday=0."""
     office, today = rules.office(), rules.today().isoformat()
     names = {d.isoformat(): name for d, name in scope.holiday_names().items()}
-    return format_html('data-dp data-today="{}" data-first="{}" data-weekend="{}" data-holidays="{}"{}',
+    return format_html('data-dp data-today="{}" data-first="{}" data-weekend="{}" data-holidays="{}" data-extra="{}"{}',
                        today, (office.first + 1) % 7, ",".join(str((d + 1) % 7) for d in sorted(office.weekend)),
-                       json.dumps(names, ensure_ascii=False),
+                       json.dumps(names, ensure_ascii=False), ",".join(sorted(d.isoformat() for d in office.extra)),
                        format_html(' data-min="{}"', today) if from_today else "")
 
 

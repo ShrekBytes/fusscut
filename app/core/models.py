@@ -221,6 +221,15 @@ class Holiday(models.Model):
     name = models.CharField(max_length=120)
 
 
+class ExtraDay(models.Model):
+    """An extra working day: a weekend day or holiday the whole office works, for once. On a holiday, the holiday
+    stays and is shown as worked; a day off given back for it is an ordinary holiday, not linked to it."""
+    day = models.DateField(unique=True)
+    note = models.CharField(max_length=120, blank=True)
+    added_by = models.ForeignKey("User", null=True, on_delete=models.SET_NULL, related_name="+")
+    added = models.DateTimeField(default=timezone.now)
+
+
 class Workspace(models.Model):
     """Single row of the office's settings, set by the super admin. Nothing about one office is in the code."""
     office_name = models.CharField(max_length=120, blank=True)  # shown in the sidebar and page titles
@@ -242,6 +251,8 @@ class Workspace(models.Model):
     # who keeps the stationery and who approves requests for it, never the same person; requests need both
     storekeeper = models.ForeignKey("User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     stationery_approver = models.ForeignKey("User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # one admin who may also set holidays and extra working days
+    calendar_admin = models.ForeignKey("User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     @classmethod
     def get(cls):
@@ -260,7 +271,8 @@ class Workspace(models.Model):
         from zoneinfo import ZoneInfo
 
         from .rules import Office
-        return Office(tz=ZoneInfo(self.time_zone), weekend=self.weekend_days, first=self.week_start)
+        return Office(tz=ZoneInfo(self.time_zone), weekend=self.weekend_days, first=self.week_start,
+                      extra=frozenset(ExtraDay.objects.values_list("day", flat=True)))
 
 
 LEAVE_KINDS = [("casual", "Casual"), ("annual", "Annual"), ("sick", "Sick"), ("other", "Other")]

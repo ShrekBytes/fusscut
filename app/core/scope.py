@@ -4,14 +4,14 @@ Every view gets its rows through these helpers, never through Model.objects dire
 someone may not see raises Http404, so another person's data is indistinguishable from data that
 does not exist.
 """
-from datetime import date
+from datetime import date, timedelta
 
 from django.db.models import Min, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from . import rules
-from .models import (Activity, Attendance, DayNote, Entry, EntryComment, Holiday, Item, ItemPicture, ItemRequest,
+from .models import (Activity, Attendance, DayNote, Entry, EntryComment, ExtraDay, Holiday, Item, ItemPicture, ItemRequest,
                      LeaveDay, LeaveFile, LeaveRequest, Logo, Photo, StockChange, Task, TaskComment, Unlock, User, Workspace)
 
 
@@ -185,15 +185,73 @@ def logo():
 
 
 def holidays():
-    return set(Holiday.objects.values_list("day", flat=True))
+    """The days off that are holidays. A holiday the office works (an extra working day on it) is not one."""
+    return set(Holiday.objects.exclude(day__in=ExtraDay.objects.values("day")).values_list("day", flat=True))
 
 
 def holiday_names():
-    return dict(Holiday.objects.values_list("day", "name"))
+    """{day: name} of the holidays that are days off."""
+    return dict(Holiday.objects.exclude(day__in=ExtraDay.objects.values("day")).values_list("day", "name"))
 
 
 def holiday_name(day):
+    if ExtraDay.objects.filter(day=day).exists():
+        return None
     return Holiday.objects.filter(day=day).values_list("name", flat=True).first()
+
+
+def worked_holidays():
+    """{day: name} of holidays the office works: each has an extra working day on it."""
+    return dict(Holiday.objects.filter(day__in=ExtraDay.objects.values("day")).values_list("day", "name"))
+
+
+def extra_days(first=None, last=None):
+    """Every extra working day (in [first, last] when given) in date order, each with `instead` (the holiday it is
+    in place of, or None), `needed` (it still falls on a day off: a changed weekend can leave it doing nothing) and
+    `label` ('Extra working day', with that holiday or else its note)."""
+    xs = ExtraDay.objects.select_related("added_by").order_by("day")
+    hs = Holiday.objects.all()
+    if first and last:
+        xs, hs = xs.filter(day__range=(first, last)), hs.filter(day__range=(first, last))
+    names, weekend = dict(hs.values_list("day", "name")), rules.office().weekend
+    out = list(xs)
+    for x in out:
+        x.instead = names.get(x.day)
+        x.needed = x.instead is not None or x.day.weekday() in weekend
+        x.label = "Extra working day" + (f" · in place of {x.instead}" if x.instead else f" · {x.note}" if x.note else "")
+    return out
+
+
+def extra_labels():
+    """{day: label} of the extra working days that do something now."""
+    return {x.day: x.label for x in extra_days() if x.needed}
+
+
+def coming_days(today, days=7):
+    """One line for each extra working day and holiday in the `days` days after `today`, so nobody is caught out:
+    'Sat 19 Dec: Extra working day · Annual function.'"""
+    first, last = today + timedelta(days=1), today + timedelta(days=days)
+    out = {x.day: x.label for x in extra_days(first, last) if x.needed}
+    for d, name in Holiday.objects.filter(day__range=(first, last)).values_list("day", "name"):
+        out.setdefault(d, f"Holiday · {name}")
+    return [f"{rules.brief(d)}: {out[d]}." for d in sorted(out)]
+
+
+def calendar_admin():
+    """The one admin who may also set holidays and extra working days, or None. Someone deactivated or no longer
+    an admin is none."""
+    p = Workspace.get().calendar_admin
+    return p if p and p.is_active and p.is_admin else None
+
+
+def may_set_calendar(viewer):
+    return viewer.is_authenticated and (viewer.is_super_admin or calendar_admin() == viewer)
+
+
+def require_calendar(viewer):
+    """Adding and removing holidays and extra working days: the super admin and the admin they chose."""
+    if not may_set_calendar(viewer):
+        raise Http404
 
 
 def days_with_entries(viewer, first, last):

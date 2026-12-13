@@ -37,6 +37,8 @@ class RollCall:
         self.holidays = scope.holidays()
         self.off = (scope.holiday_name(day) or "Holiday") if day in self.holidays else (
             "Weekend" if rules.is_weekend(day) else None)
+        self.extra = scope.extra_labels().get(day)
+        self.soon = scope.coming_days(self.today) if day == self.today else []
         self.f = f if f in self.filters else "in"
         self.cal_month = cal
         ws = Workspace.get()
@@ -132,7 +134,8 @@ class RollCall:
 
     @property
     def subtitle(self):
-        return rules.WD[self.day.weekday()] if self.is_today else ""  # the tile has the date
+        day = rules.WD[self.day.weekday()] if self.is_today else ""  # the tile has the date
+        return " · ".join(x for x in (day, self.extra) if x)
 
     @property
     def month_short(self):
