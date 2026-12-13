@@ -365,6 +365,10 @@ Soft but exact: gentle corners, faint outlines, exact alignment, quiet colour.
 - Approve and Reject, Handed over and Cancel are always visible: they are what those pages are for.
 - Short forms load into the one dialog from their own address, which is a page without script.
 
+### Safety
+- First-aid box: the Stationery rows under "In the box" with a count (Item, How many, Use by; an item that isn't an Expires one says what is due before its date), beside one side card, The box: who keeps it and when it was last checked. The box's own Check item is in the card, never a row. Tabs appear only once Safety has more than one.
+- Only the storekeeper and admins see what needs attention: a Low at column, the warm count and Low pill, the date warm when due soon and red when late, the Stock page's All · Low · Due filter beside the heading, the next check in the card (with Done for the storekeeper), and Export. Their rows open the item in Stock. Everyone else sees plain dates and no marks.
+
 ### Person pickers
 - Name with the designation under it: the person tabs on Team log and Attendance and New task's assignee menu.
 - People are always named in full; in many places a name starts with a title. Avatar initials pass over titles such as Md. or Dr.

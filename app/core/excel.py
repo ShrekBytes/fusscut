@@ -514,6 +514,25 @@ TAKEN = [("Person", 24, "text"), ("Leave type", 32, "text"), ("From", 13, "date"
          ("Approved by", 24, "text")]
 
 
+FIRST_AID = [("Item", 28, "text"), ("In stock", 10, "n"), ("Low at", 10, "n"), ("What is due", 13, "text"),
+             ("Date", 13, "date"), ("Low", 8, "text"), ("Due", 8, "text"), ("Last done", 13, "date"), ("Done by", 24, "text")]
+
+
+def first_aid_file(viewer):
+    """Safety's First-aid box: each first-aid item, its stock and date, whether it is low or due, and what was last
+    done to it. For those who read stock."""
+    scope.require_stock(viewer)
+    rows = []
+    for i in scope.first_aid_items().prefetch_related("done__by"):
+        last = next(iter(i.done.all()), None)
+        rows.append((_item(i), i.stock, i.low_at, i.get_due_kind_display() if i.due else "", i.due,
+                     "Yes" if i.low else "", "Yes" if stationery.is_due(i) else "",
+                     rules.local(last.created).date() if last else None, last.by.name if last else ""))
+    b = Book()
+    b.list("First-aid box", "First-aid box", FIRST_AID, rows, _as_of(b), landscape=False)
+    return b.response(f"first-aid-box-{rules.today().isoformat()}")
+
+
 def leave_file(viewer, year):
     """A year of everyone's leave. For admins, who may not all read why someone is away: no reasons and no files."""
     scope.require_admin(viewer)

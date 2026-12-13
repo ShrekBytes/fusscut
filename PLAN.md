@@ -297,9 +297,11 @@ is in the code.
 
 - First-aid box: first-aid items are stationery items with the First aid switch on (see Stationery). The
   storekeeper keeps them as any other item: stock, low at, a date (Expires, the date printed on the pack; Check,
-  for the box itself, say every 3 months), Done. Everyone sees each first-aid item, its stock, its date and
-  whether it is low or due, because knowing what is in the box is about health, not privacy. Other items' stock
-  stays hidden as before.
+  for the box itself, say every 3 months), Done. Everyone sees each first-aid item, how many and its date,
+  because knowing what is in the box is about health, not privacy. Whether one is low or due, its low at, the
+  next check and the way into Stock are only for the storekeeper and admins, who keep it. Other items' stock
+  stays hidden as before. The box's own check sits beside the items, with who keeps the box and when it was last
+  checked.
 - The first aider, one active person the super admin picks (an employee may be), records incidents and first aid
   and sees every incident. It gives no access outside Safety. Without one, or while they are deactivated,
   reporting still works and admins get what the first aider would.

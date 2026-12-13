@@ -128,7 +128,7 @@ How many of an item the office has left to give or use. Never below zero. Only t
 _Avoid_: Inventory, balance (that is leave)
 
 **First-aid item**:
-An item kept for first aid, such as bandages or burn cream. Never requestable. Everyone sees its stock and its date, because knowing what is in the box is about health, not privacy. It is used through an incident.
+An item kept for first aid, such as bandages or burn cream. Never requestable. Everyone sees its stock and its date, because knowing what is in the box is about health, not privacy; whether it is low or due is for the storekeeper and admins. It is used through an incident.
 _Avoid_: Medicine, medical supply
 
 **Requestable**:
