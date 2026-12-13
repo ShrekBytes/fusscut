@@ -35,9 +35,9 @@ def counted(day, part, hol):
     return ZERO if rules.is_off(day, hol) else weight(part)
 
 
-def cost(req, hol=None):
+def cost(req):
     """How many working days a request takes, as the calendar is now."""
-    hol = scope.holidays() if hol is None else hol
+    hol = scope.holidays()
     return sum((counted(d.day, d.part, hol) for d in req.days.all()), ZERO)
 
 
@@ -192,6 +192,20 @@ def held_days(person, first, last):
                                       day__range=(first, last)).select_related("request")):
         out.setdefault(d.day, []).append(d)
     return out
+
+
+def around(d):
+    """'Farhan Islam is on leave the day before.' for everyone with waiting or approved leave on `d` itself (a
+    holiday now worked) or on the working day just before or after it; "" if nobody. Their leave is never stretched
+    over a new extra working day on its own."""
+    hol = scope.holidays() - {d}
+    when = {d: "that day", rules.step(d, -1, hol): "the day before", rules.step(d, 1, hol): "the day after"}
+    near = {}
+    for ld in (LeaveDay.objects.filter(day__in=when, request__status__in=LeaveRequest.HOLDS, request__user__is_active=True)
+               .select_related("request__user").order_by("day")):
+        near.setdefault(ld.request.user.name, []).append(when[ld.day])
+    said = lambda w: "the days before and after" if w == ["the day before", "the day after"] else " and ".join(w)
+    return " ".join(f"{n} is on leave {said(w)}." for n, w in sorted(near.items()))
 
 
 def approvers_for(person):

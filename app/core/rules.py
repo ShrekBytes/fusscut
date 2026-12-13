@@ -79,12 +79,13 @@ def is_weekend(d: date) -> bool:
     return d.weekday() in o.weekend and d not in o.extra
 
 
-def is_extra(d: date) -> bool:
-    return d in office().extra
-
 
 def short(d: date) -> str:
     return f"{d.day:02d} {MO[d.month - 1]}"  # days always two digits: 01 Dec
+
+
+def brief(d: date) -> str:
+    return f"{WS[d.weekday()]} {d.day} {MO[d.month - 1]}"  # Sat 19 Dec
 
 
 def long(d: date) -> str:

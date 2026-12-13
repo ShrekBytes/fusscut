@@ -205,27 +205,36 @@ def worked_holidays():
     return dict(Holiday.objects.filter(day__in=ExtraDay.objects.values("day")).values_list("day", "name"))
 
 
+def extra_days(first=None, last=None):
+    """Every extra working day (in [first, last] when given) in date order, each with `instead` (the holiday it is
+    in place of, or None), `needed` (it still falls on a day off: a changed weekend can leave it doing nothing) and
+    `label` ('Extra working day', with that holiday or else its note)."""
+    xs = ExtraDay.objects.select_related("added_by").order_by("day")
+    hs = Holiday.objects.all()
+    if first and last:
+        xs, hs = xs.filter(day__range=(first, last)), hs.filter(day__range=(first, last))
+    names, weekend = dict(hs.values_list("day", "name")), rules.office().weekend
+    out = list(xs)
+    for x in out:
+        x.instead = names.get(x.day)
+        x.needed = x.instead is not None or x.day.weekday() in weekend
+        x.label = "Extra working day" + (f" · in place of {x.instead}" if x.instead else f" · {x.note}" if x.note else "")
+    return out
+
+
 def extra_labels():
-    """{day: 'Extra working day', with the holiday it is in place of or else its note} for every extra working day."""
-    instead = dict(Holiday.objects.filter(day__in=ExtraDay.objects.values("day")).values_list("day", "name"))
-    return {x.day: "Extra working day" + (f" · in place of {instead[x.day]}" if x.day in instead else
-                                          f" · {x.note}" if x.note else "")
-            for x in ExtraDay.objects.all()}
+    """{day: label} of the extra working days that do something now."""
+    return {x.day: x.label for x in extra_days() if x.needed}
 
 
 def coming_days(today, days=7):
-    """Sentences for the extra working days and holidays in the `days` days after `today`, so nobody is caught
-    out: 'Sat 19 Dec is an extra working day (Annual function).'"""
+    """One line for each extra working day and holiday in the `days` days after `today`, so nobody is caught out:
+    'Sat 19 Dec: Extra working day · Annual function.'"""
     first, last = today + timedelta(days=1), today + timedelta(days=days)
-    short = lambda d: f"{rules.WS[d.weekday()]} {d.day} {rules.MO[d.month - 1]}"
-    out = {}
-    worked = dict(Holiday.objects.filter(day__range=(first, last)).values_list("day", "name"))
-    for x in ExtraDay.objects.filter(day__range=(first, last)):
-        why = f" in place of {worked[x.day]}" if x.day in worked else f" ({x.note})" if x.note else ""
-        out[x.day] = f"{short(x.day)} is an extra working day{why}."
-    for d, name in worked.items():
-        out.setdefault(d, f"{short(d)} is a holiday ({name}).")
-    return [out[d] for d in sorted(out)]
+    out = {x.day: x.label for x in extra_days(first, last) if x.needed}
+    for d, name in Holiday.objects.filter(day__range=(first, last)).values_list("day", "name"):
+        out.setdefault(d, f"Holiday · {name}")
+    return [f"{rules.brief(d)}: {out[d]}." for d in sorted(out)]
 
 
 def calendar_admin():

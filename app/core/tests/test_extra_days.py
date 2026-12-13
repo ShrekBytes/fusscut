@@ -11,7 +11,7 @@ from django.http import Http404
 from django.test import TestCase
 
 from core import leave, rules, scope, workspace
-from core.models import Allowance, Attendance, ExtraDay, Holiday, User, Workspace
+from core.models import Activity, Allowance, Attendance, ExtraDay, Holiday, User, Workspace
 from core.tests.office import set_up_office
 
 PW = "pw123456"
@@ -95,14 +95,15 @@ class TheCalendar(Base):
     def test_a_changed_weekend_leaves_it_doing_nothing(self):
         workspace.add_extra_day(self.boss, SAT.isoformat(), "")
         Workspace.objects.filter(pk=1).update(weekend="4")  # Friday only
-        self.assertEqual([x.unneeded for x in workspace.extra_days(self.boss)], [True])
+        self.assertEqual([x.needed for x in workspace.extra_days(self.boss)], [False])
+        self.assertEqual(scope.extra_labels(), {})  # labelled nowhere, as it changes nothing
 
     def test_the_coming_week_is_told(self):
         workspace.add_extra_day(self.boss, SAT.isoformat(), "Annual function")
         Holiday.objects.create(day=date(2026, 12, 15), name="Off in place of Sat 19 Dec")
-        self.assertEqual(scope.coming_days(TODAY), ["Tue 15 Dec is a holiday (Off in place of Sat 19 Dec).",
-                                                    "Wed 16 Dec is a holiday (Victory Day).",
-                                                    "Sat 19 Dec is an extra working day (Annual function)."])
+        self.assertEqual(scope.coming_days(TODAY), ["Tue 15 Dec: Holiday · Off in place of Sat 19 Dec.",
+                                                    "Wed 16 Dec: Holiday · Victory Day.",
+                                                    "Sat 19 Dec: Extra working day · Annual function."])
         self.assertEqual(scope.coming_days(SAT), [])
 
 
@@ -119,6 +120,12 @@ class Leave(Base):
         _, around = workspace.add_extra_day(self.boss, SAT.isoformat(), "")
         self.assertEqual(around, "Farhan Ali is on leave the days before and after.")
         self.assertEqual(leave.balances(self.emp, 2026)["annual"].taken, 2)
+
+    def test_leave_on_a_holiday_the_office_will_now_work_is_named(self):
+        self.granted("2026-12-15")
+        workspace.add_holiday(self.boss, "2026-12-15", "Off")
+        _, around = workspace.add_extra_day(self.boss, "2026-12-15", "")
+        self.assertEqual(around, "Farhan Ali is on leave that day.")
 
     def test_the_request_page_says_which_day_is_now_a_holiday(self):
         r = self.granted("2026-12-14", "2026-12-15")
@@ -140,6 +147,11 @@ class WhoSetsIt(Base):
             workspace.add_extra_day(self.gm, "2026-12-26", "")
         with self.assertRaises(Http404):
             workspace.set_calendar_admin(self.md, self.gm.pk)
+
+    def test_choosing_them_is_recorded_and_tells_them(self):
+        workspace.set_calendar_admin(self.boss, self.md.pk)
+        a = Activity.objects.get(subject=self.md)
+        self.assertEqual((a.actor, list(a.notify.all())), (self.boss, [self.md]))
 
     def test_only_an_admin_can_be_chosen(self):
         with self.assertRaisesMessage(ValidationError, "Pick an active admin"):

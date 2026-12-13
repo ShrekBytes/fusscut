@@ -18,10 +18,10 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from PIL import Image
 
-from . import pictures, rules, scope
+from . import leave, pictures, rules, scope
 from .leave import days_word, fmt_days
 from .scope import require_admin, require_super_admin as require_super
-from .models import ALLOWED_KINDS, AVATARS, Activity, Allowance, ExtraDay, Holiday, LeaveDay, LeaveRequest, Logo, User, Workspace
+from .models import ALLOWED_KINDS, AVATARS, Activity, Allowance, ExtraDay, Holiday, Logo, User, Workspace
 
 
 def people(actor):
@@ -43,16 +43,9 @@ def holidays(actor):
 
 
 def extra_days(actor):
-    """Every extra working day, each with `instead` (the holiday it is in place of, if any) and `unneeded` (it no
-    longer falls on a day off, as the weekend days changed, so it does nothing)."""
+    """Every extra working day, with the holiday it is in place of and whether it still does anything."""
     scope.require_calendar(actor)
-    names = dict(Holiday.objects.values_list("day", "name"))
-    weekend = Workspace.get().weekend_days
-    out = list(ExtraDay.objects.select_related("added_by").order_by("day"))
-    for x in out:
-        x.instead = names.get(x.day)
-        x.unneeded = x.instead is None and x.day.weekday() not in weekend
-    return out
+    return scope.extra_days()
 
 
 def settings(actor):
@@ -420,7 +413,7 @@ def add_extra_day(actor, day, note):
     if d.weekday() not in Workspace.get().weekend_days and not Holiday.objects.filter(day=d).exists():
         raise ValidationError(f"{rules.long(d)} is already a working day.")
     x = ExtraDay.objects.create(day=d, note=(note or "").strip()[:120], added_by=actor)
-    return x, _leave_around(d)
+    return x, leave.around(d)
 
 
 def remove_extra_day(actor, pk):
@@ -429,22 +422,6 @@ def remove_extra_day(actor, pk):
     x = get_object_or_404(ExtraDay, pk=pk)
     x.delete()
     return x
-
-
-def _leave_around(d):
-    """'Farhan Islam is on leave the day before.' for people with waiting or approved leave on the working day just
-    before or after `d`."""
-    hol = scope.holidays()
-    before, after = rules.step(d, -1, hol), rules.step(d, 1, hol)
-    near = {}
-    for ld in (LeaveDay.objects.filter(day__in=(before, after), request__status__in=LeaveRequest.HOLDS,
-                                       request__user__is_active=True).select_related("request__user")):
-        near.setdefault(ld.request.user.name, set()).add("before" if ld.day == before else "after")
-    if not near:
-        return ""
-    said = {frozenset({"before"}): "the day before", frozenset({"after"}): "the day after",
-            frozenset({"before", "after"}): "the days before and after"}
-    return " ".join(f"{n} is on leave {said[frozenset(w)]}." for n, w in sorted(near.items()))
 
 
 def set_calendar_admin(actor, pk):
@@ -456,6 +433,11 @@ def set_calendar_admin(actor, pk):
         if p is None:
             raise ValidationError("Pick an active admin.")
     ws = Workspace.get()
+    if ws.calendar_admin_id == getattr(p, "pk", None):
+        return p
     ws.calendar_admin = p
     ws.save(update_fields=["calendar_admin"])
+    if p:
+        Activity.objects.create(actor=actor, subject=p, kind=Activity.LEAVE,
+                                text="let {who} set holidays and extra working days").notify.set([p])
     return p

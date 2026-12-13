@@ -169,14 +169,14 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   and it never counts toward the 1-3 working day lock, even if someone worked that day.
 
 ### Extra working days
-- The super admin, or the one admin they choose, keeps a list of extra working days in Workspace, below
-  Holidays: a date that would be off (a weekend day or a holiday) and an optional note, such as "Annual function".
-  Past and future dates are allowed. Every change records who made it and when.
+- The super admin, or the one admin they choose (recorded, and told), keeps a list of extra working days in
+  Workspace, beside Holidays: a date that would be off (a weekend day or a holiday) and an optional note, such as "Annual function".
+  Past and future dates are allowed. Each one records who added it and when (shown on its remove button).
 - The whole office works that day, and it behaves exactly like any working day: everyone who logs work is
   expected, late, not in yet and absent apply, it counts toward the 1-3 working day lock, leave on it costs a
   day, and Prev/Next stop on it. There is no choosing some people; anyone who comes in on a plain weekend can
   already record it.
-- A swap (work this off day, take another off) is two plain entries: an extra working day, and a holiday such as
+- Working one day off in place of another is two plain entries: an extra working day, and a holiday such as
   "Off in place of Sat 19 Dec". They are not linked; removing one leaves the other.
 - On a holiday, the holiday stays in Holidays marked "worked", and the day shows "Extra working day · in place of
   <holiday>" everywhere; the year's holidays on the Leave page show it struck through. Removing the extra working
@@ -185,13 +185,14 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   times stay and nobody turns absent.
 - If the weekend days change and an extra working day no longer falls on an off day, it has no effect and the list
   marks it "no longer needed".
-- Leave: a leave day counts only while it is a working day, judged against the calendar now, so a holiday (a swap's
-  or any other) added on approved leave gives that day back, and the request shows it as "now a holiday". A new
-  extra working day is never added to anyone's leave; the form adding it warns of people on leave right around it.
-- Telling people: calendars and week strips show it; on today, My day and Overview show one line for the coming 7
-  days naming every extra working day and holiday in them, "Sat 19 Dec is an extra working day (Annual function).
-  Wed 23 Dec is a holiday (Off in place of Sat 19 Dec)." No other notification. The day's own header, Attendance's
-  month and exports say "Extra working day", with the holiday it is in place of or its note.
+- Leave: a leave day counts only while it is a working day, judged against the calendar now, so a holiday (one
+  given back for an extra working day, or any other) added on approved leave gives that day back, and the request
+  shows it as "now a holiday". A new extra working day is never added to anyone's leave; the message confirming it
+  names anyone on leave that day or on the working day before or after.
+- Telling people: calendars and week strips treat it as a working day; on today, My day and Overview show one line
+  for the coming 7 days naming every extra working day and holiday in them, "Sat 19 Dec: Extra working day · Annual
+  function. Wed 23 Dec: Holiday · Off in place of Sat 19 Dec." No other notification. The day's own header,
+  Attendance's month and exports say "Extra working day", with the holiday it is in place of or its note.
 
 ### Leave
 - Anyone who logs work can make a leave request: a leave type (casual, annual, sick or other), one or more

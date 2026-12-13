@@ -441,8 +441,8 @@ main{padding:var(--page-top) var(--page-side) 64px;outline:0}
 .rc-tabs{container-type:inline-size}
 @container (max-width:1200px){.rc-t:has(.stk){grid-template-areas:"n n" "b b" "s s";align-content:start}.rc-t:not(:has(.stk)){align-content:start}.rc-t .stk{padding-left:0}.rc-t .stk .av:first-child{margin-left:0}}
 .stk.none{color:var(--muted-ink);font-size:var(--t-label);white-space:nowrap}  /* "Nobody", or Attendance's "usual 9:05 am" */
-.soon{display:flex;align-items:flex-start;gap:var(--s-sm);margin:0 0 var(--s-md);color:var(--muted-ink);font-size:var(--t-ui)}  /* extra working days and holidays coming this week */
-.soon .i{flex:none;margin-top:2px}
+.coming{display:flex;align-items:flex-start;gap:var(--s-sm);margin:0 0 var(--s-md);color:var(--muted-ink);font-size:var(--t-ui)}  /* extra working days and holidays coming this week */
+.coming .i{flex:none;margin-top:2px}
 .rc-we{margin:0 0 28px;padding:14px 18px;border-radius:var(--r-control);background:var(--soft-surface);color:var(--muted-ink);font-size:var(--t-ui)}  /* weekend or holiday */
 /* one compact row per person: who, in and out, the day's timeline, time logged; it opens in place to their day */
 .rc{margin-bottom:var(--s-xl)}
