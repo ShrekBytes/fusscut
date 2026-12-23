@@ -6,7 +6,7 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.views import LoginView
 from django.core.paginator import Paginator
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.html import escape
@@ -20,6 +20,7 @@ from .overview import FILTERS, RollCall, open_tasks
 
 FEED_PAGE = 4  # sidebar
 UPDATES_PAGE = 10  # the Updates page
+NEW_ITEMS = 3  # announced one by one as desktop notifications; more are announced as a count (app.js)
 
 
 # ---------- helpers ----------
@@ -757,6 +758,22 @@ def feed(request):
     tab = request.GET.get("tab", "up")
     return render(request, "partials/feed.html",
                   {"feed": feed_ctx(request.user, tab, request.GET.get("p", 1), feed_per(request))})
+
+
+def feed_new(request):
+    """For desktop notifications: the unread Updates since `after`, worded as in the list, and the latest one's id
+    to ask from next time. Without `after` (just switched on) only that id. Reads nothing as read."""
+    me, up = request.user, scope.updates(request.user).order_by("-pk")
+    latest, after = up.values_list("pk", flat=True).first() or 0, request.GET.get("after", "")
+    out = {"uid": me.pk, "latest": latest, "count": 0, "items": []}
+    if after.isascii() and after.isdigit() and len(after) < 19 and int(after) < latest:
+        new = up.filter(pk__gt=int(after)).exclude(read_by=me)
+        out["count"] = new.count()
+        out["items"] = [{"id": a.pk, "text": f"{a.actor.name} {a.wording(me)}",
+                         "url": f"/feed/{a.pk}/" if feed_target(me, a) else "/updates/"}
+                        for a in reversed(new.select_related("actor", "subject", "task", "leave", "item_request",
+                                                             "incident")[:NEW_ITEMS])]
+    return JsonResponse(out)
 
 
 def feed_open(request, pk):

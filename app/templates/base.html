@@ -13,7 +13,7 @@
 <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
 <script src="{% static 'js/app.js' %}" defer></script>
 </head>
-<body class="{% block bodyclass %}{% endblock %}" data-h12="{{ h12|yesno:'1,0' }}" data-tz="{{ tz }}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body class="{% block bodyclass %}{% endblock %}" data-h12="{{ h12|yesno:'1,0' }}" data-tz="{{ tz }}"{% if user.is_authenticated and not user.must_change_password %} data-uid="{{ user.pk }}" data-brand="{{ brand }}" data-sw="{% static 'js/desk-sw.js' %}"{% endif %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 {% block body %}
 <div class="app">
   <aside class="side" id="side">

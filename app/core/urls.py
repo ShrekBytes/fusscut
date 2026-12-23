@@ -134,6 +134,7 @@ urlpatterns = [
     path("overview/<str:day>/", views.overview, name="overview_day"),
     path("set-password/", views.set_password, name="set_password"),
     path("feed/", views.feed, name="feed"),
+    path("feed/new/", views.feed_new),
     path("feed/read/", views.feed_read, name="feed_read"),
     path("feed/<int:pk>/", views.feed_open),
 ]

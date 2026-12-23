@@ -88,6 +88,11 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   and on their own Updates page on phones. Employees only get items about their own work, enforced on the server.
   Admins get every other person's comments, blocked tasks, self-added tasks and unlocks as Updates; their own
   actions go only to Activity.
+- Desktop notifications: off until a person switches them on in their profile, for that browser. While any tab is
+  open, each new Update appears once as the computer's own notification, in the Updates tab's words, even when
+  Fusscut is in front. More than 3 at once, or several that came while no tab was open, are one with a count.
+  Clicking opens it in a new tab and marks it read. Computers only, HTTPS only, checked once a minute; no push
+  service, so nothing leaves the server. Sound and quiet hours are the computer's own settings.
 - Comments are optional; nothing waits for approval.
 
 ### Attendance

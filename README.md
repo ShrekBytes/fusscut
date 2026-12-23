@@ -29,6 +29,8 @@ person's records are private to them and the admins. Each office runs its own co
 - **Stationery:** requests, approval, handover and stock.
 - **Your office's rules:** time zone, weekend, holidays, office hours and when entries lock.
 - **Privacy:** enforced on the server. No outside accounts and no third-party requests.
+- **Desktop notifications:** new updates on your computer while Fusscut is open in a tab, if you switch them on.
+  They need [HTTPS](#https), and nothing goes through an outside service.
 - **Three looks:** Standard, Colourful and Classic, picked by each person. Phones work too.
 - **Your data:** one SQLite database, with safe backups, Excel reports and CSV export.
 
@@ -136,7 +138,7 @@ All names and entries are sample data.
 
 ## HTTPS
 
-Plain HTTP is fine on a trusted office network. To reach Fusscut from outside it, put a reverse proxy or tunnel
+Plain HTTP is fine on a trusted office network, but browsers allow desktop notifications only over HTTPS. To reach Fusscut from outside it, put a reverse proxy or tunnel
 in front that handles HTTPS, passes the original `Host` header and sets `X-Forwarded-Proto: https`. Then set
 `PORTAL_ORIGIN` to the `https://` address. If the proxy is on the same server, publish the port as
 `127.0.0.1:8000:8000` so only the proxy can reach it.
