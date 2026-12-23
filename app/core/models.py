@@ -455,34 +455,20 @@ class ItemDone(models.Model):
 
 
 class Incident(models.Model):
-    """Something that hurt someone, or nearly did, or could. Its number (INC-0007) is its primary key, which SQLite
-    never hands out twice, so a deleted incident's number is never reused. The person who reported it never edits it;
-    later facts are notes."""
-    KINDS = [("injury", "Injury or ill health"), ("near_miss", "Near miss"), ("unsafe", "Unsafe condition"),
-             ("spill", "Spill or leak"), ("fire", "Fire or emergency"), ("other", "Other")]
-    TOLD = [("", "Not decided yet"), ("yes", "Yes"), ("no", "No")]  # reported to an authority
-    OPEN, CLOSED = "open", "closed"
+    """A record of something that hurt someone, or nearly did, or could. Its number (INC-0007) is its primary key,
+    which SQLite never hands out twice, so a deleted incident's number is never reused. It has no status: nothing
+    waits on anyone."""
+    KINDS = [("illness", "Illness"), ("injury", "Injury"), ("fire", "Fire or emergency"), ("spill", "Spill or leak"),
+             ("near_miss", "Near miss or hazard"), ("other", "Other")]
     kind = models.CharField(max_length=10, choices=KINDS)
     happened = models.DateTimeField()
-    place = models.CharField(max_length=120)
+    place = models.CharField(max_length=120, blank=True)
     what = models.TextField()  # what happened
-    people = models.ManyToManyField(User, blank=True, related_name="incidents_in")  # people involved with a sign-in
-    visitors = models.TextField(blank=True)  # people involved named in words, one a line
-    first_aid = models.TextField(blank=True)  # the first aid given
-    hospital = models.BooleanField(null=True, blank=True)  # went to hospital; None: not said yet
-    told = models.CharField(max_length=3, choices=TOLD, blank=True)
+    action = models.TextField(blank=True)  # what was done about it
     reported_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
     created = models.DateTimeField(default=timezone.now)
-    status = models.CharField(max_length=6, choices=[(OPEN, "Open"), (CLOSED, "Closed")], default=OPEN)
-    closed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
-    closed = models.DateTimeField(null=True, blank=True)
-    # follow-up, set by admins: why it happened, what will be done, who does it, by when and when it was done
-    follow_up = models.BooleanField(default=False)
-    why = models.TextField(blank=True)
-    action = models.TextField(blank=True)
-    owner = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
-    due = models.DateField(null=True, blank=True)
-    done = models.DateField(null=True, blank=True)
+    edited_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    edited = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-happened", "-pk"]
@@ -491,21 +477,32 @@ class Incident(models.Model):
     def code(self):
         return f"INC-{self.pk:04d}"
 
-    @property
-    def is_open(self):
-        return self.status == self.OPEN
-
-    @property
-    def visitor_names(self):
-        return [n for n in self.visitors.splitlines() if n.strip()]
-
     def __str__(self):
         return self.code
 
 
+class IncidentPerson(models.Model):
+    """Someone involved in an incident, and what it meant for them: a person with a sign-in, or a visitor named in
+    words. `result` is empty only where an older record never said."""
+    OK, FIRST_AID, HOSPITAL = "ok", "first_aid", "hospital"
+    RESULTS = [(OK, "Not hurt"), (FIRST_AID, "First aid"), (HOSPITAL, "Hospital")]  # least serious first
+    incident = models.ForeignKey(Incident, on_delete=models.CASCADE, related_name="involved")
+    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    name = models.CharField(max_length=80, blank=True)  # a visitor's
+    result = models.CharField(max_length=10, choices=RESULTS, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [models.UniqueConstraint(fields=["incident", "user"], name="once_per_incident")]
+
+    @property
+    def said(self):
+        return self.user.name if self.user else self.name
+
+
 class IncidentItem(models.Model):
     """First-aid items used for an incident. `quantity` is what was really used; `taken` what left the stock, which
-    is less when the stock said there were fewer. A line removed as wrong put `taken` back and is kept."""
+    is less when the stock said there were fewer. A line taken off as wrong put `taken` back and is kept, unseen."""
     incident = models.ForeignKey(Incident, on_delete=models.CASCADE, related_name="items")
     item = models.ForeignKey(Item, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     name = models.CharField(max_length=80)  # kept when the item is deleted
@@ -522,7 +519,7 @@ class IncidentItem(models.Model):
 
 
 class IncidentNote(models.Model):
-    """A later fact about an incident: dated, never edited or deleted."""
+    """A note on an incident from before incidents could be edited: still read, no longer added."""
     incident = models.ForeignKey(Incident, on_delete=models.CASCADE, related_name="notes")
     author = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
     created = models.DateTimeField(default=timezone.now)

@@ -43,7 +43,7 @@ _Avoid_: Day comment
 
 **Comment**:
 A message on an entry, a day or a task. Only its author can edit or delete it. Never locked.
-_Avoid_: Note (except Day note and Incident note), remark, feedback
+_Avoid_: Note (except Day note), remark, feedback
 
 **Lock**:
 The point after which a person can no longer change a day's entries and office time. Applies to everyone who logs work, admins included.
@@ -186,32 +186,24 @@ _Avoid_: Deleted, archived, deactivated (that is people)
 ## Incidents
 
 **Incident**:
-Something that hurt someone, or nearly did, or could: an injury or ill health, a near miss, an unsafe condition, a spill or leak, a fire or emergency, or other. Anyone may report one, whether or not they log work. Numbered from INC-0001, never reused. Seen by whoever reported it, the people involved, the first aider and admins. Never edited by the person who reported it; later facts are incident notes.
-_Avoid_: Incident report (the record is more than the report), incident entry, entry, accident
+A record of something that hurt someone, or nearly did, or could: an illness, an injury, a fire or emergency, a spill or leak, a near miss or hazard, or other. Anyone may record one, whether or not they log work, for themselves or someone else. It has no status and nothing waits on it. Numbered from INC-0001, never reused. Seen by whoever recorded it, the people involved, the first aider and admins; corrected by whoever recorded it, the first aider and admins.
+_Avoid_: Incident report, incident entry, entry, accident, case
 
 **First aider**:
-The one person the super admin chooses to record incidents and the first aid given, and to see every incident. May be an employee; it gives no access outside incidents.
+The one person the super admin chooses who is told of every incident, and sees and may correct them all. May be an employee; it gives no access outside incidents.
 _Avoid_: Medic, nurse, safety officer
 
 **Person involved**:
-Someone hurt or affected by an incident: a person with a sign-in, or a visitor or contractor named in words. Sees the incident.
+Someone named in an incident: a person with a sign-in, or a visitor or contractor named in words. Sees the incident.
 _Avoid_: Victim, patient
 
-**Incident note**:
-A dated fact added to an incident after it was reported, by the first aider, an admin or a person involved. Never edited or deleted.
-_Avoid_: Comment (those can be edited), update, addendum
+**Result**:
+What an incident meant for one person involved: Not hurt, First aid or Hospital.
+_Avoid_: Outcome, status, severity
 
 **Items used**:
 The first-aid items and how many were used for an incident. Recording them lowers stock, even long afterwards, and is never refused because the stock looks too low.
 _Avoid_: Issued, consumed
-
-**Follow-up**:
-What an admin decides must be done after an incident so it does not happen again: why it happened, what will be done, by whom, by when, and when it was done. Overdue once its date passes without a done date.
-_Avoid_: CAPA, corrective action (alone)
-
-**Closed**:
-An incident that needs nothing more. One with a follow-up closes only once the follow-up is done.
-_Avoid_: Resolved, finished
 
 ## Tasks
 

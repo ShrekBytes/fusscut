@@ -297,8 +297,8 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 - Not included: prices, suppliers, purchase orders, limits per person, lending and returns.
 
 ### Safety
-The first-aid box and a record of incidents (injuries, near misses, hazards), so an office can show that its box
-is kept and that incidents are recorded and followed up. Nothing about one office's place, laws, forms or people
+The first-aid box and a record of incidents (illness, injuries, fires, near misses), so an office can show that its box
+is kept and that incidents are recorded. Nothing about one office's place, laws, forms or people
 is in the code.
 
 - First-aid box: first-aid items are stationery items with the First aid switch on (see Stationery). The
@@ -308,42 +308,35 @@ is in the code.
   next check and the way into Stock are only for the storekeeper and admins, who keep it. Other items' stock
   stays hidden as before. One first-aid item may be marked as the box itself: it sits beside the items, with who
   keeps the box and when it was last checked.
-- The first aider, one active person the super admin picks (an employee may be), records incidents and first aid
-  and sees every incident. It gives no access outside Safety. Without one, or while they are deactivated,
-  reporting still works and admins get what the first aider would.
-- Anyone with a sign-in can report an incident, whether or not they log work, at any time after it happened.
-  Reporting never switches off. On a phone it takes under a minute: kind, when (default now), where, what
-  happened, who was involved, and items used. The first aider and admins get a longer form with first aid given,
-  went to hospital and reported to an authority. A person who was hurt need not enter anything: the first aider
-  or an admin reports it for them. Those three facts are not the reporter's, so the first aider or an admin may set
-  them later on the incident's page.
-- Kinds: Injury or ill health, Near miss, Unsafe condition, Spill or leak, Fire or emergency, Other.
-- Fields: number (INC-0001 onward, never reused), happened (date and time), place (free text; places used
-  before are suggested, no default), kind, people involved (people with a sign-in and/or names in words, for
-  visitors and contractors), reported by (automatic), what happened, first aid given, items used, went to
-  hospital (yes/no), reported to an authority (yes, no, not decided yet), follow-up, status (open or closed).
-- Who sees an incident: whoever reported it, the people involved, the first aider and admins; nobody else, not
-  even by its address (server-enforced, tested). Others see only incidents they reported or are involved in.
-- Items used: whoever reports lists the first-aid items and how many, by name only (no stock numbers). Saving
-  lowers the stock with a Used stock change that names the incident. It is never refused because stock looks too
-  low: the incident keeps the real number, stock goes down to 0 at most, and the item tells the storekeeper to
-  count it. The first aider or an admin can add items later, or remove a wrong line, which puts the stock back
-  (Put back); both changes are kept. The storekeeper gets the usual Update when an item becomes low.
-- The person who reported an incident never edits it. Later facts are incident notes, added by the first aider,
-  an admin or a person involved, dated and never edited or deleted.
-- Follow-up (admins only): whether one is needed, why it happened, what will be done, who does it, by when and
-  when it was done. Overdue once its date passes with no done date.
-- Closing: the first aider or an admin closes an incident that needs no follow-up; one with a follow-up is closed
-  by an admin once the follow-up is done.
+- An incident is a plain record, such as "had a fever and took a paracetamol" or "a fire, and these people went to
+  hospital". It has no status, closing or follow-up: nothing waits on anyone.
+- The first aider, one active person the super admin picks (an employee may be), is told of every incident and sees
+  and may correct them all. It gives no access outside Safety. Without one, or while they are deactivated, admins
+  do the same.
+- Anyone with a sign-in can record an incident, whether or not they log work, at any time after it happened, for
+  themselves or someone else. Everyone gets the same form, one column: what happened, kind, who was involved, items
+  used, date and time (default now), where, and what was done about it. Only what happened, the kind and the day
+  are needed.
+- Kinds: Illness, Injury, Fire or emergency, Spill or leak, Near miss or hazard, Other.
+- Who was involved: people with a sign-in and/or visitors named in words, each with their own result: Not hurt,
+  First aid or Hospital. "Add me" adds yourself. Someone added starts as First aid for an illness or injury, else
+  as Not hurt.
+- Number: INC-0001 onward, never reused. Places used before are suggested, with no default.
+- Who sees an incident: whoever recorded it, the people involved, the first aider and admins; nobody else, not
+  even by its address (server-enforced, tested).
+- Items used: the first-aid items and how many, by name only (no stock numbers). Saving lowers the stock with a Used
+  stock change that names the incident. It is never refused because stock looks too low: the incident keeps the
+  real number, stock goes down to 0 at most, and the item tells the storekeeper to count it. The storekeeper gets
+  the usual Update when an item becomes low.
+- Editing: whoever recorded it, the first aider and admins may correct anything, with the same form. The page says
+  who edited it last and when. Changing the items moves only the difference in the stock. An edit started before
+  someone else's is refused rather than undoing theirs. Notes from before incidents could be edited stay readable.
 - Deleting: only the super admin, for an incident made by mistake. They are asked whether to put its items back
   in stock. Activity keeps who deleted which number and when; the number is never reused.
-- Updates: the first aider and admins when an incident is reported; whoever reported it and the people involved
-  when it is closed. Nothing for overdue follow-ups.
-- Overview (admins): one line, "N open incidents, M follow-ups overdue", linked to Incidents.
-- Pages: one Safety link for everyone, with tabs: First-aid box, Report, and Incidents (all of them for the first
-  aider and admins, newest first, overdue follow-ups at the top, filters for kind, month and status; your own for
-  anyone else). An incident's page shows its fields, its notes and the stock changes it made.
-- Export to Excel (the first aider and admins), three sheets: Incidents (every field above, follow-up included),
+- Updates: the first aider, admins and the people named, when an incident is recorded. Edits tell nobody.
+- Pages: one Safety link for everyone, with tabs: First-aid box, Record, and Incidents (all of them for the first
+  aider and admins, newest first, with filters for kind and month; your own for anyone else).
+- Export to Excel (the first aider and admins), three sheets: Incidents (every field above),
   By month (incidents by kind for each month of a year) and First-aid box (item, stock, low at, date, low, due,
   last done and by whom).
-- Not included: medical records, sick leave (that is Leave), photos, messages to authorities, a date per pack.
+- Not included: follow-ups and closing, reports to authorities, medical records, sick leave (that is Leave), photos, a date per pack.

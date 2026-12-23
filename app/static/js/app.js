@@ -589,21 +589,33 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 /* Report an incident: picking a person or an item, or adding a visitor's name, adds a row the form sends; × takes it
    out. Without script the pickers send one of each themselves, so with script they are only pickers. */
 const irRow = (kind, value, name) => { const li = document.getElementById('ir-row-' + kind).content.firstElementChild.cloneNode(true);
-  li.querySelector('input[type=hidden]').value = value; li.querySelector('.ipw').append(name);
-  li.querySelector('.ipx').setAttribute('aria-label', 'Remove ' + name);
-  const n = li.querySelector('input[name=n]'); if (n) n.setAttribute('aria-label', 'How many ' + name); return li };
+  li.querySelector('.ipw').append(name); li.querySelector('.ipx').setAttribute('aria-label', 'Remove ' + name);
+  if (kind === 'item') { li.querySelector('input[type=hidden]').value = value; li.querySelector('input[name=n]').setAttribute('aria-label', 'How many ' + name); return li }
+  /* a person: a row number of its own, and first aid to start with when someone is ill or injured */
+  const k = Math.max(-1, ...[...document.querySelectorAll('#ir-people [name=row]')].map(r => +r.value)) + 1;
+  li.querySelector('[name=row]').value = k; li.querySelector('legend').textContent = 'What happened to ' + name;
+  li.querySelectorAll('[name$="-0"]').forEach(x => x.name = x.name.replace(/0$/, k));
+  li.querySelector(`[name="${kind === 'person' ? 'who' : 'name'}-${k}"]`).value = value;
+  const ill = ['illness', 'injury'].includes(document.querySelector('.irep [name=kind]:checked')?.value);
+  li.querySelector(`[type=radio][value=${ill ? 'first_aid' : 'ok'}]`).checked = true; return li };
+const irHas = pk => document.querySelector(`#ir-people [name^=who-][value="${pk}"]`);
+const irMe = () => { const b = document.querySelector('.irep [data-add=me]'); if (b) b.hidden = !!irHas(b.dataset.pk) };
+const irPerson = (pk, name) => { if (irHas(pk)) return; const li = irRow('person', pk, name);
+  li.querySelector('[name^=who-]').setAttribute('value', pk);
+  const face = document.querySelector(`.irep template[data-face="${pk}"]`)?.content.firstElementChild.cloneNode(true);
+  if (face) { face.classList.replace('s', 'xs'); li.querySelector('.ipw').prepend(face) }
+  document.getElementById('ir-people').append(li); irMe() };
+const irVisitor = i => { const v = i.value.trim(); if (!v) return; const li = irRow('visitor', v, v), s = document.createElement('small'); s.textContent = 'visitor';
+  li.querySelector('.ipw').append(s); document.getElementById('ir-people').append(li); i.value = '' };
 htmx.onLoad(el => el.querySelectorAll('.irep [data-add=people], .irep [data-add=item]').forEach(s => s.removeAttribute('name')));
 document.addEventListener('change', e => { const s = e.target; if (!s.matches || !s.matches('.irep select[data-add]') || !s.value) return;
-  const o = s.selectedOptions[0], person = s.dataset.add === 'people', list = document.getElementById(person ? 'ir-people' : 'ir-items');
-  if (!list.querySelector(`input[type=hidden][value="${o.value}"][name=${person ? 'people' : 'item'}]`)) {
-    const li = irRow(person ? 'person' : 'item', o.value, o.dataset.name || o.textContent);
-    if (person) { const face = s.parentNode.parentNode.querySelector(`template[data-face="${o.value}"]`)?.content.firstElementChild.cloneNode(true);
-      if (face) { face.classList.replace('s', 'xs'); li.querySelector('.ipw').prepend(face) } }
-    list.append(li); if (!person) li.querySelector('input[name=n]').select() }
+  const o = s.selectedOptions[0], name = o.dataset.name || o.textContent, list = document.getElementById('ir-items');
+  if (s.dataset.add === 'people') irPerson(o.value, name);
+  else if (!list.querySelector(`input[type=hidden][value="${o.value}"]`)) { const li = irRow('item', o.value, name); list.append(li); li.querySelector('input[name=n]').select() }
   s.value = ''; s.dispatchEvent(new Event('change')) });
-const irVisitor = i => { const v = i.value.trim(); if (!v) return; document.getElementById('ir-people').append(irRow('visitor', v, v)); i.value = '' };
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.irep [data-add=visitor]'); if (b) irVisitor(b.previousElementSibling);
-  const x = e.target.closest && e.target.closest('.irep .ipx'); if (x) x.closest('li').remove() });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.irep :is([data-add=visitor], [data-add=me], .ipx)'); if (!b) return;
+  if (b.dataset.add === 'visitor') irVisitor(b.previousElementSibling); else if (b.dataset.add === 'me') irPerson(b.dataset.pk, b.dataset.name);
+  else { b.closest('li').remove(); irMe() } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('.irep .iadd input')) { e.preventDefault(); irVisitor(e.target) } });
 
 /* ---------- desktop notifications: new Updates as the computer's own notifications, while a page is open ----------

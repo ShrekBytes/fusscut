@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from core import incidents, rules, stationery
-from core.models import (Activity, Allowance, Attendance, DayNote, Entry, EntryComment, Holiday, Incident, IncidentNote, Item, ItemDone, ItemRequest, LeaveDay,
+from core.models import (Activity, Allowance, Attendance, DayNote, Entry, EntryComment, Holiday, Incident, Item, ItemDone, ItemRequest, LeaveDay,
                          LeaveRequest, StockChange, Task, TaskComment, User, Workspace)
 
 PASSWORD = "fusscut"
@@ -236,7 +236,8 @@ class Command(BaseCommand):
                 ("First-aid box", "", 1, "", "check", 61, 3), ("Adhesive bandages", "strip", 34, 20, "expires", 820, ""),
                 ("Antiseptic wipes", "", 40, 15, "expires", 17, ""), ("Burn gel", "sachet", 2, 3, "expires", -11, ""),
                 ("Crepe bandage", "roll", 3, 2, "expires", 1270, ""), ("Disposable gloves", "pair", 18, 10, "", 0, ""),
-                ("Eye wash", "bottle", 1, 1, "expires", 40, ""), ("Gauze pads", "pad", 6, 10, "expires", 700, "")):
+                ("Eye wash", "bottle", 1, 1, "expires", 40, ""), ("Gauze pads", "pad", 6, 10, "expires", 700, ""),
+                ("Paracetamol", "tablet", 24, 10, "expires", 410, "")):
             items[name] = stationery.save_item(tanvir, None, {
                 "name": name, "unit": unit, "stock": stock, "low_at": low, "icon": "firstaid", "first_aid": "1", "box": "1" if kind == "check" else "",
                 "due_kind": kind, "due": rules.today() + timedelta(days=days) if kind else "", "due_every": every})
@@ -283,34 +284,30 @@ class Command(BaseCommand):
         for a in Activity.objects.filter(kind=Activity.STATIONERY, created__lt=at(y, 0)):
             a.read_by.set(User.objects.all())
 
-        # incidents (Safety): Nadia is the first aider; one open with a follow-up overdue, one open, one closed
+        # incidents (Safety): Nadia is the first aider
         Workspace.objects.filter(pk=1).update(first_aider=nadia)
 
-        def incident(who, d, t, data, items=(), **after):
-            i = incidents.report(who, {"day": d.isoformat(), "time": t, "items": items, **data})
+        def incident(who, d, t, data, items=()):
+            i = incidents.record(who, {"day": d.isoformat(), "time": t, "items": items, **data})
             moment = at(d, hm(t) + 20)
-            Incident.objects.filter(pk=i.pk).update(created=moment, **after)
+            Incident.objects.filter(pk=i.pk).update(created=moment)
             StockChange.objects.filter(incident=i).update(created=moment)
             i.items.update(created=moment)
             Activity.objects.filter(incident=i).update(created=moment)
             return i
 
-        rail = incident(walid, back(4), "09:50", {"kind": "unsafe", "place": "Back stairs",
-                        "what": "The handrail on the back stairs came loose at the top bracket when a cleaner held it. Nobody fell.",
-                        "visitors": ["Cleaner, Rina"], "people": [walid.pk]},
-                        follow_up=True, why="Bracket screws worn loose", action="Building office to refix the rail",
-                        owner=tanvir, due=back(2))
-        IncidentNote.objects.create(incident=rail, author=tanvir, created=at(back(4), hm("11:20")),
-                                    text="Put a sign at the top of the stairs. The building office says it will come.")
-        incident(farhan, back(2), "14:15", {"kind": "injury", "place": "Kitchen", "people": [nadia.pk],
-                 "what": "A mug broke in the sink while Nadia was washing it and cut the side of her finger."},
-                 items=[(items["Antiseptic wipes"].pk, 2), (items["Adhesive bandages"].pk, 1)],
-                 first_aid="Cleaned the cut with a wipe and put on a bandage.", hospital=False)
-        spill = incident(tanvir, back(9), "10:10", {"kind": "spill", "place": "Reception",
-                         "what": "The water dispenser leaked across the floor by the front door."})
-        incidents.close(nadia, spill)
-        Activity.objects.filter(incident=spill).update(created=at(back(9), hm("12:00")))
-        Incident.objects.filter(pk=spill.pk).update(closed=at(back(9), hm("12:00")))
+        incident(walid, back(4), "09:50", {"kind": "near_miss", "place": "Back stairs",
+                 "what": "The handrail on the back stairs came loose at the top bracket when a cleaner held it. Nobody fell.",
+                 "action": "Put a sign at the top of the stairs. The building office refixed the rail with new screws.",
+                 "people": [(walid.pk, "", "ok"), ("", "Rina (cleaner)", "ok")]})
+        incident(farhan, back(2), "14:15", {"kind": "injury", "place": "Kitchen",
+                 "what": "A mug broke in the sink while Nadia was washing it and cut the side of her finger.",
+                 "action": "Cleaned the cut with a wipe and put on a bandage.", "people": [(nadia.pk, "", "first_aid")]},
+                 items=[(items["Antiseptic wipes"].pk, 2), (items["Adhesive bandages"].pk, 1)])
+        incident(tanvir, back(9), "10:10", {"kind": "spill", "place": "Reception",
+                 "what": "The water dispenser leaked across the floor by the front door.", "action": "Mopped up."})
+        incident(farhan, back(1), "11:20", {"kind": "illness", "what": "Had a fever since the morning.",
+                 "people": [(farhan.pk, "", "first_aid")]}, items=[(items["Paracetamol"].pk, 1)])
         for a in Activity.objects.filter(kind=Activity.SAFETY, created__lt=at(y, 0)):
             a.read_by.set(User.objects.all())
 
