@@ -315,19 +315,19 @@ is in the code.
   do the same.
 - Anyone with a sign-in can record an incident, whether or not they log work, at any time after it happened, for
   themselves or someone else. Everyone gets the same form, one column: what happened, kind, who was involved, items
-  used, date and time (default now), where, and what was done about it. Only what happened, the kind and the day
+  used, date and time (default now), where, and what was done about it. Only what happened, the kind and when
   are needed.
 - Kinds: Illness, Injury, Fire or emergency, Spill or leak, Near miss or hazard, Other.
 - Who was involved: people with a sign-in and/or visitors named in words, each with their own result: Not hurt,
-  First aid or Hospital. "Add me" adds yourself. Someone added starts as First aid for an illness or injury, else
-  as Not hurt.
+  First aid or Hospital. "Add me" adds yourself. Until picked by hand, a result follows the kind: First aid for an
+  illness or injury, else Not hurt.
 - Number: INC-0001 onward, never reused. Places used before are suggested, with no default.
 - Who sees an incident: whoever recorded it, the people involved, the first aider and admins; nobody else, not
   even by its address (server-enforced, tested).
 - Items used: the first-aid items and how many, by name only (no stock numbers). Saving lowers the stock with a Used
   stock change that names the incident. It is never refused because stock looks too low: the incident keeps the
   real number, stock goes down to 0 at most, and the item tells the storekeeper to count it. The storekeeper gets
-  the usual Update when an item becomes low.
+  an Update when an item becomes low, which never says who used it.
 - Editing: whoever recorded it, the first aider and admins may correct anything, with the same form. The page says
   who edited it last and when. Changing the items moves only the difference in the stock. An edit started before
   someone else's is refused rather than undoing theirs. Notes from before incidents could be edited stay readable.

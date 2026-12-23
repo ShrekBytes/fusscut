@@ -10,17 +10,32 @@ def day(d):
     return f"{d.day} {d:%b %Y}"
 
 
+numbers = {}  # the highest incident number ever given, kept while SQLite rebuilds the table
+
+
+def keep_number(apps, schema_editor):
+    """SQLite forgets it with each rebuild, and would give a deleted incident's number to a new one."""
+    with schema_editor.connection.cursor() as c:
+        c.execute("SELECT seq FROM sqlite_sequence WHERE name = 'core_incident'")
+        numbers["last"] = (c.fetchone() or (0,))[0]
+
+
+def restore_number(apps, schema_editor):
+    with schema_editor.connection.cursor() as c:
+        c.execute("DELETE FROM sqlite_sequence WHERE name = 'core_incident'")
+        c.execute("INSERT INTO sqlite_sequence (name, seq) VALUES ('core_incident', %s)", [numbers["last"]])
+
+
 def forward(apps, schema_editor):
     Incident, Person = apps.get_model("core", "Incident"), apps.get_model("core", "IncidentPerson")
     for i in Incident.objects.select_related("owner"):
         people, visitors = list(i.people.order_by("name")), [v.strip() for v in i.visitors.splitlines() if v.strip()]
         alone, result = len(people) + len(visitors) == 1, ""
         lines = [i.first_aid.strip()]
-        # one answer was for the whole incident: it is someone's own only when they were the only one
+        # one answer was for the whole incident: it is someone's own only when they were the only one. Whether they
+        # had first aid was never asked, only written about ("None needed"), so that stays words
         if alone and i.hospital:
             result = "hospital"
-        elif alone and i.first_aid.strip():
-            result = "first_aid"
         if i.hospital and not result:
             lines.append("Someone went to hospital.")
         elif i.hospital is False and not result:
@@ -48,6 +63,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.RunPython(keep_number),
         migrations.CreateModel(
             name="IncidentPerson",
             fields=[
@@ -69,4 +85,5 @@ class Migration(migrations.Migration):
         migrations.AlterField("incident", "kind", models.CharField(choices=[("illness", "Illness"), ("injury", "Injury"), ("fire", "Fire or emergency"), ("spill", "Spill or leak"), ("near_miss", "Near miss or hazard"), ("other", "Other")], max_length=10)),
         migrations.RunPython(forward),
         *(migrations.RemoveField("incident", f) for f in ("people", "visitors", "first_aid", "hospital", "told", "status", "closed_by", "closed", "follow_up", "why", "owner", "due", "done")),
+        migrations.RunPython(restore_number),
     ]

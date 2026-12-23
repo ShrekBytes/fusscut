@@ -666,7 +666,7 @@ def item_request(viewer, pk):
 # ---------- safety ----------
 
 def first_aider():
-    """The one person who records incidents and first aid and sees every incident, or None. Someone deactivated is
+    """The one person who is told of every incident and may see and correct them all, or None. Someone deactivated is
     none; then the admins do it."""
     p = Workspace.get().first_aider
     return p if p and p.is_active else None

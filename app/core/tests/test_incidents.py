@@ -2,11 +2,14 @@
 from datetime import timedelta
 
 from django.core.exceptions import ValidationError
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
 from django.http import Http404
+from django.test import TransactionTestCase
 from django.utils import timezone
 
 from core import incidents, rules, scope, stationery
-from core.models import Activity, Incident, StockChange, User, Workspace
+from core.models import ACTION_MAX, Activity, Incident, Item, StockChange, User, Workspace
 from core.tests.test_stationery import Base
 
 
@@ -47,11 +50,11 @@ class Recording(Safety):
         incidents.delete(self.boss, a, items_back=False)
         self.assertGreater(self.record(who=self.visitor_emp).pk, first)
 
-    def test_only_kind_day_and_what_happened_are_needed(self):
-        for missing, said in (("kind", "Pick what kind"), ("day", "Say on which day"), ("what", "Say what happened")):
+    def test_only_kind_day_time_and_what_happened_are_needed(self):
+        for missing, said in (("kind", "Pick what kind"), ("day", "Say on which day"), ("time", "Say at what time"), ("what", "Say what happened")):
             with self.assertRaisesMessage(ValidationError, said):
                 self.record(**{missing: ""})
-        self.assertEqual(self.record(place="", time="").place, "")
+        self.assertEqual(self.record(place="").place, "")
 
     def test_it_cannot_have_happened_in_the_future(self):
         later = timezone.localtime() + timedelta(days=1)
@@ -101,8 +104,9 @@ class ItemsUsed(Safety):
         self.assertFalse(self.gauze.recount)
 
     def test_only_first_aid_items(self):
-        with self.assertRaises(Http404):
-            self.record(items=[(self.pen.pk, 1)])
+        for pk in (self.pen.pk, 99999, "x"):
+            with self.assertRaisesMessage(ValidationError, "no longer in the first-aid box"):
+                self.record(items=[(pk, 1)])
 
     def test_the_storekeeper_is_told_once_as_it_becomes_low(self):
         self.record(items=[(self.wipes.pk, 20)])  # 20 left, low at 15
@@ -111,6 +115,7 @@ class ItemsUsed(Safety):
         low = Activity.objects.filter(item=self.wipes)
         self.assertEqual(low.count(), 1)
         self.assertEqual(list(low.get().notify.all()), [self.keeper])
+        self.assertEqual(low.get().line(self.keeper), "First aid was used and left Antiseptic wipes low")
 
 
 class Editing(Safety):
@@ -155,7 +160,7 @@ class Editing(Safety):
 
     def test_another_incidents_line_is_refused(self):
         a, b = self.record(), self.record(items=[(self.wipes.pk, 1)])
-        with self.assertRaises(Http404):
+        with self.assertRaises(ValidationError):
             self.edit(self.emp, a, items=[(f"L{b.items.get().pk}", 1)])
 
     def test_a_deleted_item_stays_on_the_record(self):
@@ -276,6 +281,23 @@ class Pages(Safety):
         for part in ("Store room", "Pick what kind", 'value="first_aid" checked', 'value="4"'):
             self.assertContains(r, part, status_code=400)
 
+    def test_an_item_retired_meanwhile_loses_nothing_else(self):
+        Item.objects.filter(pk=self.gauze.pk).update(retired=True)
+        r = self.post("/safety/record/", item=[self.gauze.pk, self.wipes.pk], n=["1", "2"])
+        self.assertContains(r, "no longer in the first-aid box", status_code=400)
+        self.assertContains(r, "A box slid off the shelf", status_code=400)
+        self.assertFalse(Incident.objects.exists())
+
+    def test_nonsense_is_refused_not_an_error(self):
+        long = "9" * 5000
+        for bad in ({"row": "0", "who-0": "²"}, {"row": "0", "who-0": long}, {"item": ["²"], "n": ["1"]},
+                    {"item": [long], "n": ["1"]}, {"item": [self.wipes.pk], "n": [long]}, {"day": "0001-01-01"},
+                    {"day": "0026-12-20"}):
+            self.assertEqual(self.post("/safety/record/", **bad).status_code, 400, str(bad)[:60])
+        for url in ("/safety/incidents/?month=0001-01", "/safety/incidents/?month=²²²²-01",
+                    "/export/incidents.xlsx?year=²", f"/export/incidents.xlsx?year={long}"):
+            self.assertEqual(self.as_(self.md).get(url).status_code, 200, url[:60])
+
     def test_everyone_gets_the_same_form(self):
         import re
 
@@ -290,8 +312,10 @@ class Pages(Safety):
     def test_the_page_shows_items_but_no_stock_to_others(self):
         a = self.record(items=[(self.wipes.pk, 2)])
         html = self.as_(self.emp).get(f"/safety/incidents/{a.pk}/").content.decode()
-        self.assertIn("Antiseptic wipes", html)
-        self.assertNotIn("38", html)
+        items = html[html.index('id="iu-h"'):html.index("</article>")]
+        self.assertIn("Antiseptic wipes", items)
+        self.assertNotIn(">38", items)
+        self.assertNotIn("out of stock", items)
 
     def test_the_overview_says_nothing_of_incidents(self):
         self.record()
@@ -344,6 +368,60 @@ class UpdatesLead(Safety):
         a = self.record(people=[(self.other.pk, "", "ok")])
         self.assertTrue(scope.updates(self.other).filter(incident=a).exists())
         self.assertFalse(scope.feed(self.visitor_emp).filter(incident=a).exists())
+
+
+    def test_deleting_brings_no_update_back_to_someone_taken_off_it(self):
+        a = self.record(people=[(self.other.pk, "", "ok")])
+        self.edit(self.emp, a, people=[])
+        self.assertFalse(scope.updates(self.other).exists())
+        incidents.delete(self.boss, a, items_back=False)
+        self.assertFalse(scope.updates(self.other).exists())
+
+
+class Moving(TransactionTestCase):
+    """Migration 0024 on incidents as they were before it."""
+    def migrate(self, name):
+        ex = MigrationExecutor(connection)
+        ex.migrate([("core", name)])
+        return MigrationExecutor(connection).loader.project_state([("core", name)]).apps
+
+    def tearDown(self):
+        ex = MigrationExecutor(connection)
+        ex.migrate(ex.loader.graph.leaf_nodes())
+
+    def test_nothing_written_is_lost_and_numbers_are_not_reused(self):
+        # 0024 can't be undone, so start from an empty database
+        with connection.cursor() as c:
+            c.execute("PRAGMA foreign_keys = OFF")
+            for t in connection.introspection.table_names():
+                c.execute(f'DROP TABLE "{t}"')
+        old = self.migrate("0023_incidents")
+        U, I = old.get_model("core", "User"), old.get_model("core", "Incident")
+        ann, bob = U.objects.create(email="a@x.example", name="Ann"), U.objects.create(email="b@x.example", name="Bob")
+        mk = lambda **k: I.objects.create(**{"kind": "injury", "happened": timezone.now(), "place": "Hall",
+                                             "what": "Fell", "reported_by": ann, **k})
+        one, two, big = (mk(hospital=True), mk(kind="unsafe", hospital=True, told="yes", visitors="Rina\nKarim"),
+                         mk(first_aid="f" * 2000, follow_up=True, why="w" * 2000, action="a" * 2000, owner=bob))
+        one.people.add(bob)
+        none = mk(first_aid="None needed", hospital=False)
+        none.people.add(ann)
+        last = mk()
+        last_pk = last.pk
+        last.delete()
+        new = self.migrate("0024_simpler_incidents")
+        I = new.get_model("core", "Incident")
+        said = lambda pk: [(p.user and p.user.name or p.name, p.result) for p in I.objects.get(pk=pk).involved.all()]
+        self.assertEqual(said(one.pk), [("Bob", "hospital")])
+        self.assertEqual((said(two.pk), I.objects.get(pk=two.pk).kind), ([("Rina", ""), ("Karim", "")], "near_miss"))
+        self.assertEqual(I.objects.get(pk=two.pk).action, "Someone went to hospital.\nAn authority was told.")
+        self.assertEqual(said(none.pk), [("Ann", "")])
+        self.assertEqual(I.objects.get(pk=none.pk).action, "None needed\nNobody went to hospital.")
+        action = I.objects.get(pk=big.pk).action
+        for part in ("f" * 2000, "w" * 2000, "a" * 2000, "by Bob"):
+            self.assertIn(part, action)
+        self.assertLess(len(action), ACTION_MAX)
+        fresh = I.objects.create(kind="other", happened=timezone.now(), what="x", reported_by_id=ann.pk)
+        self.assertGreater(fresh.pk, last_pk)
 
 
 class ExcelFile(Safety):

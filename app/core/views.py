@@ -703,7 +703,7 @@ def feed_target(user, a, tasks=None):
         return "/leave/" if a.subject_id == user.id and user.logs_work else None
     if a.kind == Activity.STATIONERY:
         return stationery_target(user, a)
-    if a.kind == Activity.SAFETY:  # an incident reported or closed; once deleted, nowhere
+    if a.kind == Activity.SAFETY:  # an incident recorded; once deleted, nowhere
         return f"/safety/incidents/{a.incident_id}/" if a.incident and scope.may_open_incident(user, a.incident) else None
     if not a.day:
         return None

@@ -204,6 +204,7 @@ a.ib{text-decoration:none}  /* a link that looks like an icon button (Overview p
 .pill{display:inline-block;padding:1px 9px;border-radius:var(--r-pill);font-size:var(--t-label);font-weight:500;white-space:nowrap}
 .pill:is(.abs,.absent,.leave){background:var(--absent-wash);color:var(--absent)}  /* leave is mauve too (DESIGN.md) */
 .pill.late{background:var(--warm-wash);color:var(--warm)}
+.pill.hospital{background:var(--blocked-wash);color:var(--blocked)}
 .pill:is(.weekend,.holiday,.notin){background:var(--bubble);color:var(--muted-ink)}
 
 /* ============ Screen readers only ============ */
@@ -1731,7 +1732,6 @@ a.snr:hover{background:var(--hover-tint)}
 .ipage .tp-sec{margin-bottom:26px}
 .ipage .lockline{margin-top:10px}
 .itext{max-width:620px;margin:0;font-size:var(--t-body-s);line-height:1.55;overflow-wrap:anywhere}
-.itext.none{color:var(--muted-ink)}
 .iu{grid-template-columns:minmax(0,1fr) 90px 170px}
 .ipage .tp-side .prop{grid-template-columns:84px minmax(0,1fr)}
 .ipage .prop.itop{align-items:start;padding-top:12px}

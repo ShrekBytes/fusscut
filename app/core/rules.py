@@ -119,6 +119,12 @@ LATE, EVENING = 22 * 60, 18 * 60  # an end is guessed at 10 pm or later only aft
 OFFICE_OPENS = 8 * 60  # nobody leaves before this, so a bare office out is read after it
 
 
+def whole(v):
+    """A whole number from a form or an address, or None. Not '²', which int() refuses, nor one too long to be a pk."""
+    v = str(v or "").strip()
+    return int(v) if v.isascii() and v.isdigit() and len(v) <= 18 else None
+
+
 def parse_t(s: str, after=None, arrival=False, leaving=False):
     """'9:30', '930', '2:15 pm', '5p', '14:00' -> minutes after midnight, or None.
 

@@ -12,7 +12,7 @@ from django.http import Http404
 from django.utils import timezone
 
 from . import rules, scope
-from .models import (COMMENT_MAX, TOO_LONG, Activity, Incident, IncidentItem, IncidentPerson, Item, StockChange, User,
+from .models import (ACTION_MAX, COMMENT_MAX, Activity, Incident, IncidentItem, IncidentPerson, Item, StockChange, User,
                      lit)
 from .stationery import _line, _move, _number, amount
 
@@ -20,11 +20,14 @@ KINDS = dict(Incident.KINDS)
 RESULTS = dict(IncidentPerson.RESULTS)
 
 
-def _text(v):
-    """What happened, or what was done about it."""
-    v = str(v or "").strip()
-    if len(v) > COMMENT_MAX:
-        raise ValidationError(TOO_LONG)
+EARLIEST = 2000  # a year before it is a slip of the keyboard
+
+
+def _text(v, field, limit):
+    """What happened, or what was done about it. Browsers send a line break as two characters; it counts as one."""
+    v = str(v or "").replace("\r\n", "\n").strip()
+    if len(v) > limit:
+        raise ValidationError(f"{field}: keep it under {limit:,} characters.")
     return v
 
 
@@ -37,7 +40,11 @@ def _happened(day, at):
         d = datetime.strptime(day, "%Y-%m-%d").date()
     except ValueError:
         raise ValidationError("Use a date, such as 16 Dec 2026.")
-    m = rules.parse_t(at) if at else 0
+    if d.year < EARLIEST:
+        raise ValidationError("Check the year of the date.")
+    if not at:
+        raise ValidationError("Say at what time it happened, roughly if need be.")
+    m = rules.parse_t(at)
     if m is None:
         raise ValidationError("Use a time, such as 2:15 pm.")
     when = datetime.combine(d, time(m // 60, m % 60), tzinfo=rules.office().tz)
@@ -119,9 +126,10 @@ def _items(inc, typed):
         if key in lines:
             now[lines[key]] += n
             continue
-        item = scope.first_aid_items().filter(pk=key).first() if key.isdigit() else None
-        if item is None:
-            raise Http404
+        item = scope.first_aid_items().filter(pk=rules.whole(key)).first()
+        if item is None:  # retired, or no longer first aid, since the form was opened
+            raise ValidationError("An item you picked is no longer in the first-aid box, so it was taken off this "
+                                  "form. Save again if the rest is right.")
         same = next((l for l in now if l.item_id == item.pk), None)
         if same:  # the item picked again: more of the same
             now[same] += n
@@ -141,13 +149,14 @@ def _people(inc, typed):
     out, seen = [], set()
     for pk, name, result in typed:
         pk, name = str(pk or "").strip(), _line(name, 80)
+        user = rules.whole(pk)
         result = result if result in RESULTS else ""
         if pk:
-            if not pk.isdigit() or int(pk) not in may:
+            if user not in may:
                 raise ValidationError("Pick people from the list.")
-            if int(pk) not in seen:
-                seen.add(int(pk))
-                out.append(IncidentPerson(user_id=int(pk), result=result))
+            if user not in seen:
+                seen.add(user)
+                out.append(IncidentPerson(user_id=user, result=result))
         elif name:
             out.append(IncidentPerson(name=name, result=result))
     return out
@@ -156,7 +165,7 @@ def _people(inc, typed):
 def _fill(actor, inc, data):
     """Check and save everything the form says, on a new incident or an existing one."""
     old = inc if inc.pk else None
-    what = _text(data.get("what"))
+    what = _text(data.get("what"), "What happened", COMMENT_MAX)
     if not what:
         raise ValidationError("Say what happened.")
     kind = str(data.get("kind") or "")
@@ -165,7 +174,7 @@ def _fill(actor, inc, data):
     people = _people(old, data.get("people") or ())
     now, new = _items(old, data.get("items") or ())
     inc.kind, inc.what, inc.happened = kind, what, _happened(data.get("day"), data.get("time"))
-    inc.place, inc.action = _line(data.get("place"), 120), _text(data.get("action"))
+    inc.place, inc.action = _line(data.get("place"), 120), _text(data.get("action"), "What was done about it", ACTION_MAX)
     inc.save()
     inc.involved.all().delete()
     for p in people:
@@ -214,13 +223,15 @@ def edit(actor, inc, data):
 @transaction.atomic
 def delete(actor, inc, items_back):
     """The super admin deletes an incident made by mistake, putting its items back in stock or not. Activity keeps who
-    deleted which number; the number is never used again."""
+    deleted which number; the number is never used again. Nobody keeps an Update about it: some who were told may have
+    been taken off it since."""
     scope.require_super_admin(actor)
     code = inc.code
     if items_back:
         for line in inc.items.filter(removed__isnull=True, item__isnull=False, taken__gt=0).select_related("item"):
             _move(actor, line.item, line.taken, StockChange.BACK, f"Put back: {code} deleted", incident=inc)
     _log(actor, None, f"deleted {code}" + (" and put its items back" if items_back else ""), [])
+    Activity.notify.through.objects.filter(activity__incident=inc).delete()
     inc.delete()
     return code
 
@@ -253,7 +264,8 @@ def filtered(viewer, kind="", month=""):
             q = q.filter(kind=kind)
         try:
             m = datetime.strptime(month, "%Y-%m")
-            q = q.filter(happened__year=m.year, happened__month=m.month)
+            if m.year >= EARLIEST:
+                q = q.filter(happened__year=m.year, happened__month=m.month)
         except ValueError:
             pass
     rows, order = list(q), list(RESULTS)

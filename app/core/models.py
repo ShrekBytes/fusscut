@@ -22,6 +22,7 @@ AVATARS = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"]  # avatar colour classes in
 TITLES = {"mr", "mrs", "ms", "miss", "mx", "md", "mst", "mohd", "dr", "prof", "engr", "sir"}
 COMMENT_MAX = 2000  # characters in a comment or day note
 TOO_LONG = f"Keep it under {COMMENT_MAX:,} characters."
+ACTION_MAX = 8000  # what was done about an incident: older ones hold their first aid and follow-up here
 
 
 class UserManager(BaseUserManager):

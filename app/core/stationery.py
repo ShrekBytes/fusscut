@@ -55,7 +55,11 @@ def _number(v, empty, least=1):
     v = str(v or "").strip()
     if not v:
         raise ValidationError(empty)
-    if not (v.isascii() and v.isdigit()) or int(v) < least:
+    if not (v.isascii() and v.isdigit()):
+        raise ValidationError(f"Use a whole number, {least} or more.")
+    if len(v) > 18:  # int() refuses thousands of digits
+        raise ValidationError(f"Use a number up to {MOST:,}.")
+    if int(v) < least:
         raise ValidationError(f"Use a whole number, {least} or more.")
     if int(v) > MOST:
         raise ValidationError(f"Use a number up to {MOST:,}.")

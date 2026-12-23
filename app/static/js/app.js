@@ -586,7 +586,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   dt.items.remove(Number(b.dataset.n)); i.files = dt.files; lvFileList(i); lvSkipped(0); i.focus();
 });
 
-/* Report an incident: picking a person or an item, or adding a visitor's name, adds a row the form sends; × takes it
+/* Record an incident: picking a person or an item, or adding a visitor's name, adds a row the form sends; × takes it
    out. Without script the pickers send one of each themselves, so with script they are only pickers. */
 const irRow = (kind, value, name) => { const li = document.getElementById('ir-row-' + kind).content.firstElementChild.cloneNode(true);
   li.querySelector('.ipw').append(name); li.querySelector('.ipx').setAttribute('aria-label', 'Remove ' + name);
@@ -596,8 +596,14 @@ const irRow = (kind, value, name) => { const li = document.getElementById('ir-ro
   li.querySelector('[name=row]').value = k; li.querySelector('legend').textContent = 'What happened to ' + name;
   li.querySelectorAll('[name$="-0"]').forEach(x => x.name = x.name.replace(/0$/, k));
   li.querySelector(`[name="${kind === 'person' ? 'who' : 'name'}-${k}"]`).value = value;
-  const ill = ['illness', 'injury'].includes(document.querySelector('.irep [name=kind]:checked')?.value);
-  li.querySelector(`[type=radio][value=${ill ? 'first_aid' : 'ok'}]`).checked = true; return li };
+  li.dataset.auto = ''; irResult(li); return li };
+/* until their result is picked by hand, it follows the kind */
+const irResult = li => { const ill = ['illness', 'injury'].includes(document.querySelector('.irep [name=kind]:checked')?.value);
+  li.querySelector(`[type=radio][value=${ill ? 'first_aid' : 'ok'}]`).checked = true };
+document.addEventListener('change', e => { const i = e.target; if (!i.matches || !i.matches('.irep [type=radio]')) return;
+  if (i.name === 'kind') document.querySelectorAll('#ir-people [data-auto]').forEach(irResult); else delete i.closest('li')?.dataset.auto });
+/* a visitor's name typed but not added is added */
+document.addEventListener('submit', e => { const i = e.target.matches('.irep') && e.target.querySelector('.iadd input'); if (i) irVisitor(i) }, true);
 const irHas = pk => document.querySelector(`#ir-people [name^=who-][value="${pk}"]`);
 const irMe = () => { const b = document.querySelector('.irep [data-add=me]'); if (b) b.hidden = !!irHas(b.dataset.pk) };
 const irPerson = (pk, name) => { if (irHas(pk)) return; const li = irRow('person', pk, name);
@@ -615,7 +621,8 @@ document.addEventListener('change', e => { const s = e.target; if (!s.matches ||
   s.value = ''; s.dispatchEvent(new Event('change')) });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.irep :is([data-add=visitor], [data-add=me], .ipx)'); if (!b) return;
   if (b.dataset.add === 'visitor') irVisitor(b.previousElementSibling); else if (b.dataset.add === 'me') irPerson(b.dataset.pk, b.dataset.name);
-  else { b.closest('li').remove(); irMe() } });
+  else { const li = b.closest('li'), list = li.parentNode, next = li.nextElementSibling || li.previousElementSibling; li.remove(); irMe();
+    (next?.querySelector('.ipx') || list.parentNode.querySelector('.ddb, select'))?.focus() } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('.irep .iadd input')) { e.preventDefault(); irVisitor(e.target) } });
 
 /* ---------- desktop notifications: new Updates as the computer's own notifications, while a page is open ----------

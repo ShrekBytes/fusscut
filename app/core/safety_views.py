@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import excel, incidents, rules, scope
-from .models import Incident, IncidentPerson
+from .models import ACTION_MAX, Incident, IncidentPerson
 from .stationery import DUE_SOON, is_due
 from .templatetags.portal import _with_year
 from .views import side_ctx
@@ -102,7 +102,7 @@ def form_page(request, f, inc=None, status=200, err=None):
         known |= {str(p.user_id): p.user for p in inc.involved.select_related("user") if p.user}
         names |= {f"L{l.pk}": l.name for l in incidents.used(inc)}
     return page(request, "safety_record.html", "/safety/incidents/" if inc else "/safety/record/", {
-        "f": f, "i": inc, "err": err, "kinds": Incident.KINDS, "results": IncidentPerson.RESULTS, "people": people,
+        "f": f, "i": inc, "err": err, "action_max": ACTION_MAX, "kinds": Incident.KINDS, "results": IncidentPerson.RESULTS, "people": people,
         "places": incidents.places(me), "box": box, "mine": any(pk == str(me.pk) for pk, _, _ in f["people"]),
         "rows": [{"k": k, "user": known.get(pk), "name": name, "result": result}
                  for k, (pk, name, result) in enumerate(f["people"]) if name or pk in known],
@@ -149,7 +149,7 @@ def incident_list(request):
     year = month[:4]
     return page(request, "safety_incidents.html", "/safety/incidents/", {
         "rows": incidents.filtered(me, kind, month),
-        "year": year if len(year) == 4 and year.isdigit() else rules.today().year,  # what Export writes
+        "year": rules.whole(year) if len(year) == 4 and rules.whole(year) else rules.today().year,  # what Export writes
         "kinds": Incident.KINDS, "months": incidents.months(me) if keeps else [],
         "q": {"kind": kind, "month": month}})
 
@@ -178,6 +178,6 @@ def delete(request, pk):
 def export_incidents(request):
     me = request.user
     scope.require_incidents(me)
-    year = request.GET.get("year", "")
+    year = rules.whole(request.GET.get("year"))
     now = rules.today().year
-    return excel.incidents_file(me, int(year) if year.isdigit() and now - 20 <= int(year) <= now else now)
+    return excel.incidents_file(me, year if year and now - 20 <= year <= now else now)
