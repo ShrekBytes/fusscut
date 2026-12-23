@@ -67,7 +67,7 @@ def _log(actor, inc, text, notify, subject=None):
 
 def _take(actor, inc, item, n):
     """Take `n` of a first-aid item out of the stock for an incident, and say how many really came out. Never refused:
-    past the stock it stops at 0 and the item asks the storekeeper to count it. They hear once it becomes low."""
+    past the stock it stops at 0 and the item asks the storekeeper to count it. They hear once it becomes low, but not who used it."""
     while True:
         item.refresh_from_db(fields=["stock", "low_at", "retired"])
         was, take = item.stock, min(n, item.stock)
@@ -79,7 +79,7 @@ def _take(actor, inc, item, n):
     keeper = scope.storekeeper()
     if keeper and keeper != actor and item.low and was > item.low_at:
         Activity.objects.create(actor=actor, subject=keeper, kind=Activity.STATIONERY, item=item,
-                                text=f"used first aid that left {lit(item.name)} low").notify.add(keeper)
+                                nameless=True, text=f"First aid was used and left {lit(item.name)} low").notify.add(keeper)
     return take
 
 

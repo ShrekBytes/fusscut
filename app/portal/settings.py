@@ -58,7 +58,9 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": SERVER.db or BASE_DIR / "data" / "fusscut.sqlite3",
-        "OPTIONS": {"init_command": "PRAGMA journal_mode=WAL;"},
+        # IMMEDIATE: a save waits its turn (up to `timeout` seconds) from its start. By default SQLite lets it read
+        # first and then refuses it at once, "database is locked", if another worker saved meanwhile.
+        "OPTIONS": {"init_command": "PRAGMA journal_mode=WAL;", "transaction_mode": "IMMEDIATE", "timeout": 20},
     }
 }
 

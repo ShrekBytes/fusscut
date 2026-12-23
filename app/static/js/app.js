@@ -623,7 +623,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.ma
    what was last seen is shared between them, so each Update is announced once. */
 (() => { const { uid, brand, sw } = document.body.dataset; if (!uid) return;
   const logo = document.querySelector('link[rel=icon][type="image/png"]')?.href;  /* the office's, if it has one */
-  const ON = `fusscut.desk.${uid}`, AT = `fusscut.deskAt.${uid}`, MIN = 60000, FEW = 3;
+  const ON = `fusscut.desk.${uid}`, AT = `fusscut.deskAt.${uid}`, MIN = 55000, FEW = 3;  /* a little under a minute: a hidden tab's timer runs once a minute */
   const able = 'Notification' in window && 'serviceWorker' in navigator && 'locks' in navigator;
   const computer = matchMedia('(hover:hover) and (pointer:fine)').matches;  /* phones pause a page in the background */
   const get = k => { try { return localStorage.getItem(k) } catch (_) { return null } };
@@ -647,8 +647,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.ma
     if (!d.count) return;
     document.body.dispatchEvent(new CustomEvent('feedChanged'));
     const away = gap > 5 * MIN;  /* no page was open, or the computer slept */
-    if (d.count > FEW || away && d.count > 1) await show(`${d.count} new updates${away ? ' while you were away' : ''}`, '/updates/', 'fusscut-many');
-    else for (const it of d.items) await show(it.text, it.url, `fusscut-${it.id}`);
+    try { if (d.count > FEW || away && d.count > 1) await show(`${d.count} new updates${away ? ' while you were away' : ''}`, '/updates/', 'fusscut-many');
+    else for (const it of d.items) await show(it.text, it.url, `fusscut-${it.id}`) }
+    catch (_) { put(AT, JSON.stringify({ at: now, seen: was.seen })) }  /* not shown: the next minute tries again */
   }).catch(() => {});  /* offline: the next minute tries again */
 
   /* the switch on your own profile, or why there is none */

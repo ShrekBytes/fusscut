@@ -565,9 +565,14 @@ class Activity(models.Model):
     created = models.DateTimeField(default=timezone.now)
     read_by = models.ManyToManyField(User, blank=True, related_name="+")
     notify = models.ManyToManyField(User, blank=True, related_name="+")  # NAMED kinds: the only people it is an Update for
+    nameless = models.BooleanField(default=False)  # the text stands alone: who did it isn't said (first aid used)
 
     class Meta:
         ordering = ["-created"]
+
+    def line(self, viewer):
+        """The whole line in plain words, with who did it."""
+        return self.wording(viewer) if self.nameless else f"{self.actor.name} {self.wording(viewer)}"
 
     def wording(self, viewer):
         """The text as `viewer` reads it."""

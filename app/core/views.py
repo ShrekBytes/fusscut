@@ -767,9 +767,9 @@ def feed_new(request):
     latest, after = up.values_list("pk", flat=True).first() or 0, request.GET.get("after", "")
     out = {"uid": me.pk, "latest": latest, "count": 0, "items": []}
     if after.isascii() and after.isdigit() and len(after) < 19 and int(after) < latest:
-        new = up.filter(pk__gt=int(after)).exclude(read_by=me)
+        new = up.filter(pk__gt=int(after), pk__lte=latest).exclude(read_by=me)
         out["count"] = new.count()
-        out["items"] = [{"id": a.pk, "text": f"{a.actor.name} {a.wording(me)}",
+        out["items"] = [{"id": a.pk, "text": a.line(me),
                          "url": f"/feed/{a.pk}/" if feed_target(me, a) else "/updates/"}
                         for a in reversed(new.select_related("actor", "subject", "task", "leave", "item_request",
                                                              "incident")[:NEW_ITEMS])]
