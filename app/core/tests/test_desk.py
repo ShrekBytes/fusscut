@@ -1,4 +1,7 @@
 """Desktop notifications: what /feed/new/ tells a page to announce. The same people and words as Updates."""
+from unittest import mock
+
+from django.db.models import QuerySet
 from django.test import TestCase
 
 from core.models import Activity, User
@@ -59,6 +62,22 @@ class FeedNew(TestCase):
             self.did(self.boss, self.emp)
         d = self.new()
         self.assertEqual((d["count"], len(d["items"])), (5, 3))
+
+    def test_one_made_while_answering_waits_for_the_next_time(self):
+        first, second = self.did(self.boss, self.emp), self.did(self.boss, self.emp)
+        real = QuerySet.first  # the latest is read just before the second is saved
+        with mock.patch.object(QuerySet, "first", lambda q: first.pk if q.model is Activity else real(q)):
+            d = self.new()
+        self.assertEqual((d["latest"], [i["id"] for i in d["items"]]), (first.pk, [first.pk]))
+        self.assertEqual([i["id"] for i in self.new(d["latest"])["items"]], [second.pk])
+
+    def test_first_aid_that_left_an_item_low_names_nobody(self):
+        a = self.did(self.boss, self.emp, "First aid was used and left Bandages low", Activity.STATIONERY, [self.emp])
+        Activity.objects.filter(pk=a.pk).update(nameless=True)
+        self.assertEqual(self.new()["items"][0]["text"], "First aid was used and left Bandages low")
+        html = self.client.get("/feed/").content.decode()
+        self.assertIn("First aid was used", html)
+        self.assertNotIn("Walid Hasan", html)
 
     def test_signed_out_goes_to_sign_in_and_pages_do_not_ask(self):
         self.assertContains(self.client.get("/profile/"), f'data-uid="{self.emp.pk}"')

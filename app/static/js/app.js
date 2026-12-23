@@ -586,24 +586,43 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   dt.items.remove(Number(b.dataset.n)); i.files = dt.files; lvFileList(i); lvSkipped(0); i.focus();
 });
 
-/* Report an incident: picking a person or an item, or adding a visitor's name, adds a row the form sends; × takes it
+/* Record an incident: picking a person or an item, or adding a visitor's name, adds a row the form sends; × takes it
    out. Without script the pickers send one of each themselves, so with script they are only pickers. */
 const irRow = (kind, value, name) => { const li = document.getElementById('ir-row-' + kind).content.firstElementChild.cloneNode(true);
-  li.querySelector('input[type=hidden]').value = value; li.querySelector('.ipw').append(name);
-  li.querySelector('.ipx').setAttribute('aria-label', 'Remove ' + name);
-  const n = li.querySelector('input[name=n]'); if (n) n.setAttribute('aria-label', 'How many ' + name); return li };
+  li.querySelector('.ipw').append(name); li.querySelector('.ipx').setAttribute('aria-label', 'Remove ' + name);
+  if (kind === 'item') { li.querySelector('input[type=hidden]').value = value; li.querySelector('input[name=n]').setAttribute('aria-label', 'How many ' + name); return li }
+  /* a person: a row number of its own, and first aid to start with when someone is ill or injured */
+  const k = Math.max(-1, ...[...document.querySelectorAll('#ir-people [name=row]')].map(r => +r.value)) + 1;
+  li.querySelector('[name=row]').value = k; li.querySelector('legend').textContent = 'What happened to ' + name;
+  li.querySelectorAll('[name$="-0"]').forEach(x => x.name = x.name.replace(/0$/, k));
+  li.querySelector(`[name="${kind === 'person' ? 'who' : 'name'}-${k}"]`).value = value;
+  li.dataset.auto = ''; irResult(li); return li };
+/* until their result is picked by hand, it follows the kind */
+const irResult = li => { const ill = ['illness', 'injury'].includes(document.querySelector('.irep [name=kind]:checked')?.value);
+  li.querySelector(`[type=radio][value=${ill ? 'first_aid' : 'ok'}]`).checked = true };
+document.addEventListener('change', e => { const i = e.target; if (!i.matches || !i.matches('.irep [type=radio]')) return;
+  if (i.name === 'kind') document.querySelectorAll('#ir-people [data-auto]').forEach(irResult); else delete i.closest('li')?.dataset.auto });
+/* a visitor's name typed but not added is added */
+document.addEventListener('submit', e => { const i = e.target.matches('.irep') && e.target.querySelector('.iadd input'); if (i) irVisitor(i) }, true);
+const irHas = pk => document.querySelector(`#ir-people [name^=who-][value="${pk}"]`);
+const irMe = () => { const b = document.querySelector('.irep [data-add=me]'); if (b) b.hidden = !!irHas(b.dataset.pk) };
+const irPerson = (pk, name) => { if (irHas(pk)) return; const li = irRow('person', pk, name);
+  li.querySelector('[name^=who-]').setAttribute('value', pk);
+  const face = document.querySelector(`.irep template[data-face="${pk}"]`)?.content.firstElementChild.cloneNode(true);
+  if (face) { face.classList.replace('s', 'xs'); li.querySelector('.ipw').prepend(face) }
+  document.getElementById('ir-people').append(li); irMe() };
+const irVisitor = i => { const v = i.value.trim(); if (!v) return; const li = irRow('visitor', v, v), s = document.createElement('small'); s.textContent = 'visitor';
+  li.querySelector('.ipw').append(s); document.getElementById('ir-people').append(li); i.value = '' };
 htmx.onLoad(el => el.querySelectorAll('.irep [data-add=people], .irep [data-add=item]').forEach(s => s.removeAttribute('name')));
 document.addEventListener('change', e => { const s = e.target; if (!s.matches || !s.matches('.irep select[data-add]') || !s.value) return;
-  const o = s.selectedOptions[0], person = s.dataset.add === 'people', list = document.getElementById(person ? 'ir-people' : 'ir-items');
-  if (!list.querySelector(`input[type=hidden][value="${o.value}"][name=${person ? 'people' : 'item'}]`)) {
-    const li = irRow(person ? 'person' : 'item', o.value, o.dataset.name || o.textContent);
-    if (person) { const face = s.parentNode.parentNode.querySelector(`template[data-face="${o.value}"]`)?.content.firstElementChild.cloneNode(true);
-      if (face) { face.classList.replace('s', 'xs'); li.querySelector('.ipw').prepend(face) } }
-    list.append(li); if (!person) li.querySelector('input[name=n]').select() }
+  const o = s.selectedOptions[0], name = o.dataset.name || o.textContent, list = document.getElementById('ir-items');
+  if (s.dataset.add === 'people') irPerson(o.value, name);
+  else if (!list.querySelector(`input[type=hidden][value="${o.value}"]`)) { const li = irRow('item', o.value, name); list.append(li); li.querySelector('input[name=n]').select() }
   s.value = ''; s.dispatchEvent(new Event('change')) });
-const irVisitor = i => { const v = i.value.trim(); if (!v) return; document.getElementById('ir-people').append(irRow('visitor', v, v)); i.value = '' };
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.irep [data-add=visitor]'); if (b) irVisitor(b.previousElementSibling);
-  const x = e.target.closest && e.target.closest('.irep .ipx'); if (x) x.closest('li').remove() });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.irep :is([data-add=visitor], [data-add=me], .ipx)'); if (!b) return;
+  if (b.dataset.add === 'visitor') irVisitor(b.previousElementSibling); else if (b.dataset.add === 'me') irPerson(b.dataset.pk, b.dataset.name);
+  else { const li = b.closest('li'), list = li.parentNode, next = li.nextElementSibling || li.previousElementSibling; li.remove(); irMe();
+    (next?.querySelector('.ipx') || list.parentNode.querySelector('.ddb, select'))?.focus() } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('.irep .iadd input')) { e.preventDefault(); irVisitor(e.target) } });
 
 /* ---------- desktop notifications: new Updates as the computer's own notifications, while a page is open ----------
@@ -611,7 +630,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.ma
    what was last seen is shared between them, so each Update is announced once. */
 (() => { const { uid, brand, sw } = document.body.dataset; if (!uid) return;
   const logo = document.querySelector('link[rel=icon][type="image/png"]')?.href;  /* the office's, if it has one */
-  const ON = `fusscut.desk.${uid}`, AT = `fusscut.deskAt.${uid}`, MIN = 60000, FEW = 3;
+  const ON = `fusscut.desk.${uid}`, AT = `fusscut.deskAt.${uid}`, MIN = 55000, FEW = 3;  /* a little under a minute: a hidden tab's timer runs once a minute */
   const able = 'Notification' in window && 'serviceWorker' in navigator && 'locks' in navigator;
   const computer = matchMedia('(hover:hover) and (pointer:fine)').matches;  /* phones pause a page in the background */
   const get = k => { try { return localStorage.getItem(k) } catch (_) { return null } };
@@ -635,8 +654,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.ma
     if (!d.count) return;
     document.body.dispatchEvent(new CustomEvent('feedChanged'));
     const away = gap > 5 * MIN;  /* no page was open, or the computer slept */
-    if (d.count > FEW || away && d.count > 1) await show(`${d.count} new updates${away ? ' while you were away' : ''}`, '/updates/', 'fusscut-many');
-    else for (const it of d.items) await show(it.text, it.url, `fusscut-${it.id}`);
+    try { if (d.count > FEW || away && d.count > 1) await show(`${d.count} new updates${away ? ' while you were away' : ''}`, '/updates/', 'fusscut-many');
+    else for (const it of d.items) await show(it.text, it.url, `fusscut-${it.id}`) }
+    catch (_) { put(AT, JSON.stringify({ at: now, seen: was.seen })) }  /* not shown: the next minute tries again */
   }).catch(() => {});  /* offline: the next minute tries again */
 
   /* the switch on your own profile, or why there is none */

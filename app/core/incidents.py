@@ -1,5 +1,5 @@
-"""Incidents: reporting, the first-aid items used, notes, follow-up, closing and deleting. Who may see or do what is
-decided in `scope`; each function here checks it first, so a view can't forget.
+"""Incidents: recording, editing and deleting, and the first-aid items used. Who may see or do what is decided in
+`scope`; each function here checks it first, so a view can't forget.
 
 Items used lower the stock through `stationery._move`, so the stock still equals the sum of its register. Using is
 never refused for low stock: what was used is kept as said, the stock stops at 0 and the item asks to be counted."""
@@ -12,62 +12,45 @@ from django.http import Http404
 from django.utils import timezone
 
 from . import rules, scope
-from .models import COMMENT_MAX, TOO_LONG, Activity, Incident, IncidentItem, IncidentNote, Item, StockChange, User, lit
+from .models import (ACTION_MAX, COMMENT_MAX, Activity, Incident, IncidentItem, IncidentPerson, Item, StockChange, User,
+                     lit)
 from .stationery import _line, _move, _number, amount
 
 KINDS = dict(Incident.KINDS)
+RESULTS = dict(IncidentPerson.RESULTS)
 
 
-def _text(v):
-    """What happened, first aid given, why, what will be done, a note."""
-    v = str(v or "").strip()
-    if len(v) > COMMENT_MAX:
-        raise ValidationError(TOO_LONG)
+EARLIEST = 2000  # a year before it is a slip of the keyboard
+
+
+def _text(v, field, limit):
+    """What happened, or what was done about it. Browsers send a line break as two characters; it counts as one."""
+    v = str(v or "").replace("\r\n", "\n").strip()
+    if len(v) > limit:
+        raise ValidationError(f"{field}: keep it under {limit:,} characters.")
     return v
-
-
-def _day(v, empty):
-    v = str(v or "").strip()
-    if not v:
-        raise ValidationError(empty)
-    try:
-        return datetime.strptime(v, "%Y-%m-%d").date()
-    except ValueError:
-        raise ValidationError("Use a date, such as 16 Dec 2026.")
 
 
 def _happened(day, at):
     """The moment it happened, in the office's time zone. Never in the future."""
-    d = _day(day, "Say on which day it happened.")
-    at = str(at or "").strip()
-    m = rules.parse_t(at) if at else 0
+    day, at = str(day or "").strip(), str(at or "").strip()
+    if not day:
+        raise ValidationError("Say on which day it happened.")
+    try:
+        d = datetime.strptime(day, "%Y-%m-%d").date()
+    except ValueError:
+        raise ValidationError("Use a date, such as 16 Dec 2026.")
+    if d.year < EARLIEST:
+        raise ValidationError("Check the year of the date.")
+    if not at:
+        raise ValidationError("Say at what time it happened, roughly if need be.")
+    m = rules.parse_t(at)
     if m is None:
         raise ValidationError("Use a time, such as 2:15 pm.")
     when = datetime.combine(d, time(m // 60, m % 60), tzinfo=rules.office().tz)
     if when > timezone.now() + timedelta(minutes=5):
         raise ValidationError("It can't have happened in the future.")
     return when
-
-
-def _facts(inc, data):
-    """The first aid given, whether they went to hospital (None: not said) and whether it was reported to an authority
-    ("" not decided yet)."""
-    inc.first_aid = _text(data.get("first_aid"))
-    inc.hospital = {"yes": True, "no": False}.get(str(data.get("hospital") or ""))
-    inc.told = data.get("told") if data.get("told") in ("yes", "no") else ""
-
-
-def overdue(inc):
-    """A follow-up whose date has passed without being done."""
-    return inc.is_open and inc.follow_up and inc.due is not None and inc.done is None and inc.due < rules.today()
-
-
-def summary(viewer):
-    """(open incidents, follow-ups overdue), for the Overview."""
-    scope.require_admin(viewer)
-    open_ = scope.incidents(viewer).filter(status=Incident.OPEN)
-    late = open_.filter(follow_up=True, done__isnull=True, due__lt=rules.today())
-    return open_.count(), late.count()
 
 
 def places(viewer):
@@ -89,9 +72,9 @@ def _log(actor, inc, text, notify, subject=None):
 
 # ---------- items used ----------
 
-def _use(actor, inc, item, n):
-    """Take `n` of a first-aid item out of the stock for an incident. Never refused: past the stock it stops at 0 and
-    the item asks the storekeeper to count it. The storekeeper hears once it becomes low."""
+def _take(actor, inc, item, n):
+    """Take `n` of a first-aid item out of the stock for an incident, and say how many really came out. Never refused:
+    past the stock it stops at 0 and the item asks the storekeeper to count it. They hear once it becomes low, but not who used it."""
     while True:
         item.refresh_from_db(fields=["stock", "low_at", "retired"])
         was, take = item.stock, min(n, item.stock)
@@ -100,161 +83,155 @@ def _use(actor, inc, item, n):
             break  # else the stock changed meanwhile: read it again. Nothing in stock changes nothing
     if take < n:
         Item.objects.filter(pk=item.pk).update(recount=True)
-    IncidentItem.objects.create(incident=inc, item=item, name=item.name, unit=item.unit, quantity=n, taken=take, by=actor)
     keeper = scope.storekeeper()
     if keeper and keeper != actor and item.low and was > item.low_at:
         Activity.objects.create(actor=actor, subject=keeper, kind=Activity.STATIONERY, item=item,
-                                text=f"used first aid that left {lit(item.name)} low").notify.add(keeper)
+                                nameless=True, text=f"First aid was used and left {lit(item.name)} low").notify.add(keeper)
+    return take
 
 
-def _item(pk):
-    item = scope.first_aid_items().filter(pk=pk).first() if str(pk).isdigit() else None
-    if item is None:
-        raise Http404
-    return item
+def _use(actor, inc, item, n):
+    IncidentItem.objects.create(incident=inc, item=item, name=item.name, unit=item.unit, quantity=n,
+                                taken=_take(actor, inc, item, n), by=actor)
 
 
-def _lines(items):
-    """[(item, how many)] from what was typed: an item and a number each, blanks left out."""
-    out = []
-    for pk, n in items:
-        if not str(pk or "").strip():
+def _correct(actor, inc, line, n):
+    """An edit says a line's number is now `n` (0: it was wrong). Only the difference moves the stock."""
+    if n == line.quantity:
+        return
+    if n > line.quantity:
+        line.taken += _take(actor, inc, line.item, n - line.quantity) if line.item else 0
+    else:
+        back = line.taken - min(line.taken, n)
+        if back and line.item:
+            _move(actor, line.item, back, StockChange.BACK, f"Put back: {inc.code} corrected", incident=inc)
+        line.taken -= back
+    if n:
+        line.quantity = n
+    else:
+        line.removed, line.removed_by = timezone.now(), actor
+    line.save()
+
+
+def _items(inc, typed):
+    """What the form's items mean: ({line already there: how many now}, [(item, how many)] to add). `typed` pairs a
+    number with 'L<pk>' for a line already there or an item's pk; blanks are left out."""
+    lines = {f"L{l.pk}": l for l in inc.items.filter(removed__isnull=True).select_related("item")} if inc else {}
+    now, new = dict.fromkeys(lines.values(), 0), []
+    for key, n in typed:
+        key = str(key or "").strip()
+        if not key:
             continue
-        out.append((_item(pk), _number(n, "Say how many were used.")))
+        n = _number(n, "Say how many were used.")
+        if key in lines:
+            now[lines[key]] += n
+            continue
+        item = scope.first_aid_items().filter(pk=rules.whole(key)).first()
+        if item is None:  # retired, or no longer first aid, since the form was opened
+            raise ValidationError("An item you picked is no longer in the first-aid box, so it was taken off this "
+                                  "form. Save again if the rest is right.")
+        same = next((l for l in now if l.item_id == item.pk), None)
+        if same:  # the item picked again: more of the same
+            now[same] += n
+        else:
+            new.append((item, n))
+    return now, new
+
+
+# ---------- recording and editing ----------
+
+def _people(inc, typed):
+    """The people involved, from (a sign-in's pk or '', a visitor's name, their result). Someone deactivated since
+    may stay on an incident that already names them."""
+    may = set(people_choices().values_list("pk", flat=True))
+    if inc:
+        may |= set(inc.involved.exclude(user=None).values_list("user", flat=True))
+    out, seen = [], set()
+    for pk, name, result in typed:
+        pk, name = str(pk or "").strip(), _line(name, 80)
+        user = rules.whole(pk)
+        result = result if result in RESULTS else ""
+        if pk:
+            if user not in may:
+                raise ValidationError("Pick people from the list.")
+            if user not in seen:
+                seen.add(user)
+                out.append(IncidentPerson(user_id=user, result=result))
+        elif name:
+            out.append(IncidentPerson(name=name, result=result))
     return out
 
 
-@transaction.atomic
-def add_item(actor, inc, pk, n):
-    """The first aider or an admin adds items used later."""
-    scope.require_incidents(actor)
-    item = _item(pk)
-    _use(actor, inc, item, _number(n, "Say how many were used."))
-
-
-@transaction.atomic
-def put_back(actor, line):
-    """A wrong line comes off, and what it took goes back in stock. Both stock changes are kept."""
-    scope.require_incidents(actor)
-    if not IncidentItem.objects.filter(pk=line.pk, removed__isnull=True).update(removed=timezone.now(), removed_by=actor):
-        raise ValidationError("This was already put back.")
-    line.refresh_from_db()
-    if line.item_id and line.taken:
-        _move(actor, line.item, line.taken, StockChange.BACK, f"Put back from {line.incident.code}",
-              incident=line.incident)
-
-
-# ---------- reporting ----------
-
-@transaction.atomic
-def report(actor, data):
-    """Anyone signed in reports one, at any time after it happened. The first aider and admins also give the first aid
-    given, whether they went to hospital and whether it was reported to an authority. `data`: kind, day, time, place,
-    what, people (pks), visitors (names), items ([(pk, how many)]) and those three."""
-    if not (actor.is_authenticated and actor.is_active):
-        raise Http404
+def _fill(actor, inc, data):
+    """Check and save everything the form says, on a new incident or an existing one."""
+    old = inc if inc.pk else None
+    what = _text(data.get("what"), "What happened", COMMENT_MAX)
+    if not what:
+        raise ValidationError("Say what happened.")
     kind = str(data.get("kind") or "")
     if kind not in KINDS:
         raise ValidationError("Pick what kind of incident it was.")
-    when = _happened(data.get("day"), data.get("time"))
-    place = _line(data.get("place"), 120)
-    if not place:
-        raise ValidationError("Say where it happened.")
-    what = _text(data.get("what"))
-    if not what:
-        raise ValidationError("Say what happened.")
-    pks = {int(p) for p in data.get("people") or () if str(p).isdigit()}
-    people = list(people_choices().filter(pk__in=pks))
-    if len(people) != len(pks):
-        raise ValidationError("Pick people from the list.")
-    visitors = [_line(v, 80) for v in data.get("visitors") or ()]
-    lines = _lines(data.get("items") or ())
-    inc = Incident(kind=kind, happened=when, place=place, what=what, reported_by=actor,
-                   visitors="\n".join(v for v in visitors if v))
-    if scope.keeps_incidents(actor):
-        _facts(inc, data)
+    people = _people(old, data.get("people") or ())
+    now, new = _items(old, data.get("items") or ())
+    inc.kind, inc.what, inc.happened = kind, what, _happened(data.get("day"), data.get("time"))
+    inc.place, inc.action = _line(data.get("place"), 120), _text(data.get("action"), "What was done about it", ACTION_MAX)
     inc.save()
-    inc.people.set(people)
-    for item, n in lines:
+    inc.involved.all().delete()
+    for p in people:
+        p.incident = inc
+    IncidentPerson.objects.bulk_create(people)
+    for line, n in now.items():
+        _correct(actor, inc, line, n)
+    for item, n in new:
         _use(actor, inc, item, n)
-    _log(actor, inc, f"reported {inc.code}, {KINDS[kind].lower()}", [scope.first_aider(), *scope.admins()])
+
+
+@transaction.atomic
+def record(actor, data):
+    """Anyone signed in records one, at any time after it happened, all with the same form. The first aider, admins and
+    the people named in it are told. `data`: what, kind, day, time, place, action, people ([(pk, name, result)]) and
+    items ([(pk, how many)])."""
+    if not (actor.is_authenticated and actor.is_active):
+        raise Http404
+    inc = Incident(reported_by=actor)
+    _fill(actor, inc, data)
+    _log(actor, inc, f"recorded {inc.code}, {KINDS[inc.kind].lower()}",
+         [scope.first_aider(), *scope.admins(), *(p.user for p in inc.involved.select_related("user"))])
     return inc
 
 
-@transaction.atomic
-def set_first_aid(actor, inc, data):
-    """The first aider or an admin records the first aid given, hospital and authority, at any time."""
-    scope.require_incidents(actor)
-    _facts(inc, data)
-    inc.save(update_fields=["first_aid", "hospital", "told"])
-
-
-def add_note(actor, inc, text):
-    """A later fact, by the first aider, an admin or a person involved. Never edited or deleted."""
-    if not scope.may_note(actor, inc):
-        raise Http404
-    text = _text(text)
-    if not text:
-        raise ValidationError("Write the note first.")
-    return IncidentNote.objects.create(incident=inc, author=actor, text=text)
-
-
-# ---------- follow-up and closing ----------
-
-@transaction.atomic
-def set_follow_up(actor, inc, data):
-    """Admins: whether one is needed, why it happened, what will be done, who does it, by when and when it was done."""
-    scope.require_admin(actor)
-    if not inc.is_open:
-        raise ValidationError("This incident is closed.")
-    inc.follow_up = bool(data.get("follow_up"))
-    if not inc.follow_up:
-        inc.why = inc.action = ""
-        inc.owner = inc.due = inc.done = None
-    else:
-        inc.why, inc.action = _text(data.get("why")), _text(data.get("action"))
-        if not inc.action:
-            raise ValidationError("Say what will be done.")
-        owner = str(data.get("owner") or "")
-        inc.owner = people_choices().filter(pk=owner).first() if owner.isdigit() else None
-        if owner and inc.owner is None:
-            raise ValidationError("Pick who does it from the list.")
-        inc.due = _day(data.get("due"), "Say by when it will be done.")
-        done = str(data.get("done") or "").strip()
-        inc.done = _day(done, "") if done else None
-        if inc.done and inc.done > rules.today():
-            raise ValidationError("It can't be done in the future.")
-    inc.save(update_fields=["follow_up", "why", "action", "owner", "due", "done"])
+def version(inc):
+    """Changes with every edit: a form opened before someone else's edit can't undo it."""
+    return inc.edited.isoformat() if inc.edited else ""
 
 
 @transaction.atomic
-def close(actor, inc):
-    """The first aider or an admin closes one that needs no follow-up; one with a follow-up is closed by an admin once
-    the follow-up is done. The reporter and the people involved are told."""
-    scope.require_incidents(actor)
-    inc.refresh_from_db()
-    if inc.follow_up:
-        scope.require_admin(actor)
-        if not inc.done:
-            raise ValidationError("Close it once the follow-up is done.")
-    if not Incident.objects.filter(pk=inc.pk, status=Incident.OPEN).update(
-            status=Incident.CLOSED, closed_by=actor, closed=timezone.now()):
-        raise ValidationError("This incident is already closed.")
-    inc.refresh_from_db()
-    _log(actor, inc, f"closed {inc.code}, which {{who}} reported", [inc.reported_by, *inc.people.all()],
-         subject=inc.reported_by)
+def edit(actor, inc, data):
+    """Whoever recorded it, the first aider or an admin corrects anything on it, at any time. It says who did last and
+    when; nobody is told."""
+    scope.require_edit_incident(actor, inc)
+    inc = Incident.objects.select_related("edited_by").get(pk=inc.pk)
+    if str(data.get("version") or "") != version(inc):
+        raise ValidationError(f"{inc.edited_by.name if inc.edited_by else 'Someone'} changed this incident while you "
+                              "were editing. Open it again to see it as it is now.")
+    inc.edited_by, inc.edited = actor, timezone.now()
+    _fill(actor, inc, data)
+    _log(actor, inc, f"edited {inc.code}", [])
+    return inc
 
 
 @transaction.atomic
 def delete(actor, inc, items_back):
     """The super admin deletes an incident made by mistake, putting its items back in stock or not. Activity keeps who
-    deleted which number; the number is never used again."""
+    deleted which number; the number is never used again. Nobody keeps an Update about it: some who were told may have
+    been taken off it since."""
     scope.require_super_admin(actor)
     code = inc.code
     if items_back:
         for line in inc.items.filter(removed__isnull=True, item__isnull=False, taken__gt=0).select_related("item"):
             _move(actor, line.item, line.taken, StockChange.BACK, f"Put back: {code} deleted", incident=inc)
     _log(actor, None, f"deleted {code}" + (" and put its items back" if items_back else ""), [])
+    Activity.notify.through.objects.filter(activity__incident=inc).delete()
     inc.delete()
     return code
 
@@ -263,7 +240,7 @@ def delete(actor, inc, items_back):
 
 def used(inc):
     """The items used, each with what it says: '2 pads'."""
-    lines = list(inc.items.select_related("by", "removed_by"))
+    lines = list(inc.items.filter(removed__isnull=True).select_related("by", "item"))
     for line in lines:
         line.said = amount(line.quantity, line.unit)
     return lines
@@ -278,23 +255,27 @@ def by_month(viewer, year):
     return out
 
 
-def filtered(viewer, kind="", month="", status=""):
-    """The Incidents list, newest first, each marked `late` when its follow-up is overdue, with the first aider's and
-    admins' filters."""
-    q = scope.incidents(viewer).select_related("reported_by").prefetch_related("people")
+def filtered(viewer, kind="", month=""):
+    """The Incidents list, newest first, with the first aider's and admins' filters. Each has its people and visitors
+    apart and `worst`, the most serious result."""
+    q = scope.incidents(viewer).select_related("reported_by").prefetch_related("involved__user")
     if scope.keeps_incidents(viewer):
         if kind in KINDS:
             q = q.filter(kind=kind)
-        if status in (Incident.OPEN, Incident.CLOSED):
-            q = q.filter(status=status)
         try:
             m = datetime.strptime(month, "%Y-%m")
-            q = q.filter(happened__year=m.year, happened__month=m.month)
+            if m.year >= EARLIEST:
+                q = q.filter(happened__year=m.year, happened__month=m.month)
         except ValueError:
             pass
-    rows = list(q)
+    rows, order = list(q), list(RESULTS)
     for inc in rows:
-        inc.late = overdue(inc)
+        who = list(inc.involved.all())
+        inc.faces = [p.user for p in who if p.user]
+        inc.visitors = len(who) - len(inc.faces)
+        said = [p.result for p in who if p.result]
+        inc.worst = max(said, key=order.index) if said else ""
+        inc.worst_said = RESULTS.get(inc.worst, "")
     return rows
 
 

@@ -11,7 +11,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from . import rules
-from .models import (Activity, Attendance, DayNote, Entry, EntryComment, ExtraDay, Holiday, Incident, IncidentItem, Item, ItemPicture, ItemRequest,
+from .models import (Activity, Attendance, DayNote, Entry, EntryComment, ExtraDay, Holiday, Incident, Item, ItemPicture, ItemRequest,
                      LeaveDay, LeaveFile, LeaveRequest, Logo, Photo, StockChange, Task, TaskComment, Unlock, User, Workspace)
 
 
@@ -110,7 +110,7 @@ def feed(viewer):
     mine = (Q(actor=viewer) | Q(subject=viewer, actor__role__in=["admin", "super"])
             | Q(subject=viewer, kind=Activity.STATIONERY))
     told = Activity.notify.through.objects.filter(user=viewer).values("activity")
-    # an incident reported (the first aider) or closed (its people), only while they may still open it
+    # an incident recorded (the first aider and its people), only while they may still open it
     mine |= Q(kind=Activity.SAFETY, pk__in=told) & (Q(incident__isnull=True) | Q(incident__in=incidents(viewer)))
     if storekeeper() == viewer:
         mine |= Q(kind=Activity.STATIONERY, pk__in=told)
@@ -666,14 +666,14 @@ def item_request(viewer, pk):
 # ---------- safety ----------
 
 def first_aider():
-    """The one person who records incidents and first aid and sees every incident, or None. Someone deactivated is
+    """The one person who is told of every incident and may see and correct them all, or None. Someone deactivated is
     none; then the admins do it."""
     p = Workspace.get().first_aider
     return p if p and p.is_active else None
 
 
 def keeps_incidents(viewer):
-    """Every incident, its first aid, items and closing: the first aider and admins. Nothing outside Safety."""
+    """Reads and edits every incident: the first aider and admins. Nothing outside Safety."""
     return viewer.is_authenticated and (viewer.is_admin or first_aider() == viewer)
 
 
@@ -683,47 +683,34 @@ def require_incidents(viewer):
 
 
 def incidents(viewer):
-    """Every incident for the first aider and admins; for anyone else those they reported or are involved in."""
+    """Every incident for the first aider and admins; for anyone else those they recorded or are involved in."""
     if keeps_incidents(viewer):
         return Incident.objects.all()
-    return Incident.objects.filter(Q(reported_by=viewer) | Q(people=viewer)).distinct()
+    return Incident.objects.filter(Q(reported_by=viewer) | Q(involved__user=viewer)).distinct()
 
 
 def incident(viewer, pk):
-    return get_object_or_404(incidents(viewer).select_related("reported_by", "closed_by", "owner"), pk=pk)
+    return get_object_or_404(incidents(viewer).select_related("reported_by", "edited_by"), pk=pk)
 
 
 def may_open_incident(viewer, inc):
     return incidents(viewer).filter(pk=inc.pk).exists()
 
 
-def may_note(viewer, inc):
-    """Incident notes: the first aider, admins and the people involved, not the reporter as such."""
-    return keeps_incidents(viewer) or inc.people.filter(pk=viewer.pk).exists()
-
-
 def incident_rights(viewer, inc):
-    """What the viewer may do on an incident they may open: record first aid and items, add notes, set the follow-up
-    (admins, while open), close it (the first aider or an admin; with a follow-up only admins) and delete it (the
-    super admin)."""
-    keeps, out = keeps_incidents(viewer), set()
-    if keeps:
-        out |= {"first_aid", "items"}
-    if may_note(viewer, inc):
-        out.add("note")
-    if viewer.is_admin and inc.is_open:
-        out.add("follow_up")
-    if keeps and inc.is_open and (not inc.follow_up or viewer.is_admin):
-        out.add("close")
+    """What the viewer may do on an incident they may open: edit it (whoever recorded it, the first aider and admins)
+    and delete it (the super admin)."""
+    out = set()
+    if keeps_incidents(viewer) or inc.reported_by_id == viewer.pk:
+        out.add("edit")
     if viewer.is_super_admin:
         out.add("delete")
     return out
 
 
-def incident_line(viewer, inc, pk):
-    """A line of items used, for the first aider and admins."""
-    require_incidents(viewer)
-    return get_object_or_404(IncidentItem, incident=inc, pk=pk)
+def require_edit_incident(viewer, inc):
+    if "edit" not in incident_rights(viewer, inc):
+        raise Http404
 
 
 def day_status(person, day):

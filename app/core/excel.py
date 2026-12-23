@@ -540,12 +540,10 @@ def _first_aid(b):
 # ---------- incidents ----------
 
 INCIDENTS = [("Number", 10, "text"), ("Happened", 13, "date"), ("Time", 9, "time"), ("Kind", 20, "text"),
-             ("Where", 18, "text"), ("People involved", 28, "long"), ("What happened", 48, "long"),
-             ("First aid given", 36, "long"), ("Items used", 28, "long"), ("Went to hospital", 10, "text"),
-             ("Told an authority", 12, "text"), ("Reported by", 22, "text"), ("Reported on", 13, "date"),
-             ("Follow-up", 10, "text"), ("Why", 30, "long"), ("What will be done", 30, "long"), ("Who does it", 22, "text"),
-             ("By", 13, "date"), ("Done", 13, "date"), ("Status", 9, "text"), ("Closed by", 22, "text"),
-             ("Closed on", 13, "date")]
+             ("Where", 18, "text"), ("People involved", 34, "long"), ("What happened", 48, "long"),
+             ("What was done about it", 48, "long"), ("Items used", 28, "long"), ("Notes", 36, "long"),
+             ("Recorded by", 22, "text"), ("Recorded on", 13, "date"), ("Last edited by", 22, "text"),
+             ("Last edited on", 13, "date")]
 
 
 def incidents_file(viewer, year):
@@ -555,15 +553,15 @@ def incidents_file(viewer, year):
     b = Book()
     rows = []
     for i in scope.incidents(viewer).filter(happened__year=year).order_by("happened", "pk").select_related(
-            "reported_by", "owner", "closed_by").prefetch_related("people", "items"):
+            "reported_by", "edited_by").prefetch_related("involved__user", "items", "notes__author"):
         at = rules.local(i.happened)
         used = "\n".join(f"{stationery.amount(l.quantity, l.unit)} {l.name}" for l in i.items.all() if not l.removed)
-        rows.append((i.code, at.date(), at.hour * 60 + at.minute, i.get_kind_display(), i.place,
-                     "\n".join([p.name for p in i.people.all()] + [f"{v} (visitor)" for v in i.visitor_names]),
-                     i.what, i.first_aid, used, {True: "Yes", False: "No"}.get(i.hospital, ""), i.get_told_display(),
-                     i.reported_by.name, rules.local(i.created).date(), "Yes" if i.follow_up else "No", i.why, i.action,
-                     i.owner.name if i.owner else "", i.due, i.done, i.get_status_display(),
-                     i.closed_by.name if i.closed_by else "", rules.local(i.closed).date() if i.closed else None))
+        who = "\n".join(p.said + ("" if p.user else " (visitor)") + (f": {p.get_result_display()}" if p.result else "")
+                        for p in i.involved.all())
+        rows.append((i.code, at.date(), at.hour * 60 + at.minute, i.get_kind_display(), i.place, who, i.what, i.action,
+                     used, "\n".join(f"{n.author.name}: {n.text}" for n in i.notes.all()), i.reported_by.name,
+                     rules.local(i.created).date(), i.edited_by.name if i.edited_by else "",
+                     rules.local(i.edited).date() if i.edited else None))
     b.list("Incidents", f"Incidents, {year}", INCIDENTS, rows, _as_of(b))
     counts = incidents.by_month(viewer, year)
     s = b.sheet("By month", f"Incidents by month, {year}", side=1)
