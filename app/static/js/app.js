@@ -605,3 +605,52 @@ const irVisitor = i => { const v = i.value.trim(); if (!v) return; document.getE
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.irep [data-add=visitor]'); if (b) irVisitor(b.previousElementSibling);
   const x = e.target.closest && e.target.closest('.irep .ipx'); if (x) x.closest('li').remove() });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('.irep .iadd input')) { e.preventDefault(); irVisitor(e.target) } });
+
+/* ---------- desktop notifications: new Updates as the computer's own notifications, while a page is open ----------
+   Switched on per person and browser (Profile). Every page asks /feed/new/ once a minute, the open tabs taking turns:
+   what was last seen is shared between them, so each Update is announced once. */
+(() => { const { uid, brand, sw } = document.body.dataset; if (!uid) return;
+  const logo = document.querySelector('link[rel=icon][type="image/png"]')?.href;  /* the office's, if it has one */
+  const ON = `fusscut.desk.${uid}`, AT = `fusscut.deskAt.${uid}`, MIN = 60000, FEW = 3;
+  const able = 'Notification' in window && 'serviceWorker' in navigator && 'locks' in navigator;
+  const computer = matchMedia('(hover:hover) and (pointer:fine)').matches;  /* phones pause a page in the background */
+  const get = k => { try { return localStorage.getItem(k) } catch (_) { return null } };
+  const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch (_) {} };
+  const on = () => able && computer && Notification.permission === 'granted' && get(ON) === '1';
+  const worker = async () => { const reg = await navigator.serviceWorker.register(sw);
+    const w = reg.active || reg.waiting || reg.installing;
+    if (w.state !== 'activated') await new Promise((ok, no) => w.addEventListener('statechange', () => {
+      if (w.state === 'activated') ok(); else if (w.state === 'redundant') no(new Error('worker')) }));
+    return reg };
+  const show = async (body, url, tag) => (await worker()).showNotification(brand, { body, tag, renotify: true, data: { url }, ...(logo && { icon: logo }) });
+
+  const check = () => on() && navigator.locks.request('fusscut.desk', { ifAvailable: true }, async lock => { if (!lock) return;
+    const was = JSON.parse(get(AT) || '{}'), now = Date.now(), gap = now - (was.at || 0);
+    if (gap >= 0 && gap < MIN) return;
+    put(AT, JSON.stringify({ ...was, at: now }));
+    const r = await fetch('/feed/new/' + (was.seen == null ? '' : `?after=${was.seen}`));
+    if (!r.ok || r.redirected) return;  /* signed out */
+    const d = await r.json(); if (String(d.uid) !== uid) return;  /* someone else signed in from another tab */
+    put(AT, JSON.stringify({ at: now, seen: d.latest }));
+    if (!d.count) return;
+    document.body.dispatchEvent(new CustomEvent('feedChanged'));
+    const away = gap > 5 * MIN;  /* no page was open, or the computer slept */
+    if (d.count > FEW || away && d.count > 1) await show(`${d.count} new updates${away ? ' while you were away' : ''}`, '/updates/', 'fusscut-many');
+    else for (const it of d.items) await show(it.text, it.url, `fusscut-${it.id}`);
+  }).catch(() => {});  /* offline: the next minute tries again */
+
+  /* the switch on your own profile, or why there is none */
+  const paint = () => { const s = document.getElementById('desk'); if (!s) return;
+    const blocked = able && Notification.permission === 'denied', why = !isSecureContext ? 'https' : blocked ? 'blocked' : '';
+    s.hidden = !computer || !able && !why;
+    s.querySelector('.sw').hidden = !!why; s.querySelector('input').checked = on();
+    s.querySelectorAll('[data-why]').forEach(p => p.hidden = p.dataset.why !== why) };
+  document.addEventListener('change', async ev => { const i = ev.target; if (!i.matches('#desk input')) return;
+    const want = i.checked; put(ON, null);
+    if (want && await Notification.requestPermission() === 'granted') { put(AT, null); put(ON, '1');  /* from now on, not what is already there */
+      try { await show('Desktop notifications are on.', '/updates/', 'fusscut-on') } catch (_) { put(ON, null) }
+      check() }
+    paint() });
+  document.addEventListener('htmx:afterSettle', paint);
+  addEventListener('storage', ev => { if (ev.key === ON) paint() });
+  paint(); check(); setInterval(check, 15000) })();

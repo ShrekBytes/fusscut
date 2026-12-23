@@ -228,6 +228,10 @@ A task an employee created for themselves. They may edit or delete it; on other 
 Something another person did that you should know about, with an unread state. Employees only get updates about their own work.
 _Avoid_: Notification, alert
 
+**Desktop notification**:
+A new update shown by the computer itself while Fusscut is open in a browser tab. Each person switches it on in their own browser. It is a way to show an update, not another kind of item.
+_Avoid_: Push, alert
+
 **Activity**:
 The history of actions you are allowed to see, your own included. Every unlock, and every change made on an unlocked day, appears here.
 _Avoid_: Log, audit trail, history
