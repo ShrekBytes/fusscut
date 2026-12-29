@@ -7,6 +7,7 @@ from django.utils.safestring import mark_safe
 
 from .. import pictures, rules, scope
 from ..icons import ICONS, ITEM_ICONS
+from ..models import HUES
 from ..stationery import DUE_SOON
 
 register = template.Library()
@@ -75,6 +76,13 @@ def ip(item, cls=""):
                            cls, item.pk, item.picture_v)
     return format_html('<span class="ip tint {}" style="--h:{}" aria-hidden="true">{}</span>', cls, item.colour,
                        item_icon(item.icon))
+
+
+@register.simple_tag
+def cat_icon(cat, n):
+    """A category's icon; the colours go in order down the list."""
+    return format_html('<span class="ip tint s" style="--h:var(--hue-{})" aria-hidden="true">{}</span>', HUES[n % len(HUES)],
+                       item_icon(cat["icon"]))
 
 
 @register.filter

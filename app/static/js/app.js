@@ -549,7 +549,7 @@ document.addEventListener('input', ev => { const t = ev.target; if (t.tagName !=
 document.addEventListener('input', ev => { const i = ev.target, sel = i.dataset && i.dataset.filter; if (!sel) return;
   const list = document.querySelector(sel), q = i.value.trim().toLowerCase(); let n = 0;
   for (const li of list.children) { if (li.classList.contains('hg')) { li.hidden = !!q; continue }  // a group heading: only without a search
-    const hit = li.textContent.toLowerCase().includes(q); li.hidden = !hit; if (hit) n++ }
+    const hit = li.textContent.toLowerCase().includes(q); li.hidden = !hit || (!q && 'away' in li.dataset); if (hit) n++ }  // away: only a search finds it
   const none = document.querySelector(sel + '-n'); if (none) none.hidden = n > 0 || !q });
 
 /* Apply for leave: a half day shades its calendar day at once */

@@ -1,6 +1,6 @@
 """Safety: the First-aid box, Record and Incidents. First-aid items are stationery items (core/stationery.py keeps
 them); everyone sees what is in the box, how many and its date. Only those who read stock (scope.may_read_stock) see
-what needs attention: low at, Low and Due, the next check, and the way to the item in Stock.
+what needs attention: low at, Low and Due, and the way to the item in Stock.
 
 Incidents' rules are in core/incidents.py, and who sees which one in core/scope.py. These views only read the form and
 render."""
@@ -33,16 +33,11 @@ def _date(item, staff):
 
 
 def box(viewer):
-    """The page's numbers: the items in the box, and the box itself (the item marked as it) beside them."""
-    staff = scope.may_read_stock(viewer)
-    every = list(scope.first_aid_items().prefetch_related("done__by"))
-    for i in every:
-        i.last = next(iter(i.done.all()), None)
-    checks = [i for i in every if i.box]  # the box itself, beside its items
-    items = [i for i in every if not i.box]
+    """Whether the viewer keeps or oversees the box, and what is in it."""
+    staff, items = scope.may_read_stock(viewer), list(scope.first_aid_items())
     for i in items:
         i.date_text, i.date_cls = _date(i, staff)
-    return staff, items, checks
+    return staff, items
 
 
 TABS = [("/safety/", "First-aid box", 0), ("/safety/record/", "Record", 0), ("/safety/incidents/", "Incidents", 0)]
@@ -56,12 +51,12 @@ def page(request, template, tab, ctx, status=200):
 
 def first_aid(request):
     me = request.user
-    staff, items, checks = box(me)
+    staff, items = box(me)
     show = request.GET.get("show") if staff and request.GET.get("show") in dict(SHOWS) else "all"
     lists = {"all": items, "low": [i for i in items if i.low], "due": [i for i in items if is_due(i)]}
     return page(request, "safety.html", "/safety/", {
         "staff": staff, "keeping": scope.storekeeper() == me,
-        "keeper": scope.storekeeper(), "items": lists[show], "count": len(items), "checks": checks, "show": show,
+        "keeper": scope.storekeeper(), "items": lists[show], "count": len(items), "show": show,
         "filters": [(k, label, len(lists[k])) for k, label in SHOWS]})
 
 

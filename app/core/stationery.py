@@ -19,7 +19,7 @@ from django.utils import timezone
 from PIL import Image
 
 from . import pictures, rules, scope
-from .models import COMMENT_MAX, TOO_LONG, Activity, Item, ItemDone, ItemPicture, ItemRequest, StockChange, lit
+from .models import COMMENT_MAX, TOO_LONG, Activity, Category, Item, ItemDone, ItemPicture, ItemRequest, StockChange, lit
 
 MOST = 99_999  # a sane ceiling for any number typed here
 OFF = "Requests open once the super admin chooses a storekeeper and an approver."
@@ -182,12 +182,10 @@ def next_due(item):
 
 
 def _due(data):
-    """What is due, when, and every how many months, as typed: all empty, or at least the first two."""
+    """What is due, when, and every how many months, as typed: nothing without a kind, else at least the first two."""
     kind, day, every = (str(data.get(k) or "").strip() for k in ("due_kind", "due", "due_every"))
     if not kind:
-        if day or every:
-            raise ValidationError("Pick what is due, or clear its date and repeat.")
-        return "", None, None
+        return "", None, None  # the form hides the other two
     if kind not in dict(Item.DUE):
         raise ValidationError("Pick what is due.")
     if not day:
@@ -212,6 +210,47 @@ def mark_done(actor, item, after, was):
         raise ValidationError("This was changed meanwhile. Close this and look again.")
     ItemDone.objects.create(item=item, by=actor, kind=kind, due=seen)
     item.refresh_from_db()
+
+
+# ---------- categories ----------
+
+FIXED = {"first aid": Category.FIRST_AID, "first-aid": Category.FIRST_AID, "other": Category.OTHER}  # always there
+
+
+def _shelf(data):
+    """(category, first aid) as picked: a category, First aid, Other (nothing picked), or the name of a new one. A new
+    name that is already there means that one."""
+    key = str(data.get("category") or Category.OTHER)
+    if key == "new":
+        name = _line(data.get("new_category"), 40)
+        if not name:
+            raise ValidationError("Name the new category.")
+        key = FIXED.get(name.lower())
+        if not key:
+            return Category.objects.filter(name__iexact=name).first() or Category(name=name), False
+    if key in (Category.FIRST_AID, Category.OTHER):
+        return None, key == Category.FIRST_AID
+    category = Category.objects.filter(pk=key).first() if key.isascii() and key.isdigit() and len(key) < 18 else None
+    if category is None:
+        raise ValidationError("That category is gone. Pick another.")
+    return category, False
+
+
+def rename_category(actor, category, name):
+    scope.require_storekeeper(actor)
+    name = _line(name, 40)
+    if not name:
+        raise ValidationError("Give the category a name.")
+    if name.lower() in FIXED or Category.objects.filter(name__iexact=name).exclude(pk=category.pk).exists():
+        raise ValidationError(f"There is already a category called {name}.")
+    category.name = name
+    category.save(update_fields=["name"])
+
+
+def delete_category(actor, category):
+    """Its items move to Other, retired ones too."""
+    scope.require_storekeeper(actor)
+    category.delete()
 
 
 # ---------- items ----------
@@ -244,8 +283,7 @@ def save_item(actor, item, data, picture=None):
     if icon not in dict(Item.ICONS):
         raise ValidationError("Pick one of the icons.")
     due = _due(data)
-    first_aid = bool(data.get("first_aid"))
-    box = first_aid and bool(data.get("box"))
+    category, first_aid = _shelf(data)
     requestable = bool(data.get("requestable")) and not first_aid
     first = _number(data.get("stock") or "0", "", least=0) if new else 0
     shot = _picture(picture) if picture else None
@@ -254,7 +292,9 @@ def save_item(actor, item, data, picture=None):
     elif item.requestable and not requestable and item.requests.filter(status__in=ItemRequest.OPEN).exists():
         raise ValidationError("It has open requests. Finish them before turning requests off.")
     item.name, item.unit, item.low_at, item.icon = name, unit, low, icon
-    item.requestable, item.first_aid, item.box = requestable, first_aid, box
+    if category and not category.pk:
+        category.save()
+    item.requestable, item.first_aid, item.category = requestable, first_aid, category
     item.due_kind, item.due, item.due_every = due
     if shot:
         item.picture_v = sha256(shot).hexdigest()[:12]
@@ -266,9 +306,7 @@ def save_item(actor, item, data, picture=None):
             _move(actor, item, first, StockChange.FIRST)
     else:
         item.save(update_fields=["name", "unit", "low_at", "icon", "requestable", "picture_v", "due_kind", "due",
-                                 "due_every", "first_aid", "box"])
-    if box:  # there is one box
-        Item.objects.filter(box=True).exclude(pk=item.pk).update(box=False)
+                                 "due_every", "first_aid", "category"])
     if shot:
         ItemPicture.objects.update_or_create(item=item, defaults={"data": shot})
     elif not item.picture_v:

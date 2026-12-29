@@ -603,7 +603,7 @@ def require_stationery_approver(viewer):
 def items(viewer):
     """Every item with its stock, retired ones too."""
     require_stock(viewer)
-    return Item.objects.all()
+    return Item.objects.select_related("category")
 
 
 def requestable_items():

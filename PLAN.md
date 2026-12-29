@@ -248,8 +248,12 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
 ### Stationery
 - The office's items and how many are left. Each item has a name, an optional picture (without one, a
   built-in icon the storekeeper picks), an optional unit such as box or ream, a stock in whole numbers, an optional "low at" number and a
-  "Can be requested" switch. Items that can't be requested (say, calculators) are only counted. A "First aid"
-  switch marks a first-aid item: it can't be requested, and everyone sees it in Safety (see Safety).
+  "Can be requested" switch. Items that can't be requested (say, calculators) are only counted. Items in the
+  First aid category can't be requested, and everyone sees them in Safety (see Safety).
+- Every item is in one category. An office starts with Writing and desk, Paper and files, Cards, Kitchen, Cleaning and
+  Fire safety; the storekeeper makes more while adding an item, and renames or deletes any of them. Deleting one moves
+  its items to Other and deletes no item. First aid and Other are always there. No sub-categories, no order of their
+  own (A to Z, Other last).
 - The storekeeper, one active person the super admin picks (an employee may be), is the only one who adds and
   edits items and changes stock. All admins read stock and what everyone has taken. Other employees see only
   requestable items, their own requests and what they have taken: no stock numbers, no "out of stock", nobody
@@ -286,7 +290,7 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   approval brings an item down to its "low at" number (their own stock changes they see as they make them). Handing over is not an Update.
 - Pages: one Stationery link, with the tabs a person may use: My items (request, your requests, what you took
   this calendar year, earlier years selectable), Requests (the approver, with the stock and what the person took
-  this year), To hand over (the storekeeper), Stock (the storekeeper edits, admins read; an item shows its stock
+  this year), To hand over (the storekeeper), Stock (by category; the storekeeper edits, admins read; an item shows its stock
   changes and who took it) and Usage (the storekeeper and admins). The link counts what
   waits on you and opens there, otherwise on My items. On phones it is an icon in the top bar.
 - Usage: what was used in a month, or a year, by person and in total for each item (no grand total). It counts what
@@ -301,13 +305,12 @@ The first-aid box and a record of incidents (illness, injuries, fires, near miss
 is kept and that incidents are recorded. Nothing about one office's place, laws, forms or people
 is in the code.
 
-- First-aid box: first-aid items are stationery items with the First aid switch on (see Stationery). The
+- First-aid box: first-aid items are stationery items in the First aid category (see Stationery). The
   storekeeper keeps them as any other item: stock, low at, a date (Expires, the date printed on the pack; Check,
   for the box itself, say every 3 months), Done. Everyone sees each first-aid item, how many and its date,
   because knowing what is in the box is about health, not privacy. Whether one is low or due, its low at, the
   next check and the way into Stock are only for the storekeeper and admins, who keep it. Other items' stock
-  stays hidden as before. One first-aid item may be marked as the box itself: it sits beside the items, with who
-  keeps the box and when it was last checked.
+  stays hidden as before. The box is an item like the others, with a Check date; the page says who keeps it.
 - An incident is a plain record, such as "had a fever and took a paracetamol" or "a fire, and these people went to
   hospital". It has no status, closing or follow-up: nothing waits on anyone.
 - The first aider, one active person the super admin picks (an employee may be), is told of every incident and sees

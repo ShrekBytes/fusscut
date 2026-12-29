@@ -68,6 +68,8 @@ urlpatterns = [
     path("stationery/hand-over/", sv.hand_over),
     path("stationery/stock/", sv.stock),
     path("stationery/stock/new/", sv.item_form),
+    path("stationery/stock/category/<int:pk>/", sv.category),
+    path("stationery/stock/category/<int:pk>/delete/", sv.delete_category),
     path("stationery/stock/<int:pk>/", sv.stock),
     path("stationery/stock/<int:pk>/edit/", sv.item_form),
     path("stationery/stock/<int:pk>/retire/", sv.retire),
