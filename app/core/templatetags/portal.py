@@ -226,18 +226,15 @@ def _with_year(d):
 
 
 @register.simple_tag
-def item_due(item, short=False):
-    """What is due on an item and when: late, soon or a plain date. `short`: only the date."""
+def item_due(item):
+    """What is due on an item and when: late, soon or a plain date."""
     n, day = (item.due - rules.today()).days, _with_year(item.due)
-    if short:
-        text = day
-    elif item.due_kind == "expires":
+    if item.due_kind == "expires":
         text = f"Expired {day}" if n < 0 else "Expires today" if n == 0 else f"Expires {day}"
     else:
         what = item.get_due_kind_display()
         text = f"{what} overdue since {day}" if n < 0 else f"{what} due today" if n == 0 else f"{what} due {day}"
-    return format_html('<span class="due{}">{}{}</span>', " late" if n < 0 else " soon" if n <= DUE_SOON else "", text,
-                       mark_safe('<span class="sr"> overdue</span>') if short and n < 0 else "")
+    return format_html('<span class="due{}">{}</span>', " late" if n < 0 else " soon" if n <= DUE_SOON else "", text)
 
 
 @register.filter

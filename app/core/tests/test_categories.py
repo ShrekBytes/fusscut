@@ -41,6 +41,12 @@ class Categories(Base):
         self.assertIsNone(self.item("Boots", 1, category="new", new_category="other").category)
         self.assertTrue(self.item("Gauze", 1, category="new", new_category="First Aid").first_aid)
 
+    def test_capitals_beyond_english_letters_are_the_same_name(self):
+        a = self.item("Umbrella", 1, category="new", new_category="Ärzte")
+        self.assertEqual(self.item("Boots", 1, category="new", new_category="ärzte").category, a.category)
+        with self.assertRaisesMessage(ValidationError, "already a category"):
+            stationery.rename_category(self.keeper, self.cat(), "ÄRZTE")
+
     def test_what_is_typed(self):
         n = Category.objects.count()
         for typed, says in (({"category": "new"}, "Name the new"), ({"category": "999"}, "is gone"),
@@ -62,6 +68,10 @@ class Categories(Base):
         cats, items = self.names(self.md)  # admins don't see empty ones
         self.assertEqual((cats, items), (["First aid", "Writing and desk", "Other"], []))
         self.assertIn("Kitchen", self.names(self.keeper)[0])
+        Item.objects.update(category=self.cat())  # nothing left in Other
+        self.assertEqual(self.names(self.keeper)[0][-1], "Other")  # always there for the storekeeper
+        self.assertNotIn("Other", self.names(self.md)[0])
+        self.save(self.pen, category=str(self.cat("Writing and desk").pk))
         self.assertEqual(self.names(self.md, f"{STOCK}?cat=first-aid")[1], ["Gauze"])
         self.assertEqual(self.names(self.md, f"{STOCK}{self.pen.pk}/")[1], ["Ballpoint pen"])  # an item opens its own
         self.assertEqual(self.names(self.md, f"{STOCK}?cat=nonsense")[1], [])
@@ -88,7 +98,7 @@ class Categories(Base):
         self.assertContains(self.as_(self.keeper).get(f"{STOCK}category/{cat.pk}/"), "Its 1 item moves to Other.")
         self.assertRedirects(self.client.post(f"{STOCK}category/{cat.pk}/delete/"), STOCK)
         self.pen.refresh_from_db()
-        self.assertEqual(self.pen.shelf, "other")
+        self.assertEqual(self.pen.category_key, "other")
         self.assertEqual(self.pen.stock, 10)
 
     def test_only_the_storekeeper_changes_them(self):

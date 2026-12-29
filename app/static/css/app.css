@@ -1892,7 +1892,8 @@ a.snr:hover{background:var(--hover-tint)}
   .snb .btn{width:100%;min-height:44px}
   .snshelf{grid-template-columns:repeat(3,minmax(0,1fr))}
   .snpane{grid-template-columns:minmax(0,1fr)}
-  .snl a{min-height:48px}
+  .snl a,.snl .snct a:first-child{min-height:48px}
+  .snl .snct .ib{width:48px}
   .snl a[aria-current]{background:none;font-weight:400}
   .snl a[aria-current] .ip.tint{background:color-mix(in oklch,var(--h) 14%,var(--paper))}
   .snpane:not(.one) .sndet,.snpane.one .snside{display:none}  /* the list, or the item */

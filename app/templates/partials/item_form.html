@@ -2,7 +2,7 @@
   {% if dialog %}<h2 id="sdlg-h">{{ title }}</h2>{% endif %}
   <div class="itcols"><div>
   <div class="f"><label for="si-n">Name</label><input id="si-n" name="name" value="{{ f.name|default:'' }}" maxlength="80" required{% if not dialog or err %} autofocus{% endif %}></div>
-  <div class="f"><label for="si-c">Category</label><select id="si-c" name="category">{% for k, label in cats %}<option value="{{ k }}"{% if k == f.category %} selected{% endif %}>{{ label }}</option>{% endfor %}<option value="first-aid"{% if f.category == 'first-aid' %} selected{% endif %}>First aid</option><option value="other"{% if not f.category or f.category == 'other' %} selected{% endif %}>Other</option><option value="new"{% if f.category == 'new' %} selected{% endif %}>New category…</option></select></div>
+  <div class="f"><label for="si-c">Category</label><select id="si-c" name="category">{% for k, label in cats %}<option value="{{ k }}"{% if k == f.category %} selected{% endif %}>{{ label }}</option>{% endfor %}<option value="new"{% if f.category == 'new' %} selected{% endif %}>New category…</option></select></div>
   <div class="f itnew"><label for="si-nc">Name of the new category</label><input id="si-nc" name="new_category" value="{{ f.new_category|default:'' }}" maxlength="40"></div>
   <label class="sw itreq"><input type="checkbox" name="requestable" value="1"{% if f.requestable %} checked{% endif %}><span><b>Can be requested</b><small>On: everyone can ask for it in My items. Off: only counted, and only you and admins see it.</small></span></label>
   <p class="hint itaid">Everyone sees first-aid items and how many there are, in Safety. They can't be requested.</p>

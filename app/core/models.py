@@ -361,6 +361,7 @@ class Category(models.Model):
     """Where the storekeeper sorts items in Stock. First aid and Other are not rows: an item is in First aid by its
     `first_aid`, and in Other with no category."""
     FIRST_AID, OTHER = "first-aid", "other"  # their keys, beside a row's pk
+    FIXED = {FIRST_AID: ("First aid", "firstaid"), OTHER: ("Other", "box")}  # always there: name and icon
     name = models.CharField(max_length=40)
     icon = models.CharField(max_length=12, choices=ITEM_ICONS, default="box")
 
@@ -403,13 +404,13 @@ class Item(models.Model):
         return f"var(--hue-{HUES[(self.pk - 1) % len(HUES)]})"  # in order, like tasks, and for good
 
     @property
-    def shelf(self):
-        """The key of its category."""
+    def category_key(self):
+        """Its category's pk as text, or the key of a fixed one."""
         return Category.FIRST_AID if self.first_aid else str(self.category_id or Category.OTHER)
 
     @property
-    def shelf_name(self):
-        return "First aid" if self.first_aid else self.category.name if self.category else "Other"
+    def category_name(self):
+        return self.category.name if self.category else Category.FIXED[self.category_key][0]
 
     @property
     def low(self):

@@ -214,10 +214,15 @@ def mark_done(actor, item, after, was):
 
 # ---------- categories ----------
 
-FIXED = {"first aid": Category.FIRST_AID, "first-aid": Category.FIRST_AID, "other": Category.OTHER}  # always there
+def _named(actor, name):
+    """The category with this name in any capitals: a fixed one's key, a row, or None. Compared here, as SQLite only
+    knows the capitals of plain English letters."""
+    name = name.casefold()
+    fixed = next((k for k, (n, _) in Category.FIXED.items() if name in (k, n.casefold())), None)
+    return fixed or next((c for c in scope.categories(actor) if c.name.casefold() == name), None)
 
 
-def _shelf(data):
+def _category(actor, data):
     """(category, first aid) as picked: a category, First aid, Other (nothing picked), or the name of a new one. A new
     name that is already there means that one."""
     key = str(data.get("category") or Category.OTHER)
@@ -225,12 +230,12 @@ def _shelf(data):
         name = _line(data.get("new_category"), 40)
         if not name:
             raise ValidationError("Name the new category.")
-        key = FIXED.get(name.lower())
-        if not key:
-            return Category.objects.filter(name__iexact=name).first() or Category(name=name), False
-    if key in (Category.FIRST_AID, Category.OTHER):
+        key = _named(actor, name) or Category(name=name)
+        if isinstance(key, Category):
+            return key, False
+    if key in Category.FIXED:
         return None, key == Category.FIRST_AID
-    category = Category.objects.filter(pk=key).first() if key.isascii() and key.isdigit() and len(key) < 18 else None
+    category = next((c for c in scope.categories(actor) if str(c.pk) == key), None)
     if category is None:
         raise ValidationError("That category is gone. Pick another.")
     return category, False
@@ -241,7 +246,7 @@ def rename_category(actor, category, name):
     name = _line(name, 40)
     if not name:
         raise ValidationError("Give the category a name.")
-    if name.lower() in FIXED or Category.objects.filter(name__iexact=name).exclude(pk=category.pk).exists():
+    if _named(actor, name) not in (None, category):
         raise ValidationError(f"There is already a category called {name}.")
     category.name = name
     category.save(update_fields=["name"])
@@ -283,7 +288,7 @@ def save_item(actor, item, data, picture=None):
     if icon not in dict(Item.ICONS):
         raise ValidationError("Pick one of the icons.")
     due = _due(data)
-    category, first_aid = _shelf(data)
+    category, first_aid = _category(actor, data)
     requestable = bool(data.get("requestable")) and not first_aid
     first = _number(data.get("stock") or "0", "", least=0) if new else 0
     shot = _picture(picture) if picture else None

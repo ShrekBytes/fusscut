@@ -308,8 +308,8 @@ is in the code.
 - First-aid box: first-aid items are stationery items in the First aid category (see Stationery). The
   storekeeper keeps them as any other item: stock, low at, a date (Expires, the date printed on the pack; Check,
   for the box itself, say every 3 months), Done. Everyone sees each first-aid item, how many and its date,
-  because knowing what is in the box is about health, not privacy. Whether one is low or due, its low at, the
-  next check and the way into Stock are only for the storekeeper and admins, who keep it. Other items' stock
+  because knowing what is in the box is about health, not privacy. Whether one is low or due, its low at
+  and the way into Stock are only for the storekeeper and admins, who keep it. Other items' stock
   stays hidden as before. The box is an item like the others, with a Check date; the page says who keeps it.
 - An incident is a plain record, such as "had a fever and took a paracetamol" or "a fire, and these people went to
   hospital". It has no status, closing or follow-up: nothing waits on anyone.

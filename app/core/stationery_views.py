@@ -209,17 +209,15 @@ def item_ctx(viewer, item, every=False):
             "took": stationery.taken_by(viewer, item, year), "keeping": scope.storekeeper() == viewer}
 
 
-def shelves(items, keeping):
-    """The categories with their items: A to Z, Other last. Empty ones only for the storekeeper, who may delete them,
-    and First aid and Other only with something in them."""
-    out = {str(c.pk): {"pk": c.pk, "name": c.name, "icon": c.icon, "items": []} for c in Category.objects.all()}
-    out[Category.FIRST_AID] = {"name": "First aid", "icon": "firstaid", "items": []}
-    out[Category.OTHER] = {"name": "Other", "icon": "box", "items": []}
+def by_category(viewer, items):
+    """The categories with their items: A to Z, Other last. Empty ones only for the storekeeper, who sorts them."""
+    keeping = scope.storekeeper() == viewer
+    out = {str(c.pk): {"pk": c.pk, "name": c.name, "icon": c.icon, "items": []} for c in scope.categories(viewer)}
+    out |= {k: {"name": name, "icon": icon, "items": []} for k, (name, icon) in Category.FIXED.items()}
     for i in items:
-        out[i.shelf]["items"].append(i)
-    out = [{**s, "key": k, "low": sum(i.low for i in s["items"])} for k, s in out.items()
-           if s["items"] or keeping and "pk" in s]
-    return sorted(out, key=lambda s: (s["key"] == Category.OTHER, s["name"].lower()))
+        out[i.category_key]["items"].append(i)
+    out = [{**c, "key": k, "low": sum(i.low for i in c["items"])} for k, c in out.items() if c["items"] or keeping]
+    return sorted(out, key=lambda c: (c["key"] == Category.OTHER, c["name"].casefold()))
 
 
 def stock(request, pk=None):
@@ -238,8 +236,8 @@ def stock(request, pk=None):
              "retired": [i for i in every if i.retired]}
     cats, cat = [], None
     if show == "all":
-        cats = shelves(live, scope.storekeeper() == me)
-        key = item.shelf if item else request.GET.get("cat")
+        cats = by_category(me, live)
+        key = item.category_key if item else request.GET.get("cat")
         cat = next((s for s in cats if s["key"] == key), None)
     first = cat["items"] if cat else lists[show]
     shown = item or (first[0] if first else None)
@@ -308,11 +306,13 @@ def item_form(request, pk=None):
     scope.require_storekeeper(me)
     item = get_object_or_404(scope.items(me), pk=pk) if pk else None
     f = ({"name": item.name, "unit": item.unit, "low_at": "" if item.low_at is None else item.low_at, "icon": item.icon,
-          "requestable": item.requestable, "category": item.shelf, "due_kind": item.due_kind, "due": item.due.isoformat() if item.due else "",
-          "due_every": item.due_every or ""} if item else {"icon": "box", "requestable": True, "category": request.GET.get("cat", "")})
+          "requestable": item.requestable, "category": item.category_key, "due_kind": item.due_kind, "due": item.due.isoformat() if item.due else "",
+          "due_every": item.due_every or ""} if item else {"icon": "box", "requestable": True, "category": request.GET.get("cat", Category.OTHER)})
     ctx = {"item": item, "title": "Edit item" if item else "Add an item", "icons": Item.ICONS, "dues": Item.DUE, "f": f,
-           "cats": [(str(c.pk), c.name) for c in Category.objects.all()],
+           "cats": [(str(c.pk), c.name) for c in scope.categories(me)] + [(k, n) for k, (n, _) in Category.FIXED.items()],
            "back": f"/stationery/stock/{pk}/" if pk else "/stationery/stock/"}
+    if f["category"] not in dict(ctx["cats"]):  # an old link
+        f["category"] = Category.OTHER
     if request.method == "POST":
         try:
             if pictures.too_big(request):
@@ -331,7 +331,7 @@ def category(request, pk):
     """Rename a category, or delete it from the same form."""
     me = request.user
     scope.require_storekeeper(me)
-    cat = get_object_or_404(Category, pk=pk)
+    cat = get_object_or_404(scope.categories(request.user), pk=pk)
     url = f"/stationery/stock/?cat={pk}"
     ctx = {"cat": cat, "title": "Edit category", "back": url, "name": cat.name, "count": cat.items.count()}
     if request.method == "POST":
@@ -348,7 +348,7 @@ def category(request, pk):
 @require_POST
 def delete_category(request, pk):
     scope.require_storekeeper(request.user)
-    cat = get_object_or_404(Category, pk=pk)
+    cat = get_object_or_404(scope.categories(request.user), pk=pk)
     name = cat.name
     stationery.delete_category(request.user, cat)
     messages.success(request, f"{name} deleted")
