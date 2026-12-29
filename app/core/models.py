@@ -350,20 +350,41 @@ class LeaveFile(models.Model):
         ordering = ["pk"]
 
 
+# drawn in core/icons.py, shown without a picture
+ITEM_ICONS = [("box", "Box"), ("pen", "Pen"), ("notebook", "Notebook"), ("paper", "Paper"), ("envelope", "Envelope"),
+              ("folder", "Folder"), ("sticky", "Sticky notes"), ("clip", "Paper clip"), ("scissors", "Scissors"),
+              ("tissue", "Tissue box"), ("calculator", "Calculator"), ("firstaid", "First aid"), ("cup", "Cup"),
+              ("card", "Card"), ("fire", "Fire")]
+
+
+class Category(models.Model):
+    """Where the storekeeper sorts items in Stock. First aid and Other are not rows: an item is in First aid by its
+    `first_aid`, and in Other with no category."""
+    FIRST_AID, OTHER = "first-aid", "other"  # their keys, beside a row's pk
+    FIXED = {FIRST_AID: ("First aid", "firstaid"), OTHER: ("Other", "box")}  # always there: name and icon
+    name = models.CharField(max_length=40)
+    icon = models.CharField(max_length=12, choices=ITEM_ICONS, default="box")
+
+    class Meta:
+        ordering = [Lower("name"), "pk"]
+        constraints = [models.UniqueConstraint(Lower("name"), name="one_category_per_name")]
+
+    def __str__(self):
+        return self.name
+
+
 class Item(models.Model):
     """A kind of thing the office keeps and counts. `stock` is what is free to give or use: an approved request has
     already left it, even before it is handed over. It always equals the sum of the item's StockChanges."""
-    ICONS = [("box", "Box"), ("pen", "Pen"), ("notebook", "Notebook"), ("paper", "Paper"), ("envelope", "Envelope"),
-             ("folder", "Folder"), ("sticky", "Sticky notes"), ("clip", "Paper clip"), ("scissors", "Scissors"),
-             ("tissue", "Tissue box"), ("calculator", "Calculator"), ("firstaid", "First aid")]  # drawn in core/icons.py, shown without a picture
+    ICONS = ITEM_ICONS
     DUE = [("expires", "Expires"), ("check", "Check"), ("refill", "Refill"), ("service", "Service")]
     name = models.CharField(max_length=80)
     unit = models.CharField(max_length=20, blank=True)  # "box", "ream"; "" counts single things
     stock = models.PositiveIntegerField(default=0)
     low_at = models.PositiveIntegerField(null=True, blank=True)
     requestable = models.BooleanField(default=True)
-    first_aid = models.BooleanField(default=False)  # never requestable; everyone sees it in Safety
-    box = models.BooleanField(default=False)  # the first-aid box itself, beside its items in Safety; at most one
+    first_aid = models.BooleanField(default=False)  # its category: never requestable; everyone sees it in Safety
+    category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.SET_NULL, related_name="items")
     recount = models.BooleanField(default=False)  # an incident used more than the stock said: count it
     retired = models.BooleanField(default=False)
     icon = models.CharField(max_length=12, choices=ICONS, default="box")
@@ -381,6 +402,15 @@ class Item(models.Model):
     @property
     def colour(self):
         return f"var(--hue-{HUES[(self.pk - 1) % len(HUES)]})"  # in order, like tasks, and for good
+
+    @property
+    def category_key(self):
+        """Its category's pk as text, or the key of a fixed one."""
+        return Category.FIRST_AID if self.first_aid else str(self.category_id or Category.OTHER)
+
+    @property
+    def category_name(self):
+        return self.category.name if self.category else Category.FIXED[self.category_key][0]
 
     @property
     def low(self):

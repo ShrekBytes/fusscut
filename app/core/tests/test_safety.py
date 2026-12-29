@@ -9,7 +9,7 @@ from core.tests.test_stationery import Base, png
 
 class FirstAidItem(Base):
     def test_first_aid_turns_requests_off_and_it_cannot_be_asked_for(self):
-        gauze = self.item("Gauze pads", 6, first_aid="1")  # the switch wins over "Can be requested"
+        gauze = self.item("Gauze pads", 6, category="first-aid")  # its category wins over "Can be requested"
         self.assertTrue(gauze.first_aid)
         self.assertFalse(gauze.requestable)
         with self.assertRaises(Http404):
@@ -19,18 +19,18 @@ class FirstAidItem(Base):
     def test_an_item_with_open_requests_cannot_become_first_aid(self):
         self.ask()
         with self.assertRaisesMessage(ValidationError, "open requests"):
-            stationery.save_item(self.keeper, self.pen, {"name": "Ballpoint pen", "requestable": "1", "first_aid": "1"})
+            stationery.save_item(self.keeper, self.pen, {"name": "Ballpoint pen", "requestable": "1", "category": "first-aid"})
 
 
 class Box(Base):
-    """Three first-aid items, the box's own check, and one retired."""
+    """Three first-aid items, the box, and one retired."""
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.gauze = cls.item("Gauze pads", 6, first_aid="1", low_at=10, unit="pad")
-        cls.gel = cls.item("Burn gel", 3, first_aid="1", due_kind="expires", due="2030-03-01")
-        cls.box = cls.item("First-aid box", 1, first_aid="1", box="1", due_kind="check", due="2030-02-12", due_every=3)
-        cls.old = cls.item("Eye wash", 9, first_aid="1")
+        cls.gauze = cls.item("Gauze pads", 6, category="first-aid", low_at=10, unit="pad")
+        cls.gel = cls.item("Burn gel", 3, category="first-aid", due_kind="expires", due="2030-03-01")
+        cls.box = cls.item("First-aid box", 1, category="first-aid", due_kind="check", due="2030-02-12", due_every=3)
+        cls.old = cls.item("Eye wash", 9, category="first-aid")
         stationery.set_retired(cls.keeper, cls.old, True)
 
 
@@ -63,38 +63,15 @@ class FirstAidBox(Box):
             self.assertIn(">Low<", html)
             self.assertIn(f"/stationery/stock/{self.gauze.pk}/", html)
 
-    def test_the_box_check_is_beside_the_items_not_one_of_them(self):
-        stationery.mark_done(self.keeper, self.box, "2030-05-12", "2030-02-12")
-        html = self.page(self.emp)
-        self.assertIn("Last checked", html)
-        self.assertNotIn("Next check", html)
-        self.assertNotIn(f'"/stationery/stock/{self.box.pk}/done/"', html)
-        self.assertIn("Next check", self.page(self.keeper))
-        self.assertIn(f"/stationery/stock/{self.box.pk}/done/", self.page(self.keeper))
-
-    def test_the_box_stays_beside_the_items_once_checked_with_no_next_date(self):
-        stationery.mark_done(self.keeper, self.box, "", "2030-02-12")
-        for who in (self.emp, self.keeper):
-            html = self.page(who)
-            self.assertIn("Last checked", html)
-            self.assertIn("2 items", html)  # gauze and gel; the box is not one of them
-
     def test_other_checked_items_are_in_the_list(self):
-        self.item("Defibrillator", 1, first_aid="1", due_kind="check", due="2030-01-05", due_every=1)
+        self.item("Defibrillator", 1, category="first-aid", due_kind="check", due="2030-01-05", due_every=1)
         html = self.page(self.emp)
         self.assertIn("Check 05 Jan 2030", html)
-        self.assertIn("3 items", html)
-        self.assertNotIn("Defibrillator checked", html)
-
-    def test_one_item_is_the_box(self):
-        other = self.item("Spare box", 1, first_aid="1", box="1")
-        self.box.refresh_from_db()
-        self.assertTrue(other.box)
-        self.assertFalse(self.box.box)  # the new one took it
-        self.assertFalse(self.item("Torch", 1, box="1").box)  # only a first-aid item can be the box
+        self.assertIn("Check 12 Feb 2030", html)  # the box is an item like the others
+        self.assertIn("4 items", html)
 
     def test_a_first_aid_items_picture_is_open_to_everyone(self):
-        stationery.save_item(self.keeper, self.gauze, {"name": "Gauze pads", "first_aid": "1"}, png())
+        stationery.save_item(self.keeper, self.gauze, {"name": "Gauze pads", "category": "first-aid"}, png())
         self.assertEqual(self.as_(self.emp).get(f"/stationery/items/{self.gauze.pk}/picture/").status_code, 200)
         self.assertEqual(self.as_(self.emp).get(f"/stationery/items/{self.calc.pk}/picture/").status_code, 404)
 

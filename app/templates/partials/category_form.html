@@ -1,0 +1,7 @@
+<form class="mform" method="post" action="/stationery/stock/category/{{ cat.pk }}/"{% if dialog %} hx-post="/stationery/stock/category/{{ cat.pk }}/" hx-target="#sdlg" hx-swap="innerHTML"{% endif %} novalidate autocomplete="off">{% csrf_token %}
+  {% if dialog %}<h2 id="sdlg-h">{{ title }}</h2>{% endif %}
+  <div class="f"><label for="sk-n">Name</label><input id="sk-n" name="name" value="{{ name }}" maxlength="40" required{% if not dialog or err %} autofocus{% endif %}></div>
+  {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
+  <footer><button class="btn ghost danger catdel" form="cat-del">Delete</button>{% if dialog %}<button type="button" class="btn ghost" data-act="close">Cancel</button>{% else %}<a class="btn ghost" href="{{ back }}">Cancel</a>{% endif %}<button class="btn">Save</button></footer>
+</form>
+<form id="cat-del" method="post" action="/stationery/stock/category/{{ cat.pk }}/delete/" data-confirm="Delete {{ cat.name }}? {% if count %}Its {{ count }} item{{ count|pluralize }} move{{ count|pluralize:'s,' }} to Other.{% else %}It has no items.{% endif %}" data-ok="Delete" data-danger>{% csrf_token %}</form>

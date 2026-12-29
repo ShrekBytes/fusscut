@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from core import incidents, rules, stationery
-from core.models import (Activity, Allowance, Attendance, DayNote, Entry, EntryComment, Holiday, Incident, Item, ItemDone, ItemRequest, LeaveDay,
+from core.models import (Activity, Allowance, Attendance, Category, DayNote, Entry, EntryComment, Holiday, Incident, Item, ItemDone, ItemRequest, LeaveDay,
                          LeaveRequest, StockChange, Task, TaskComment, User, Workspace)
 
 PASSWORD = "fusscut"
@@ -24,7 +24,7 @@ class Command(BaseCommand):
     help = "Reset the database to sample data (development only)."
 
     def handle(self, *args, **opts):
-        for M in (Activity, Incident, ItemDone, StockChange, ItemRequest, Item, LeaveRequest, Allowance, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday,
+        for M in (Activity, Incident, ItemDone, StockChange, ItemRequest, Item, Category, LeaveRequest, Allowance, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday,
                   Workspace, User):
             M.objects.all().delete()
         Workspace.objects.create(pk=1, **SAMPLE_OFFICE)
@@ -220,6 +220,10 @@ class Command(BaseCommand):
 
         # stationery: Tanvir keeps it, Kamal approves
         Workspace.objects.filter(pk=1).update(storekeeper=tanvir, stationery_approver=kamal)
+        cats = {name: str(Category.objects.create(name=name, icon=icon).pk) for name, icon in (
+            ("Writing and desk", "pen"), ("Paper and files", "folder"), ("Cards", "card"), ("Kitchen", "cup"),
+            ("Cleaning", "tissue"), ("Fire safety", "fire"))}
+        sorts = {"pen": "Writing and desk", "calculator": "Writing and desk", "tissue": "Cleaning"}
         items = {}
         for name, unit, stock, low, asked, icon in (
                 ("Ballpoint pen", "", 20, 5, "1", "pen"), ("Notebook", "", 16, 4, "1", "notebook"),
@@ -227,11 +231,12 @@ class Command(BaseCommand):
                 ("File folder", "", 12, 5, "1", "folder"), ("Sticky notes", "pad", 9, 3, "1", "sticky"),
                 ("Tissue box", "box", 5, 2, "", "tissue"), ("Calculator", "", 2, "", "", "calculator")):
             items[name] = stationery.save_item(tanvir, None, {"name": name, "unit": unit, "stock": stock, "low_at": low,
-                                                              "requestable": asked, "icon": icon})
+                                                              "requestable": asked, "icon": icon,
+                                                              "category": cats[sorts.get(icon, "Paper and files")]})
         items["Fire extinguisher"] = stationery.save_item(tanvir, None, {
-            "name": "Fire extinguisher", "stock": 4, "due_kind": "refill", "due": rules.today() + timedelta(days=12),
+            "name": "Fire extinguisher", "icon": "fire", "category": cats["Fire safety"], "stock": 4, "due_kind": "refill", "due": rules.today() + timedelta(days=12),
             "due_every": 12})
-        # the first-aid box (Safety): its items, and the box itself checked every 3 months
+        # the first-aid box (Safety): its items, the box among them, checked every 3 months
         for name, unit, stock, low, kind, days, every in (
                 ("First-aid box", "", 1, "", "check", 61, 3), ("Adhesive bandages", "strip", 34, 20, "expires", 820, ""),
                 ("Antiseptic wipes", "", 40, 15, "expires", 17, ""), ("Burn gel", "sachet", 2, 3, "expires", -11, ""),
@@ -239,7 +244,7 @@ class Command(BaseCommand):
                 ("Eye wash", "bottle", 1, 1, "expires", 40, ""), ("Gauze pads", "pad", 6, 10, "expires", 700, ""),
                 ("Paracetamol", "tablet", 24, 10, "expires", 410, "")):
             items[name] = stationery.save_item(tanvir, None, {
-                "name": name, "unit": unit, "stock": stock, "low_at": low, "icon": "firstaid", "first_aid": "1", "box": "1" if kind == "check" else "",
+                "name": name, "unit": unit, "stock": stock, "low_at": low, "icon": "firstaid", "category": "first-aid",
                 "due_kind": kind, "due": rules.today() + timedelta(days=days) if kind else "", "due_every": every})
         ItemDone.objects.create(item=items["First-aid box"], by=tanvir, kind="check", created=at(back(20), hm("10:05")),
                                 due=rules.today() - timedelta(days=29))

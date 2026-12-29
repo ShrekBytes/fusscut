@@ -21,8 +21,8 @@ class Safety(Base):
         cls.fa = User.objects.create_user(email="fa@x.example", password="pw123456", name="Mitu Das")
         cls.visitor_emp = User.objects.create_user(email="sales@x.example", password="pw123456", name="Sumon Roy")
         Workspace.objects.filter(pk=1).update(first_aider=cls.fa)
-        cls.wipes = cls.item("Antiseptic wipes", 40, first_aid="1", low_at=15)
-        cls.gauze = cls.item("Gauze pads", 6, first_aid="1", low_at=5, unit="pad")
+        cls.wipes = cls.item("Antiseptic wipes", 40, category="first-aid", low_at=15)
+        cls.gauze = cls.item("Gauze pads", 6, category="first-aid", low_at=5, unit="pad")
 
     def data(self, **kw):
         now = timezone.localtime()

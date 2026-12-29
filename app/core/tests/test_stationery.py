@@ -307,17 +307,17 @@ class Due(Base):
             e = self.ext(days, kind, name=f"{kind} {days}")
             with self.subTest(e.name):
                 self.assertContains(c.get(f"/stationery/stock/{e.pk}/?show=due"), says)
-        self.assertContains(c.get("/stationery/stock/?show=due"), '<span class="sr"> overdue</span>', count=2)
+        self.assertContains(c.get("/stationery/stock/?show=due"), "<small><span class=\"due late\">", count=2)  # under the names
 
     def test_what_is_typed(self):
-        for typed, says in (({"due_kind": "refill"}, "Give the date"), ({"due": "2027-03-14"}, "Pick what is due"),
-                            ({"due_every": "12"}, "Pick what is due"), ({"due_kind": "x", "due": "2027-03-14"}, "Pick what is due"),
+        for typed, says in (({"due_kind": "refill"}, "Give the date"), ({"due_kind": "x", "due": "2027-03-14"}, "Pick what is due"),
                             ({"due_kind": "check", "due": "soon"}, "Use a date"),
                             ({"due_kind": "check", "due": "2027-03-14", "due_every": "0"}, "whole number"),
                             ({"due_kind": "check", "due": "2027-03-14", "due_every": "121"}, "within 120")):
             with self.subTest(typed), self.assertRaisesMessage(ValidationError, says):
                 self.item("Extinguisher", 1, **typed)
-        self.assertEqual((self.pen.due_kind, self.pen.due, self.pen.due_every), ("", None, None))
+        left = self.item("Torch", 1, due="2027-03-14", due_every="12")  # hidden once the form says No date
+        self.assertEqual((left.due_kind, left.due, left.due_every), ("", None, None))
 
     def test_the_next_one_counts_from_the_day_it_was_done(self):
         e = self.ext(-40, every="1")

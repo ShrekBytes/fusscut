@@ -127,8 +127,12 @@ _Avoid_: Product, asset, article
 How many of an item the office has left to give or use. Never below zero. Only the storekeeper and admins see it, except a first-aid item's, which everyone sees.
 _Avoid_: Inventory, balance (that is leave)
 
+**Category**:
+Where the storekeeper sorts an item in Stock, such as Kitchen or Paper and files. Every item is in one; without another it is in Other.
+_Avoid_: Group, type, tag, folder
+
 **First-aid item**:
-An item kept for first aid, such as bandages or burn cream. Never requestable. Everyone sees its stock and its date, because knowing what is in the box is about health, not privacy; whether it is low or due is for the storekeeper and admins. It is used through an incident.
+An item in the First aid category, such as bandages or burn cream. Never requestable. Everyone sees its stock and its date, because knowing what is in the box is about health, not privacy; whether it is low or due is for the storekeeper and admins. It is used through an incident.
 _Avoid_: Medicine, medical supply
 
 **Requestable**:

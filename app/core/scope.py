@@ -11,7 +11,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from . import rules
-from .models import (Activity, Attendance, DayNote, Entry, EntryComment, ExtraDay, Holiday, Incident, Item, ItemPicture, ItemRequest,
+from .models import (Activity, Attendance, Category, DayNote, Entry, EntryComment, ExtraDay, Holiday, Incident, Item, ItemPicture, ItemRequest,
                      LeaveDay, LeaveFile, LeaveRequest, Logo, Photo, StockChange, Task, TaskComment, Unlock, User, Workspace)
 
 
@@ -603,7 +603,13 @@ def require_stationery_approver(viewer):
 def items(viewer):
     """Every item with its stock, retired ones too."""
     require_stock(viewer)
-    return Item.objects.all()
+    return Item.objects.select_related("category")
+
+
+def categories(viewer):
+    """The categories items are sorted into, but the fixed ones (Category.FIXED)."""
+    require_stock(viewer)
+    return Category.objects.all()
 
 
 def requestable_items():
