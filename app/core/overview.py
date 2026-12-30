@@ -37,6 +37,8 @@ class RollCall:
         self.holidays = scope.holidays()
         self.off = (scope.holiday_name(day) or "Holiday") if day in self.holidays else (
             "Weekend" if rules.is_weekend(day) else None)
+        if day in self.holidays and (made := scope.made_up().get(day)):
+            self.off += f", {made}"
         self.extra = scope.extra_labels().get(day)
         self.soon = scope.coming_days(self.today) if day == self.today else []
         self.f = f if f in self.filters else "in"

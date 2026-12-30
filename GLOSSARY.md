@@ -79,8 +79,12 @@ The time of day, set in Workspace, after which someone not yet in counts as abse
 A day that is neither one of the office's weekend days (set in Workspace) nor a holiday, or that is an extra working day.
 
 **Extra working day**:
-A weekend day or holiday on which the whole office works, for once, with an optional note. It behaves exactly like any other working day. On a holiday it is shown "in place of" that holiday, which stays in the list marked worked. A day off given back for it is an ordinary holiday; the two are not linked.
-_Avoid_: Office day, make-up day, swap, working weekend
+A weekend day or holiday on which the whole office works, for once, with an optional note. It behaves exactly like any other working day. On a holiday it is shown "in place of" that holiday, which stays in the list marked worked. It may make up for a day off (see Swap).
+_Avoid_: Office day, working weekend
+
+**Swap**:
+A holiday the office makes up for by working another day, its **make-up day**, which is an extra working day and may be set later.
+_Avoid_: Compensation day, replacement day
 
 ## Leave
 

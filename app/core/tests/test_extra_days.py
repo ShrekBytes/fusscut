@@ -88,7 +88,7 @@ class TheCalendar(Base):
         with self.assertRaisesMessage(ValidationError, "already an extra working day"):
             workspace.add_extra_day(self.boss, SAT.isoformat(), "")
         with self.assertRaisesMessage(ValidationError, "is an extra working day"):
-            workspace.add_holiday(self.boss, SAT.isoformat(), "Off")
+            workspace.save_holiday(self.boss, SAT.isoformat(), "Off")
         with self.assertRaisesMessage(ValidationError, "Pick a date"):
             workspace.add_extra_day(self.boss, "", "")
 
@@ -111,7 +111,7 @@ class Leave(Base):
     def test_a_holiday_added_on_approved_leave_gives_the_day_back(self):
         r = self.granted("2026-12-14", "2026-12-15")
         self.assertEqual(leave.balances(self.emp, 2026)["annual"].taken, 2)
-        workspace.add_holiday(self.boss, "2026-12-15", "Off in place of Sat 19 Dec")
+        workspace.save_holiday(self.boss, "2026-12-15", "Off in place of Sat 19 Dec")
         self.assertEqual(leave.balances(self.emp, 2026)["annual"].taken, 1)
         self.assertEqual(leave.cost(r), 1)
 
@@ -123,13 +123,13 @@ class Leave(Base):
 
     def test_leave_on_a_holiday_the_office_will_now_work_is_named(self):
         self.granted("2026-12-15")
-        workspace.add_holiday(self.boss, "2026-12-15", "Off")
+        workspace.save_holiday(self.boss, "2026-12-15", "Off")
         _, around = workspace.add_extra_day(self.boss, "2026-12-15", "")
         self.assertEqual(around, "Farhan Ali is on leave that day.")
 
     def test_the_request_page_says_which_day_is_now_a_holiday(self):
         r = self.granted("2026-12-14", "2026-12-15")
-        workspace.add_holiday(self.boss, "2026-12-15", "Off in place of Sat 19 Dec")
+        workspace.save_holiday(self.boss, "2026-12-15", "Off in place of Sat 19 Dec")
         self.client.force_login(self.emp)
         page = text(self.client.get(f"/leave/{r.pk}/"))
         self.assertIn("Now a holiday, not counted", page)
@@ -142,7 +142,7 @@ class WhoSetsIt(Base):
                 workspace.add_extra_day(who, SAT.isoformat(), "")
         workspace.set_calendar_admin(self.boss, self.md.pk)
         workspace.add_extra_day(self.md, SAT.isoformat(), "")
-        workspace.add_holiday(self.md, "2026-12-15", "Off")
+        workspace.save_holiday(self.md, "2026-12-15", "Off")
         with self.assertRaises(Http404):
             workspace.add_extra_day(self.gm, "2026-12-26", "")
         with self.assertRaises(Http404):

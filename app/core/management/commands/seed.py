@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from core import incidents, rules, stationery
-from core.models import (Activity, Allowance, Attendance, Category, DayNote, Entry, EntryComment, Holiday, Incident, Item, ItemDone, ItemRequest, LeaveDay,
+from core.models import (Activity, Allowance, Attendance, Category, DayNote, Entry, EntryComment, ExtraDay, Holiday, Incident, Item, ItemDone, ItemRequest, LeaveDay,
                          LeaveRequest, StockChange, Task, TaskComment, User, Workspace)
 
 PASSWORD = "fusscut"
@@ -24,7 +24,7 @@ class Command(BaseCommand):
     help = "Reset the database to sample data (development only)."
 
     def handle(self, *args, **opts):
-        for M in (Activity, Incident, ItemDone, StockChange, ItemRequest, Item, Category, LeaveRequest, Allowance, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, Holiday,
+        for M in (Activity, Incident, ItemDone, StockChange, ItemRequest, Item, Category, LeaveRequest, Allowance, TaskComment, EntryComment, DayNote, Attendance, Entry, Task, ExtraDay, Holiday,
                   Workspace, User):
             M.objects.all().delete()
         Workspace.objects.create(pk=1, **SAMPLE_OFFICE)

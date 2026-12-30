@@ -700,7 +700,7 @@ def feed_target(user, a, tasks=None):
     if a.kind == Activity.LEAVE:  # a request, or your own allowance on the Leave page
         if a.leave_id:
             return f"/leave/{a.leave_id}/" if scope.may_open_leave(user, a.leave) else None
-        return "/leave/" if a.subject_id == user.id and user.logs_work else None
+        return "/leave/" if (a.subject_id == user.id or a.nameless) and user.logs_work else None  # nameless: days swapped
     if a.kind == Activity.STATIONERY:
         return stationery_target(user, a)
     if a.kind == Activity.SAFETY:  # an incident recorded; once deleted, nowhere

@@ -57,8 +57,10 @@ def leave_ctx(request):
                 "cal_admins": scope.admins().exclude(pk=me.pk)}
     if scope.may_set_calendar(me):
         days = request.GET.get("days") or request.POST.get("days")
-        ctx |= {"holidays": workspace.holidays(me), "extras": workspace.extra_days(me),
-                "days_tab": "extra" if days == "extra" else "holidays"}
+        hs, xs = workspace.holidays(me), workspace.extra_days(me)
+        ctx |= {"n_holidays": len(hs), "holidays": workspace.in_groups(hs, workspace.is_owed),
+                "n_extras": len(xs), "extras": workspace.in_groups(xs),
+                "this_year": rules.today().year, "days_tab": "extra" if days == "extra" else "holidays"}
     return ctx
 
 
@@ -236,22 +238,52 @@ def logo(request):
     return resp
 
 
-@require_POST
-def holiday_add(request):
-    day, name = request.POST.get("day", ""), request.POST.get("name", "")
+def day_form(request, template, ctx, status=200):
+    """Add or change a holiday, or remove a swap: alone for the dialog, or on a page of its own."""
+    if sent_by_htmx(request):
+        return form_again(request, template, ctx)
+    return show(request, "workspace_form.html", {"form": template, **ctx}, status=status)
+
+
+def holiday_form(request, pk=None):
+    """The form for a new day off or, with `pk`, one already there."""
+    me = request.user
+    scope.require_calendar(me)
+    h = workspace.holiday(me, pk) if pk else None
+    x = h.made_up if h else None
+    year = request.POST.get("year") or request.GET.get("year") or ""
+    back = "/workspace/leave/" + (f"?year={workspace.year_of(year)}" if year else "")
+    f = {"day": h.day.isoformat() if h else "", "name": h.name if h else "", "swap": bool(h and h.swap),
+         "makeup": x.day.isoformat() if x else ""}
+    ctx = {"title": "Edit holiday" if h else "Add holiday", "h": h, "f": f, "was": x and x.day,
+           "action": f"/workspace/holidays/{pk}/" if h else "/workspace/holidays/", "year": year, "back": back}
+    if request.method != "POST":
+        return day_form(request, "partials/holiday_form.html", ctx)
+    p = request.POST
+    f = {"day": p.get("day", ""), "name": p.get("name", ""), "swap": p.get("swap") == "1", "makeup": p.get("makeup", "")}
     try:
-        h = workspace.add_holiday(request.user, day, name)
+        saved, around = workspace.save_holiday(me, f["day"], f["name"], swap=f["swap"], makeup=f["makeup"], holiday=h)
     except ValidationError as e:
-        return page(request, "leave", status=400, hol={"day": day, "name": name, "err": e.messages[0]})
-    messages.success(request, f"{h.name} added")
-    return to_leave(request)
+        return day_form(request, "partials/holiday_form.html", ctx | {"f": f, "err": e.messages[0]}, status=400)
+    messages.success(request, f"{saved.name} {'saved' if h else 'added'}" + (f". {around}" if around else ""))
+    return go(request, back)
 
 
-@require_POST
 def holiday_delete(request, pk):
-    h = workspace.remove_holiday(request.user, pk)
-    messages.success(request, f"{h.name} removed")
-    return to_leave(request)
+    """Asks first about a day off that has a make-up day: both, or only that one."""
+    h = workspace.holiday(request.user, pk)
+    if request.method != "POST":
+        year, days = request.GET.get("year", ""), "extra" if request.GET.get("days") == "extra" else ""
+        return day_form(request, "partials/holiday_remove.html",
+                        {"title": f"Remove {h.name}?", "h": h, "x": h.made_up, "year": year, "days": days,
+                         "back": "/workspace/leave/" + (f"?year={workspace.year_of(year)}" if year else "")})
+    only = request.POST.get("only") == "makeup" and h.swap
+    try:
+        workspace.remove_holiday(request.user, pk, only_makeup=only)
+        messages.success(request, f"{h.name} needs a make-up day again" if only else f"{h.name} removed")
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+    return to_leave(request, request.POST.get("days"))
 
 
 @require_POST

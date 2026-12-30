@@ -233,7 +233,7 @@ const dOffice = i => ({ today: fromIso(i.dataset.today), min: fromIso(i.dataset.
   extra: (i.dataset.extra || '').split(',').filter(Boolean) });
 /* one of the office's weekend days, unless the office works it as an extra working day */
 const dWeekend = (d, o) => o.weekend.includes(d.getDay()) && !o.extra.includes(iso(d));
-const fmtDay = (d, o) => `${WSD[d.getDay()]} ${d.getDate()} ${MOS[d.getMonth()]}${d.getFullYear() !== o.today.getFullYear() ? ' ' + d.getFullYear() : ''}`;
+const fmtDay = (d, o) => `${WSD[d.getDay()]} ${pad(d.getDate())} ${MOS[d.getMonth()]}${d.getFullYear() !== o.today.getFullYear() ? ' ' + d.getFullYear() : ''}`;
 const dAway = (d, o) => { const k = Math.round((d - o.today) / 864e5); return k === 0 ? 'today' : k === 1 ? 'tomorrow' : k === -1 ? 'yesterday' : k > 0 ? `in ${k} days` : `${-k} days ago` };
 /* "today", "tomorrow" (the next working day), "fri", "16", "16 dec", "dec 16 2027", "16/12", ISO.
    Without a year or month it is the next such day from today; numbers read day first, as the app writes them */
@@ -258,7 +258,7 @@ function parseDay(s, o) {
 /* the field people see, in front of the input the form sends */
 function dpUpgrade(src) { if (src.type !== 'date') return;
   const o = dOffice(src), raw = src.getAttribute('value') || '', d = fromIso(raw);
-  const i = Object.assign(document.createElement('input'), { className: 'din', value: d ? fmtDay(d, o) : raw, placeholder: '16 Dec', autocomplete: 'off', required: src.required });
+  const i = Object.assign(document.createElement('input'), { className: 'din', value: d ? fmtDay(d, o) : raw, placeholder: src.dataset.hint || '16 Dec', autocomplete: 'off', required: src.required });
   i.setAttribute('aria-label', src.getAttribute('aria-label')); i.setAttribute('role', 'combobox'); i.setAttribute('aria-haspopup', 'dialog'); i.setAttribute('aria-expanded', 'false');
   const focus = src.hasAttribute('autofocus'); src.removeAttribute('autofocus'); src.required = false;
   src.type = 'hidden'; src.value = raw; i.real = src;  /* not .src, which an input already has */ src.before(i); if (focus) i.focus() }
@@ -495,9 +495,17 @@ document.addEventListener('keydown', ev => { const l = ev.target.closest?.('[rol
   ev.preventDefault(); ev.stopImmediatePropagation(); const ts = [...l.querySelectorAll('[role=tab]')], i = ts.findIndex(t => t.getAttribute('aria-selected') === 'true');
   const b = ts[(i + (ev.key === 'ArrowRight' ? 1 : -1) + ts.length) % ts.length]; if (b && b !== ts[i]) { ftabKey = l.getAttribute('aria-label'); b.click() } }, true);
 document.body.addEventListener('htmx:afterSettle', () => { if (!ftabKey) return; const l = [...document.querySelectorAll('[role=tablist]')].find(x => x.getAttribute('aria-label') === ftabKey); ftabKey = null; l?.querySelector('[aria-selected=true]')?.focus() });
-/* Stationery: the loaded form opens in its dialog with the cursor at the end of the first field */
+/* Stationery: the loaded form opens in its dialog with the cursor at the end of the first field that is not a date, whose calendar would cover the form */
 document.addEventListener('htmx:afterSwap', ev => { const d = ev.detail.target; if (d.id !== 'sdlg' || d.open) return; d.showModal();
-  const f = d.querySelector('input:not([type=hidden],[type=checkbox],[type=file]),textarea'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length) } });
+  const f = d.querySelector('input:not([type=hidden],[type=checkbox],[type=file],[type=date]),textarea'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length) } });
+/* Add or edit a holiday: a sentence saying what the picked days mean */
+function hfSay(f) { const p = f.querySelector('.hf-s'), day = n => { const i = f.elements[n], d = fromIso(i.value); return d && fmtDay(d, dOffice(i)) };
+  const swap = f.elements.swap.value === '1', off = day('day'), on = swap && day('makeup'), was = fromIso(f.dataset.was), b = t => make('b', '', t);
+  p.replaceChildren(); if (!off) return;
+  p.append('Everyone is off ', b(off)); if (on) p.append(' and works ', b(on), ' instead.'); else p.append(swap ? '. It stays under To make up until you set the day.' : '.');
+  if (was && (!swap || iso(was) !== f.elements.makeup.value)) p.append(' ', b(fmtDay(was, dOffice(f.elements.day))), ' is off again.') }
+document.addEventListener('change', ev => { const f = ev.target.closest?.('.hform'); if (f) hfSay(f) });
+htmx.onLoad(el => { for (const f of el.matches?.('.hform') ? [el] : el.querySelectorAll('.hform')) hfSay(f) });
 /* minus and plus beside a number */
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-step]'); if (!b) return; const i = b.parentNode.querySelector('input');
   i.value = Math.max(+i.dataset.least, (parseInt(i.value, 10) || 0) + +b.dataset.step) });

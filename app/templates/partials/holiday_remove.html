@@ -1,0 +1,5 @@
+{% load portal %}<form class="mform hrem" method="post" action="/workspace/holidays/{{ h.pk }}/delete/">{% csrf_token %}<input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="days" value="{{ days }}">
+  {% if dialog %}<h2 id="sdlg-h">{{ title }}</h2>{% endif %}
+  <p class="hf-s">{{ h.day|longday }} becomes a working day again{% if x %}, and {{ x.day|longday }}, worked instead of it, a day off{% endif %}. Work logged on {% if x %}either day{% else %}it{% endif %} stays.</p>
+  <footer>{% if dialog %}<button type="button" class="btn ghost" data-act="close">Cancel</button>{% else %}<a class="btn ghost" href="{{ back }}">Cancel</a>{% endif %}{% if x %}<button class="btn ghost" name="only" value="makeup">Only {{ x.day|longday }}</button>{% endif %}<button class="btn red">Remove{% if x %} both{% endif %}</button></footer>
+</form>
