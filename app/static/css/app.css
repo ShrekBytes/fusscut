@@ -950,6 +950,22 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 .wdtabs{margin-bottom:var(--s-md)}  /* Holidays and Extra working days, inside their card */
 .wdlead{margin:0 0 var(--s-sm)}
 .hol small strong{font-weight:600}
+/* both lists: the date, what it is, what you can do; in groups (To make up, Coming, Earlier) */
+.wdays li:not(.hg,.calm){display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;align-items:start;padding:7px 0}
+.wdays time{line-height:1.35;font-variant-numeric:tabular-nums}
+.wdays time small{display:block}
+.wdays li>span:not(.wd-a){overflow-wrap:anywhere}
+.wdays .wd-a{display:flex;margin:-7px 0}
+.wdays li.past time{color:var(--muted-ink)}
+.wdays li.hg{padding:var(--s-md) 0 2px;color:var(--muted-ink);font-size:var(--t-label);font-weight:600}
+.wdays li.hg:first-child{padding-top:0}
+.wdays .lnk{padding:0;font-size:inherit}
+.wd-un{color:var(--warm)}
+.hform .fl{display:block;margin-bottom:5px;font-size:var(--t-ui);font-weight:500}
+.hform .seg{margin:0 0 14px}
+.hform:not(:has([name=swap][value="1"]:checked)) .hf-m{display:none}
+.hf-s{margin:0;color:var(--muted-ink);font-size:var(--t-body-s);line-height:1.45}
+.hf-s b{color:var(--ink);font-weight:600}
 
 /* Workspace: People across the top, then settings panels in two columns, each setting a row
    with its label and hint on the left and the control on the right (the prototype's layout) */
@@ -1014,7 +1030,7 @@ a.pp-who:hover b{color:var(--accent);text-decoration:underline;text-underline-of
 .modal::backdrop{background:oklch(.3 .02 278/.18)}
 .modal h2{margin:0 0 18px;font:600 var(--t-subhead)/1.2 var(--font);letter-spacing:-.02em}
 .modal .mwho{margin:-12px 0 var(--s-lg)}
-.modal.ask{width:min(420px,calc(100% - 32px))}
+.modal:is(.ask,:has(.hrem)){width:min(420px,calc(100% - 32px))}
 .ask h2{overflow-wrap:anywhere}
 .ask p{margin:-8px 0 0;color:var(--muted-ink);font-size:var(--t-body-s)}
 .ask-b{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s-sm);margin-top:var(--s-xl)}
@@ -1609,7 +1625,7 @@ a.lvm:hover{box-shadow:inset 0 0 0 1px var(--c)}
 .wpair.two{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
 .wpair.two .holf{grid-template-columns:minmax(0,10em) minmax(0,1fr)}
 .wpair.two .holf .btn{justify-self:start}
-.wpair.two .hol{max-height:396px;overflow-y:auto}  /* ends mid-row, so there is plainly more */
+.wpair.two .hol{max-height:440px;overflow-y:auto}  /* ends mid-row, so there is plainly more */
 .srow.lvdef{grid-template-columns:minmax(0,1fr) auto}
 .lvdef-c{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s-sm)}
 .lvdef-c label{display:grid;gap:4px}
@@ -1993,8 +2009,8 @@ a.snr:hover{background:var(--hover-tint)}
 /* what you can do to a thing shows when you point at it or reach it by keyboard; always on touch screens. An empty
    field keeps its pencil (filling it in is the point), and a deactivated person keeps Reactivate. Entry rows: .ra */
 @media(hover:hover){
-  :is(.prop:not(:has(.none))>.ib,.tp-ed>:not(.none)+.ib,.note .nact,.dn-by .nact,.hol li>form,.ptab tr:not(.off) .wa form,.gap .gapb){opacity:0;transition:opacity .12s,background-color .12s,color .12s}
-  :is(.prop:is(:hover,:focus-within)>.ib,.tp-ed:is(:hover,:focus-within)>.ib,.note:is(:hover,:focus-within) .nact,.dn-msg:is(:hover,:focus-within) .nact,.hol li:is(:hover,:focus-within)>form,.ptab tr:is(:hover,:focus-within) .wa form,.gap:is(:hover,:focus-within) .gapb){opacity:1}
+  :is(.prop:not(:has(.none))>.ib,.tp-ed>:not(.none)+.ib,.note .nact,.dn-by .nact,.hol li>form,.wd-a>*,.ptab tr:not(.off) .wa form,.gap .gapb){opacity:0;transition:opacity .12s,background-color .12s,color .12s}
+  :is(.prop:is(:hover,:focus-within)>.ib,.tp-ed:is(:hover,:focus-within)>.ib,.note:is(:hover,:focus-within) .nact,.dn-msg:is(:hover,:focus-within) .nact,.hol li:is(:hover,:focus-within)>form,.hol li:is(:hover,:focus-within) .wd-a>*,.ptab tr:is(:hover,:focus-within) .wa form,.gap:is(:hover,:focus-within) .gapb){opacity:1}
 }
 
 /* ============ Toast ============ */

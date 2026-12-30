@@ -220,12 +220,19 @@ class Attendance(models.Model):
 class Holiday(models.Model):
     day = models.DateField(unique=True)
     name = models.CharField(max_length=120)
+    swap = models.BooleanField(default=False)  # the office works another day instead: `makeup`, once it is set
+
+    @property
+    def made_up(self):
+        """The extra working day that makes up for this one, or None."""
+        return getattr(self, "makeup", None)
 
 
 class ExtraDay(models.Model):
     """An extra working day: a weekend day or holiday the whole office works, for once. On a holiday, the holiday
-    stays and is shown as worked; a day off given back for it is an ordinary holiday, not linked to it."""
+    stays and is shown as worked. `makes_up`: the day off it is worked instead of (a swap, `Holiday.swap`)."""
     day = models.DateField(unique=True)
+    makes_up = models.OneToOneField(Holiday, null=True, blank=True, on_delete=models.SET_NULL, related_name="makeup")
     note = models.CharField(max_length=120, blank=True)
     added_by = models.ForeignKey("User", null=True, on_delete=models.SET_NULL, related_name="+")
     added = models.DateTimeField(default=timezone.now)
@@ -596,7 +603,7 @@ class Activity(models.Model):
     created = models.DateTimeField(default=timezone.now)
     read_by = models.ManyToManyField(User, blank=True, related_name="+")
     notify = models.ManyToManyField(User, blank=True, related_name="+")  # NAMED kinds: the only people it is an Update for
-    nameless = models.BooleanField(default=False)  # the text stands alone: who did it isn't said (first aid used)
+    nameless = models.BooleanField(default=False)  # the text stands alone: who did it isn't said (first aid used, days swapped)
 
     class Meta:
         ordering = ["-created"]

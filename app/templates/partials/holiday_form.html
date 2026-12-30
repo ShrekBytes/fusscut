@@ -1,0 +1,12 @@
+{% load portal %}<form class="mform hform" method="post" action="{{ action }}"{% if dialog %} hx-post="{{ action }}" hx-target="this" hx-swap="outerHTML"{% endif %} novalidate autocomplete="off"{% if was %} data-was="{{ was|date:'Y-m-d' }}"{% endif %}>{% csrf_token %}<input type="hidden" name="year" value="{{ year }}">
+  {% if dialog %}<h2 id="sdlg-h">{{ title }}</h2>{% endif %}
+  <div class="grid2">
+    <div class="f"><span class="fl" aria-hidden="true">Day off</span><input type="date" name="day" aria-label="Day off" value="{{ f.day }}" {% datepicker %} required{% if not dialog and not h and not err %} autofocus{% endif %}></div>
+    <div class="f"><label for="hf-n">Name</label><input id="hf-n" name="name" value="{{ f.name }}" maxlength="120" required></div>
+  </div>
+  <fieldset class="seg"><legend>Is this day made up later?</legend><label><input type="radio" name="swap" value="0"{% if not f.swap %} checked{% endif %}>No, just a day off</label><label><input type="radio" name="swap" value="1"{% if f.swap %} checked{% endif %}>Yes, on another day</label></fieldset>
+  <div class="f hf-m"><span class="fl" aria-hidden="true">Office works instead on</span><input type="date" name="makeup" aria-label="Office works instead on" value="{{ f.makeup }}" {% datepicker %} data-hint="Leave empty to decide later"><p class="hint">A weekend day or holiday.</p></div>
+  <p class="hf-s" aria-live="polite"></p>
+  {% if err %}<p class="ferr" role="alert">{{ err }}</p>{% endif %}
+  <footer>{% if dialog %}<button type="button" class="btn ghost" data-act="close">Cancel</button>{% else %}<a class="btn ghost" href="{{ back }}">Cancel</a>{% endif %}<button class="btn">{% if h %}Save{% else %}Add holiday{% endif %}</button></footer>
+</form>

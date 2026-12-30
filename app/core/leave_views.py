@@ -85,8 +85,8 @@ def describe(req, viewer):
 def year_holidays(today):
     """This year's holidays in date order, as two groups: the coming ones, then those gone by. A holiday the office
     works (an extra working day is on it) stays in the list, marked `worked`."""
-    worked = scope.worked_holidays()
-    hs = [{"d": d, "name": n, "worked": d in worked}
+    worked, made = scope.worked_holidays(), scope.made_up()
+    hs = [{"d": d, "name": n, "worked": d in worked, "made_up": made.get(d, "")}
           for d, n in sorted((scope.holiday_names() | worked).items()) if d.year == today.year]
     return {"coming": [h for h in hs if h["d"] >= today], "past": [h for h in hs if h["d"] < today], "all": hs}
 

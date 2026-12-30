@@ -217,6 +217,8 @@ def letter(d):
 def day_values(d):
     said = d.holiday if d.status == "holiday" else d.leave_label or d.tag
     said = said or d.tag or ("Late" if d.late else "In office")
+    if d.status == "holiday" and d.made_up:
+        said = f"{said} · {d.made_up}"
     return (d.d, rules.WD[d.d.weekday()], f"{said} · {d.extra}" if d.extra else said, d.time_in, d.time_out,
             d.office, d.late or None, d.mins or None)
 

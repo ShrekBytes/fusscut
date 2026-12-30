@@ -51,21 +51,18 @@
   {% else %}<p class="calm">Nobody logs work yet.</p>{% endif %}
 </section>
 {% if days_tab %}    <section class="wcard" aria-label="Holidays and extra working days">
-      <nav class="sntabs wdtabs" aria-label="Days"><a href="/workspace/leave/?year={{ lv.year }}"{% if days_tab == "holidays" %} aria-current="page"{% endif %}>Holidays<em>{{ holidays|length }}</em></a><a href="/workspace/leave/?year={{ lv.year }}&amp;days=extra"{% if days_tab == "extra" %} aria-current="page"{% endif %}>Extra working days<em>{{ extras|length }}</em></a></nav>
-      {% if days_tab == "holidays" %}<ul class="hol">{% for h in holidays %}
-        <li><span><b>{{ h.name }}</b><small>{{ h.day|longday }} {{ h.day.year }}{% if h.worked %} · <strong>worked</strong>{% endif %}</small></span>
-          <form method="post" action="/workspace/holidays/{{ h.pk }}/delete/" data-confirm="Remove {{ h.name }}?{% if h.worked %} The office works that day, so nothing else changes.{% else %} Past days on that date count as working days again.{% endif %}" data-ok="Remove" data-danger>{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}"><button class="ib" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</button></form></li>
+      <nav class="sntabs wdtabs" aria-label="Days"><a href="/workspace/leave/?year={{ lv.year }}"{% if days_tab == "holidays" %} aria-current="page"{% endif %}>Holidays<em>{{ n_holidays }}</em></a><a href="/workspace/leave/?year={{ lv.year }}&amp;days=extra"{% if days_tab == "extra" %} aria-current="page"{% endif %}>Extra working days<em>{{ n_extras }}</em></a></nav>
+      {% if days_tab == "holidays" %}<ul class="hol wdays">{% for g, days in holidays %}<li class="hg">{{ g }}</li>{% for h in days %}
+        <li{% if g == "Earlier" %} class="past"{% endif %}><time datetime="{{ h.day|date:'Y-m-d' }}">{{ h.day|longday }}{% if h.day.year != this_year %}<small>{{ h.day.year }}</small>{% endif %}</time>
+          <span><b>{{ h.name }}</b>{% if h.worked %}<small><strong>Worked</strong></small>{% endif %}{% if h.swap %}<small>{% if h.made_up %}Made up on {{ h.made_up.day|longday }}{% else %}<strong class="wd-un">No make-up day yet</strong>{% endif %} · <a class="lnk" href="/workspace/holidays/{{ h.pk }}/?year={{ lv.year }}" data-act="load" aria-label="{% if h.made_up %}Change{% else %}Set the make-up day for{% endif %} {{ h.name }}">{% if h.made_up %}Change{% else %}Set day{% endif %}</a></small>{% endif %}</span>
+          <span class="wd-a">{% if not h.swap %}<a class="ib" href="/workspace/holidays/{{ h.pk }}/?year={{ lv.year }}" data-act="load" aria-label="Edit {{ h.name }}" title="Edit">{% ic 'pen' 16 %}</a>{% endif %}{% if h.swap %}<a class="ib" href="/workspace/holidays/{{ h.pk }}/delete/?year={{ lv.year }}" data-act="load" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</a>{% else %}<form method="post" action="/workspace/holidays/{{ h.pk }}/delete/" data-confirm="Remove {{ h.name }}?{% if h.worked %} The office works that day, so nothing else changes.{% else %} Past days on that date count as working days again.{% endif %}" data-ok="Remove" data-danger>{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}"><button class="ib" aria-label="Remove {{ h.name }}" title="Remove">{% ic 'bin' 18 %}</button></form>{% endif %}</span></li>{% endfor %}
       {% empty %}<li class="calm">No holidays added.</li>{% endfor %}</ul>
-      <form class="holf" method="post" action="/workspace/holidays/" autocomplete="off">{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}">
-        <input type="date" name="day" aria-label="Holiday date" value="{{ hol.day|default:'' }}" {% datepicker %} required>
-        <input name="name" placeholder="Holiday name" aria-label="Holiday name" maxlength="120" value="{{ hol.name|default:'' }}" required>
-        <button class="btn sm">Add</button>
-        {% if hol.err %}<p class="ferr" role="alert">{{ hol.err }}</p>{% endif %}
-      </form>
-      {% else %}<p class="hint wdlead">A weekend day or holiday the whole office works, for once. To give a day off back, add it to Holidays.</p>
-      <ul class="hol">{% for x in extras %}
-        <li><span><b>{{ x.note|default:"Extra working day" }}</b><small>{{ x.day|longday }} {{ x.day.year }}{% if x.instead %} · in place of {{ x.instead }}{% elif not x.needed %} · <strong>no longer needed</strong>, it isn't a weekend day now{% endif %}</small></span>
-          <form method="post" action="/workspace/extra-days/{{ x.pk }}/delete/" data-confirm="Remove the extra working day on {{ x.day|longday }}? {% if x.instead %}{{ x.instead }} is a holiday again.{% else %}It is a weekend day again.{% endif %} Work logged on it stays." data-ok="Remove" data-danger>{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}"><button class="ib" aria-label="Remove the extra working day on {{ x.day|longday }}" title="Remove{% if x.added_by %} · added by {{ x.added_by.name }}, {{ x.added|at }}{% endif %}">{% ic 'bin' 18 %}</button></form></li>
+      <a class="btn sm" href="/workspace/holidays/?year={{ lv.year }}" data-act="load">Add holiday</a>
+      {% else %}<p class="hint wdlead">A weekend day or holiday the whole office works, for once. To swap it for a day off, add that day in Holidays.</p>
+      <ul class="hol wdays">{% for g, days in extras %}<li class="hg">{{ g }}</li>{% for x in days %}
+        <li{% if g == "Earlier" %} class="past"{% endif %}><time datetime="{{ x.day|date:'Y-m-d' }}">{{ x.day|longday }}{% if x.day.year != this_year %}<small>{{ x.day.year }}</small>{% endif %}</time>
+          <span><b>{% if x.makes_up %}Making up for {{ x.makes_up.day|longday }}{% else %}{{ x.note|default:"Extra working day" }}{% endif %}</b>{% if x.makes_up %}<small>{{ x.makes_up.name }}</small>{% endif %}{% if x.instead %}<small>In place of {{ x.instead }}</small>{% elif not x.needed %}<small><strong>No longer needed</strong>, it isn't a weekend day now</small>{% endif %}</span>
+          <span class="wd-a">{% if x.makes_up %}<a class="ib" href="/workspace/holidays/{{ x.makes_up.pk }}/delete/?year={{ lv.year }}&amp;days=extra" data-act="load" aria-label="Remove the extra working day on {{ x.day|longday }}" title="Remove{% if x.added_by %} · added by {{ x.added_by.name }}, {{ x.added|at }}{% endif %}">{% ic 'bin' 18 %}</a>{% else %}<form method="post" action="/workspace/extra-days/{{ x.pk }}/delete/" data-confirm="Remove the extra working day on {{ x.day|longday }}? {% if x.instead %}{{ x.instead }} is a holiday again.{% elif x.needed %}It is a weekend day again.{% endif %} Work logged on it stays." data-ok="Remove" data-danger>{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}"><button class="ib" aria-label="Remove the extra working day on {{ x.day|longday }}" title="Remove{% if x.added_by %} · added by {{ x.added_by.name }}, {{ x.added|at }}{% endif %}">{% ic 'bin' 18 %}</button></form>{% endif %}</span></li>{% endfor %}
       {% empty %}<li class="calm">No extra working days.</li>{% endfor %}</ul>
       <form class="holf" method="post" action="/workspace/extra-days/" autocomplete="off">{% csrf_token %}<input type="hidden" name="year" value="{{ lv.year }}"><input type="hidden" name="days" value="extra">
         <input type="date" name="day" aria-label="Extra working day date" value="{{ xd.day|default:'' }}" {% datepicker %} required>
@@ -74,6 +71,7 @@
         {% if xd.err %}<p class="ferr" role="alert">{{ xd.err }}</p>{% endif %}
       </form>{% endif %}
     </section>
+    <dialog class="modal" id="sdlg" aria-labelledby="sdlg-h"></dialog>
 {% endif %}</div>
 {% elif sec == "office" %}<div class="wgrid">
 <div class="wcol">

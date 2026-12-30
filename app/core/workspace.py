@@ -21,7 +21,7 @@ from PIL import Image
 from . import leave, pictures, rules, scope
 from .leave import days_word, fmt_days
 from .scope import require_admin, require_super_admin as require_super
-from .models import ALLOWED_KINDS, AVATARS, Activity, Allowance, ExtraDay, Holiday, Logo, User, Workspace
+from .models import ALLOWED_KINDS, AVATARS, Activity, Allowance, ExtraDay, Holiday, Logo, User, Workspace, lit
 
 
 def people(actor):
@@ -36,16 +36,36 @@ def holidays(actor):
     """Every holiday, each with `worked` set when the office works it (an extra working day is on it)."""
     scope.require_calendar(actor)
     worked = set(ExtraDay.objects.values_list("day", flat=True))
-    out = list(Holiday.objects.order_by("day"))
+    out = list(Holiday.objects.select_related("makeup").order_by("day"))
     for h in out:
         h.worked = h.day in worked
     return out
+
+
+def holiday(actor, pk):
+    scope.require_calendar(actor)
+    return get_object_or_404(Holiday.objects.select_related("makeup"), pk=pk)
 
 
 def extra_days(actor):
     """Every extra working day, with the holiday it is in place of and whether it still does anything."""
     scope.require_calendar(actor)
     return scope.extra_days()
+
+
+def in_groups(days, owed=lambda x: False):
+    """(heading, days) as the lists show them: those still to make up, the coming ones soonest first, then the ones
+    gone by, latest first."""
+    today = rules.today()
+    rest = [x for x in days if not owed(x)]
+    groups = [("To make up", [x for x in days if owed(x)]), ("Coming", [x for x in rest if x.day >= today]),
+              ("Earlier", [x for x in rest if x.day < today][::-1])]
+    return [g for g in groups if g[1]]
+
+
+def is_owed(h):
+    """A day off the office still has to work another day for."""
+    return h.swap and (h.made_up is None or h.made_up.day >= rules.today())
 
 
 def settings(actor):
@@ -396,24 +416,106 @@ def set_first_aider(actor, pk):
     return p
 
 
-def add_holiday(actor, day, name):
+def save_holiday(actor, day, name, *, swap=False, makeup="", holiday=None):
+    """Adds a day off, or changes `holiday`. With `swap` the office works another day instead, the extra working day
+    `makeup`, which may be set later (""). Returns it and a sentence naming the people on leave right around a newly
+    set make-up day. Everyone who logs work is told about a swap, never about an ordinary holiday."""
     scope.require_calendar(actor)
-    name = (name or "").strip()
+    name = (name or "").strip()[:120]
     d = _date(day)
     if not name:
         raise ValidationError("Give the holiday a name.")
-    if h := Holiday.objects.filter(day=d).first():
+    if h := Holiday.objects.filter(day=d).exclude(pk=getattr(holiday, "pk", None)).first():
         raise ValidationError(f"{h.name} is already on that date.")
-    if ExtraDay.objects.filter(day=d).exists():
+    moved = holiday is None or holiday.day != d
+    if holiday and moved:
+        _require_no_makeup(holiday)
+    if (moved or swap) and ExtraDay.objects.filter(day=d).exists():
         raise ValidationError(f"{rules.long(d)} is an extra working day. Remove it first.")
-    return Holiday.objects.create(day=d, name=name[:120])
+    x, old = None, holiday.made_up if holiday else None
+    if swap:
+        # one already a swap stays editable when the office's weekend has changed since
+        if (moved or not holiday.swap) and d.weekday() in Workspace.get().weekend_days:
+            raise ValidationError(f"{rules.long(d)} is a weekend day already, so there is nothing to make up.")
+        if (makeup or "").strip():
+            m = _date(makeup)
+            if m == d:
+                raise ValidationError("The make-up day can't be the day off itself.")
+            x = ExtraDay.objects.select_related("makes_up").filter(day=m).first()  # one entered on its own joins the swap
+            if x and x.makes_up and x.makes_up != holiday:
+                raise ValidationError(f"{rules.long(m)} already makes up for {rules.brief(x.makes_up.day)}.")
+            if not (old and old == x):
+                _require_off(m, holiday)
+            x = x or ExtraDay(day=m, added_by=actor)
+    before = _swap(holiday)
+    with transaction.atomic():
+        h = holiday or Holiday()
+        h.day, h.name, h.swap = d, name, swap
+        h.save()
+        if old and old != x:
+            old.delete()
+        if x:
+            x.makes_up = h
+            x.save()
+        h = Holiday.objects.get(pk=h.pk)
+        after = _swap(h)
+        _tell_swap(actor, before, after)
+    return h, leave.around(x.day) if x and after[1] != (before and before[1]) else ""
 
 
-def remove_holiday(actor, pk):
+def remove_holiday(actor, pk, only_makeup=False):
+    """The day is a working day again, and the day worked instead of it, if any, is off again. With `only_makeup` the
+    day off stays, with its make-up day to be set again."""
     scope.require_calendar(actor)
     h = get_object_or_404(Holiday, pk=pk)
-    h.delete()
+    if not only_makeup:
+        _require_no_makeup(h)
+    x, before = h.made_up, _swap(h)
+    with transaction.atomic():
+        if x:
+            x.delete()
+        if only_makeup:
+            h = Holiday.objects.get(pk=pk)
+            _tell_swap(actor, before, _swap(h))
+        else:
+            h.delete()
+            _tell_swap(actor, before, None)
     return h
+
+
+def _swap(h):
+    """(day off, make-up day or None) of a holiday the office works another day for, else None."""
+    return (h.day, h.made_up.day if h.made_up else None) if h and h.swap else None
+
+
+def _tell_swap(actor, before, after):
+    """One Update to everyone who logs work saying what changed between two `_swap`s; none if nothing did, or if
+    every day it is about has gone by and nobody was left waiting for a make-up day."""
+    if before == after:
+        return
+    b, today = rules.brief, rules.today()
+    works = lambda d: "worked" if d < today else "works"
+    (was, wm), (off, m) = before or (None, None), after or (None, None)
+    if after is None:
+        text = (f"{b(was)} is no longer made up on another day" if Holiday.objects.filter(day=was).exists()
+                else f"{b(was)} is not a day off any more")
+        text += f", so {b(wm)} is off again." if wm else "."
+    elif was == off and wm and m:
+        text = f"The make-up day for {b(off)} moved from {b(wm)} to {b(m)}."
+    elif was == off and wm:
+        text = f"The office no longer works {b(wm)}. The make-up day for {b(off)} is not set yet."
+    elif was == off:
+        text = f"The office {works(m)} {b(m)} to make up for {b(off)}."
+    else:
+        text = f"{b(off)} is a day off. " + (f"The office {works(m)} {b(m)} instead." if m else "It will be made up on a day not set yet.")
+        if was:
+            text = f"The day off on {b(was)} changed: {text}" + (f" {b(wm)} is off again." if wm and wm != m else "")
+    days = [d for d in (was, wm, off, m) if d]
+    owed = any(s and s[1] is None for s in (before, after))
+    if max(days) < today and not owed:
+        return
+    Activity.objects.create(actor=actor, subject=actor, kind=Activity.LEAVE, nameless=True, text=lit(text)
+                            ).notify.set(scope.loggers().exclude(pk=actor.pk))
 
 
 def _date(day):
@@ -423,6 +525,25 @@ def _date(day):
         raise ValidationError("Pick a date.")
 
 
+def _require_off(d, changing=None):
+    """Only a weekend day or a holiday can be worked as an extra day. `changing`: the holiday being changed, whose
+    old date no longer counts as one."""
+    hs = Holiday.objects.filter(day=d).exclude(pk=getattr(changing, "pk", None))
+    if d.weekday() not in Workspace.get().weekend_days and not hs.exists():
+        raise ValidationError(f"{rules.long(d)} is already a working day.")
+    if h := hs.filter(swap=True).first():
+        raise ValidationError(f"{rules.long(d)} is a day off the office makes up for. Change {h.name} in Holidays instead.")
+
+
+def _require_no_makeup(h):
+    """A holiday worked to make up for another day off can't be moved or removed under it: its date would become an
+    ordinary working day, and the other day off would no longer be made up."""
+    x = ExtraDay.objects.select_related("makes_up").filter(day=h.day, makes_up__isnull=False).first()
+    if x and h.day.weekday() not in Workspace.get().weekend_days:
+        raise ValidationError(f"{h.name} is the make-up day for {rules.brief(x.makes_up.day)}. "
+                              f"Change {x.makes_up.name} first.")
+
+
 def add_extra_day(actor, day, note):
     """An extra working day on a weekend day or holiday. Returns it and a sentence naming the people on leave right
     around it ("" if nobody), as their leave is never stretched over it on its own."""
@@ -430,17 +551,20 @@ def add_extra_day(actor, day, note):
     d = _date(day)
     if ExtraDay.objects.filter(day=d).exists():
         raise ValidationError(f"{rules.long(d)} is already an extra working day.")
-    if d.weekday() not in Workspace.get().weekend_days and not Holiday.objects.filter(day=d).exists():
-        raise ValidationError(f"{rules.long(d)} is already a working day.")
+    _require_off(d)
     x = ExtraDay.objects.create(day=d, note=(note or "").strip()[:120], added_by=actor)
     return x, leave.around(d)
 
 
 def remove_extra_day(actor, pk):
-    """The day is off again. Entries and office times on it stay; nobody is absent on a day off."""
+    """The day is off again. Entries and office times on it stay; nobody is absent on a day off. The day off it made
+    up for, if any, needs a make-up day again."""
     scope.require_calendar(actor)
-    x = get_object_or_404(ExtraDay, pk=pk)
-    x.delete()
+    x = get_object_or_404(ExtraDay.objects.select_related("makes_up"), pk=pk)
+    if x.makes_up:
+        remove_holiday(actor, x.makes_up.pk, only_makeup=True)
+    else:
+        x.delete()
     return x
 
 

@@ -85,7 +85,7 @@ def short(d: date) -> str:
 
 
 def brief(d: date) -> str:
-    return f"{WS[d.weekday()]} {d.day} {MO[d.month - 1]}"  # Sat 19 Dec
+    return f"{WS[d.weekday()]} {short(d)}"  # Sat 19 Dec, Sat 09 Jan
 
 
 def long(d: date) -> str:

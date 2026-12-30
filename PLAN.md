@@ -171,7 +171,7 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   browser tab icon. It is the one upload anyone can load without signing in.
 
 ### Holidays
-- The super admin keeps a list of holidays in Workspace: a date and a name. No requests, types or balances.
+- The super admin keeps a list of holidays in Workspace: a date and a name, both editable. No requests, types or balances.
 - A holiday behaves like a weekend: it is labelled Holiday, nobody is expected, nobody is late or absent,
   and it never counts toward the 1-3 working day lock, even if someone worked that day.
 
@@ -183,8 +183,15 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   expected, late, not in yet and absent apply, it counts toward the 1-3 working day lock, leave on it costs a
   day, and Prev/Next stop on it. There is no choosing some people; anyone who comes in on a plain weekend can
   already record it.
-- Working one day off in place of another is two plain entries: an extra working day, and a holiday such as
-  "Off in place of Sat 19 Dec". They are not linked; removing one leaves the other.
+- Swapping a day: a holiday may be made up on another day. Its form asks "Is this day made up later?"; the make-up
+  day is an extra working day linked to it, made with it, and may be set later (the list says "No make-up day yet").
+  The day off must be a working day and the make-up day a weekend day or holiday. An extra working day entered on
+  its own joins the swap when its date is picked. Both days name each other wherever they are labelled: "made up on
+  Sat 09 Jan", "Extra working day · making up for Thu 17 Dec". Removing the day off asks: both days, or only the
+  make-up day; without its make-up day, the day off is to be made up again. A holiday that is itself a make-up day
+  can't be moved or removed until that swap changes.
+- Everyone who logs work gets an Update when a swap is added, its days change or it is removed, unless all its days
+  have gone by and none was left to make up. A new name, and ordinary holidays and extra working days, tell nobody.
 - On a holiday, the holiday stays in Holidays marked "worked", and the day shows "Extra working day · in place of
   <holiday>" everywhere; the year's holidays on the Leave page show it struck through. Removing the extra working
   day brings the holiday back.
@@ -198,7 +205,7 @@ published. Design prototype: `prototype/index.html`. Terms are defined in `GLOSS
   names anyone on leave that day or on the working day before or after.
 - Telling people: calendars and week strips treat it as a working day; on today, My day and Overview show one line
   for the coming 7 days naming every extra working day and holiday in them, "Sat 19 Dec: Extra working day · Annual
-  function. Wed 23 Dec: Holiday · Off in place of Sat 19 Dec." No other notification. The day's own header,
+  function. Wed 23 Dec: Holiday · Off in place of Sat 19 Dec." Nothing else is sent, except for a swap (above). The day's own header,
   Attendance's month and exports say "Extra working day", with the holiday it is in place of or its note.
 
 ### Leave

@@ -41,7 +41,7 @@ class Access(Base):
                 self.assertNotContains(r, absent)
 
     def test_each_tab_shows_its_own_settings(self):
-        shows = {"/workspace/": "Reset password", "/workspace/leave/": "Holiday name", "/workspace/office/": "Office starts at",
+        shows = {"/workspace/": "Reset password", "/workspace/leave/": "Add holiday", "/workspace/office/": "Office starts at",
                  "/workspace/stationery/": "Storekeeper", "/workspace/data/": "/export/work-log.csv"}
         for url in shows:
             html = self.client.get(url).content.decode()
@@ -53,7 +53,7 @@ class Access(Base):
         self.client.force_login(self.md)
         r = self.client.get("/workspace/leave/")
         self.assertContains(r, '<a href="/workspace/">People</a>')
-        self.assertNotContains(r, "Holiday name")
+        self.assertNotContains(r, "Add holiday")
         for url in ("/workspace/office/", "/workspace/stationery/", "/workspace/data/"):
             with self.subTest(url):
                 self.assertNotContains(r, url)
@@ -68,7 +68,7 @@ class Access(Base):
         year = working_day().year
         gone = post(f"holidays/{Holiday.objects.get().pk}/delete", year=year)
         self.assertRedirects(gone, f"/workspace/leave/?year={year}")
-        refused = {"settings": ("office", {"grace": "-1"}), "holidays": ("leave", {"day": "", "name": ""})}
+        refused = {"settings": ("office", {"grace": "-1"}), "extra-days": ("leave", {"day": "", "note": ""})}
         for url, (tab, data) in refused.items():
             with self.subTest(url):
                 self.assertContains(post(url, **data), f'<a href="/workspace/{tab}/" aria-current="page">', status_code=400)
@@ -259,7 +259,7 @@ def working_day():
 class Holidays(Base):
     def test_date_fields_carry_the_offices_calendar_for_the_picker(self):
         self.client.post("/workspace/holidays/", {"day": "2026-12-16", "name": 'Victory "Day" <b>'})
-        r = self.client.get("/workspace/leave/")
+        r = self.client.get("/workspace/holidays/")
         # the sample office: weeks from Sunday, Friday and Saturday off (as JavaScript numbers them)
         self.assertContains(r, 'data-dp data-today=')
         self.assertContains(r, 'data-first="0" data-weekend="5,6"')

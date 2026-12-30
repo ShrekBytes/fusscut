@@ -104,12 +104,13 @@ def comments(viewer):
 def feed(viewer):
     """Employees get only items about their own work: their own actions, or an admin's on their work. About their
     own stationery the storekeeper's too, who may be an employee; and the storekeeper, while they are, what they were
-    told about other people's requests. About incidents, what they were told."""
+    told about other people's requests. About incidents and swapped days, what they were told."""
     if viewer.is_admin:
         return Activity.objects.all()
     mine = (Q(actor=viewer) | Q(subject=viewer, actor__role__in=["admin", "super"])
             | Q(subject=viewer, kind=Activity.STATIONERY))
     told = Activity.notify.through.objects.filter(user=viewer).values("activity")
+    mine |= Q(kind=Activity.LEAVE, nameless=True, pk__in=told)  # a day off swapped for another, for the whole office
     # an incident recorded (the first aider and its people), only while they may still open it
     mine |= Q(kind=Activity.SAFETY, pk__in=told) & (Q(incident__isnull=True) | Q(incident__in=incidents(viewer)))
     if storekeeper() == viewer:
@@ -210,8 +211,8 @@ def worked_holidays():
 def extra_days(first=None, last=None):
     """Every extra working day (in [first, last] when given) in date order, each with `instead` (the holiday it is
     in place of, or None), `needed` (it still falls on a day off: a changed weekend can leave it doing nothing) and
-    `label` ('Extra working day', with that holiday or else its note)."""
-    xs = ExtraDay.objects.select_related("added_by").order_by("day")
+    `label` ('Extra working day', with the day off it makes up for and that holiday, or else its note)."""
+    xs = ExtraDay.objects.select_related("added_by", "makes_up").order_by("day")
     hs = Holiday.objects.all()
     if first and last:
         xs, hs = xs.filter(day__range=(first, last)), hs.filter(day__range=(first, last))
@@ -220,7 +221,9 @@ def extra_days(first=None, last=None):
     for x in out:
         x.instead = names.get(x.day)
         x.needed = x.instead is not None or x.day.weekday() in weekend
-        x.label = "Extra working day" + (f" · in place of {x.instead}" if x.instead else f" · {x.note}" if x.note else "")
+        why = [f"making up for {rules.brief(x.makes_up.day)}"] if x.makes_up else []
+        why += [f"in place of {x.instead}"] if x.instead else []
+        x.label = " · ".join(["Extra working day", *(why or ([x.note] if x.note else []))])
     return out
 
 
@@ -229,13 +232,20 @@ def extra_labels():
     return {x.day: x.label for x in extra_days() if x.needed}
 
 
+def made_up():
+    """{day: 'made up on Sat 09 Jan'} of the days off the office works another day for."""
+    return {off: f"made up on {rules.brief(d)}"
+            for off, d in ExtraDay.objects.filter(makes_up__isnull=False).values_list("makes_up__day", "day")}
+
+
 def coming_days(today, days=7):
     """One line for each extra working day and holiday in the `days` days after `today`, so nobody is caught out:
     'Sat 19 Dec: Extra working day · Annual function.'"""
     first, last = today + timedelta(days=1), today + timedelta(days=days)
     out = {x.day: x.label for x in extra_days(first, last) if x.needed}
+    made = made_up()
     for d, name in Holiday.objects.filter(day__range=(first, last)).values_list("day", "name"):
-        out.setdefault(d, f"Holiday · {name}")
+        out.setdefault(d, " · ".join(["Holiday", name] + ([made[d]] if d in made else [])))
     return [f"{rules.brief(d)}: {out[d]}." for d in sorted(out)]
 
 
